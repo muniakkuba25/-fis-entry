@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Rebuild calendar.json (upcoming FIS alpine races, cancelled ones flagged) and athletes.json
+(newest FIS points list) for the entry-form app.  Usage: python3 -I refresh.py OUTDIR"""
+import re, json, html, os, sys, io, csv, zipfile, time, datetime, urllib.request, concurrent.futures as cf
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
+UA = {'User-Agent': 'Mozilla/5.0'}
+TODAY = datetime.date.today()
+SEASON = TODAY.year + 1 if TODAY.month >= 7 else TODAY.year          # 2026/27 season = 2027
+DM = {'slalom': 'SL', 'giant slalom': 'GS', 'super g': 'SG', 'super-g': 'SG', 'downhill': 'DH', 'alpine combined': 'AC',
+      'alpine team combined': 'AC', 'team combined': 'AC', 'super combined': 'AC', 'combined': 'AC', 'parallel giant slalom': 'PAR',
+      'parallel slalom': 'PAR', 'team parallel': 'PAR', 'parallel': 'PAR', 'city event': 'PAR'}
+
+def get(url, tries=4):
+    for k in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90).read()
+        except Exception:
+            if k == tries - 1: raise
+            time.sleep(3 + 5 * k)
+
+# ---- calendar: list of events, then each upcoming event's races ----
+cal = get(f'https://www.fis-ski.com/DB/alpine-skiing/calendar-results.html?eventselection=&place=&sectorcode=AL&seasoncode={SEASON}'
+          f'&categorycode=&disciplinecode=&gendercode=&racedate=&racecodex=&nationcode=&seasonmonth=X-{SEASON}&saveselection=-1&seasonselection=').decode('utf-8', 'replace')
+events = []
+for st, en, mo, eid in re.findall(r'data-navstart="(\d+)" data-navend="(\d+)" data-navmonth="(\d+)" id="(\d+)"', cal):
+    mo = int(mo); y = SEASON - 1 if mo >= 7 else SEASON
+    emo, ey = (mo + 1, y) if int(en) < int(st) else (mo, y)
+    if emo == 13: emo, ey = 1, ey + 1
+    try:
+        if datetime.date(ey, emo, int(en)) >= TODAY - datetime.timedelta(days=1): events.append(eid)
+    except ValueError:
+        events.append(eid)
+if len(events) < 20: sys.exit(f'only {len(events)} events found: FIS page changed? not publishing')
+
+def event(eid):
+    try:
+        return eid, get(f'https://www.fis-ski.com/DB/general/event-details.html?sectorcode=AL&eventid={eid}&seasoncode={SEASON}').decode('utf-8', 'replace')
+    except Exception:
+        return eid, None
+
+races, failed = [], 0
+with cf.ThreadPoolExecutor(6) as ex:
+    for eid, s in ex.map(event, events):
+        if not s: failed += 1; continue
+        t = re.search(r'<title>FIS \| (.*?) \(([A-Z]{3})\) - Event Details', s)
+        if not t: continue
+        place, nat = html.unescape(t.group(1)).strip(), t.group(2)
+        body = s[s.find('id="eventdetailscontent"'):]
+        for p in re.split(r'<div class="table-row reset-padding[^"]*">', body)[1:]:
+            rid = re.search(r'raceid=(\d+)', p); dt = re.search(r'data-date="(\d{4}-\d{2}-\d{2})"', p)
+            txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', p))
+            m = re.search(r'(\d{1,2} [A-Z][a-z]{2})(?: \d{1,2}:\d{2})? (\d{4}) ', txt)
+            if not (rid and dt and m): continue
+            after = re.sub(r'^(review|live|results) ', '', txt[m.end():].strip()).lower()
+            disc = next((DM[n] for n in sorted(DM, key=len, reverse=True) if after.startswith(n)), '')
+            g = re.search(r'gender__item_([mlwfa])', p)
+            cats = re.findall(r'<div class="g-xs-12 justify-left">\s*([^<]+?)\s*</div>', p)
+            cat = cats[0] if cats else ''
+            if cat == 'TRA': continue
+            races.append({'id': 'r' + rid.group(1), 'codex': m.group(2), 'date': dt.group(1), 'place': place, 'nat': nat, 'cat': cat,
+                          'disc': disc, 'g': {'m': 'M', 'l': 'F', 'w': 'F', 'f': 'F'}.get(g.group(1) if g else '', ''),
+                          'x': 1 if 'title="Cancelled"' in p else 0})
+if failed > len(events) * 0.1: sys.exit(f'{failed} of {len(events)} event pages failed: not publishing')
+races = [r for r in races if r['date'] >= (TODAY - datetime.timedelta(days=1)).isoformat()]
+races.sort(key=lambda r: (r['date'], r['place'], r['codex']))
+now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+json.dump({'updated': now, 'season': SEASON, 'races': races}, open(os.path.join(OUT, 'calendar.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+print(f'calendar: {len(races)} races ({sum(r["x"] for r in races)} cancelled) from {len(events)} events, {failed} failed')
+
+# ---- athletes: newest FIS points list ----
+pl = get('https://www.fis-ski.com/DB/alpine-skiing/fis-points-lists.html').decode('utf-8', 'replace')
+zips = re.findall(r'https://www\.fis-ski\.com/DB/v2/download/fis-list/AL[^"]+?\.zip', pl)
+if zips:
+    z = zipfile.ZipFile(io.BytesIO(get(zips[0])))
+    com = next(n for n in z.namelist() if n.endswith('com.csv'))
+    rows = list(csv.DictReader(io.StringIO(z.read(com).decode('utf-8', 'replace')), delimiter='\t'))
+    ath = [[r['Fiscode'], r['Lastname'], r['Firstname'], 'F' if r['Gender'] in ('W', 'L', 'F') else 'M', (r['Birthdate'] or '')[:4], r['Nationcode']]
+           for r in rows if r.get('Fiscode')]
+    if len(ath) > 5000:
+        json.dump(ath, open(os.path.join(OUT, 'athletes.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+        print(f'athletes: {len(ath)} from {zips[0].rsplit("/", 1)[-1]}')
+    else:
+        print('athletes: list too short, kept the old one')
+else:
+    print('athletes: no points list link found, kept the old one')

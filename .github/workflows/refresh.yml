@@ -1,0 +1,24 @@
+name: Refresh FIS calendar and FIS list
+on:
+  schedule:
+    - cron: '47 4,17 * * *'   # about 5:47 and 18:47 Polish time
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download the FIS calendar and points list
+        run: python3 -I tools/refresh.py .
+      - name: Save the new data
+        run: |
+          git config user.name "fis-refresh-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add calendar.json athletes.json
+          git diff --cached --quiet || git commit -m "Update FIS calendar and FIS list"
+          git push

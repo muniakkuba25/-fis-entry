@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alpine race entry form</title>
+<meta name="claude:search" content="A race-office tool for alpine ski coaches that fills in the FIS alpine entry form PDF. Pick the race from the built-in FIS calendar, find athletes and their FIS codes in the built-in FIS list, answer one question for every box on the form (responsible person, phone, ski association, team captain, trainers, place, signature) and download the filled, signed PDF. Men and women go on one form. A calm, formal look: white paper, graphite type and a dark header with a fine mountain ridge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet, well-run race office; formal paperwork done gracefully.
+   IDEA: an engraved race programme: fine rules, a mountain ridge, numbered sections.
+   PICTURE: a fine-line ridge with two slalom gates across the dark header.
+   COLOUR: white paper, graphite ink, deep night header, one alpine red for actions.
+   TYPE: Cormorant Garamond for titles, Inter for everything you read and type.
+   LAYOUT: one centred column: quick entry, full questions, footer. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1215);--paper:light-dark(#ffffff,#161a1f);--ink:light-dark(#16191d,#eceef0);--mute:light-dark(#5f666e,#a3aab2);--line:light-dark(#e2e4e7,#2a3037);--blue:light-dark(#16191d,#eceef0);--red:light-dark(#a3162b,#e0485e);--soft:light-dark(#f4f5f6,#1d2228);--ok:light-dark(#2d6a4f,#74c69d);--warn:light-dark(#9a5b00,#e8b15a);--link:light-dark(#a3162b,#f08a99);--night:#111418}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,6vw,60px)}h2{font-size:34px;margin-bottom:6px}h3{font-size:24px;margin:26px 0 4px;padding-top:18px;border-top:1px solid var(--line)}
+.band{padding:clamp(28px,5vw,56px) max(5vw,16px)}
+section.band+section.band{padding-top:0}
+.wrap{max-width:920px;margin:0 auto}
+header.band{background:var(--night);color:#f3f1ec;position:relative;overflow:hidden;padding-bottom:clamp(90px,12vw,140px)}
+header .ridge{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(80px,11vw,130px)}
+header p{max-width:60ch;margin:14px 0 0;color:#b9bcc0;font-size:16px}
+header h1{font-weight:500}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:clamp(20px,4vw,40px)}
+.step{display:flex;gap:14px;align-items:baseline;margin-bottom:10px}
+.num{font:500 36px/1 "Cormorant Garamond",Georgia,serif;color:var(--red);flex:none}
+textarea,input,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:3px;padding:10px 12px;width:100%;min-height:46px;transition:border-color .15s}
+textarea{min-height:90px;resize:vertical}
+input:hover,textarea:hover,select:hover{border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
+:focus-visible,textarea:focus,input:focus,select:focus{outline:2px solid var(--ink);outline-offset:1px}
+button,input,select,textarea{color-scheme:inherit}
+button{font:500 15px Inter,sans-serif;letter-spacing:.01em;min-height:44px;padding:0 20px;border-radius:3px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.go:hover{background:color-mix(in srgb,var(--red) 85%,#000)}
+button.sm{min-height:36px;padding:0 14px;font-size:14px}
+button:disabled{opacity:.5;cursor:wait}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.mute{color:var(--mute);font-size:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+label{font-size:13px;color:var(--mute);display:block;font-weight:500}
+label>input,label>select{margin-top:4px;color:var(--ink);font-weight:400}
+a{color:var(--link);text-underline-offset:3px}
+.tag{display:inline-block;font-size:13px;font-weight:500;padding:0 8px;border-radius:2px;white-space:nowrap;border:1px solid currentColor}
+.tag.ok{color:var(--ok)}.tag.no{color:var(--warn)}
+.msg{margin-top:12px;padding:12px 14px;border-left:2px solid var(--red);background:var(--soft);font-size:15px}
+.msg:empty{display:none}
+.prog{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.prog button{min-height:32px;min-width:32px;padding:0 8px;font-size:13px;border-radius:99px}
+.prog button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.prog button.done{border-color:var(--ok);color:var(--ok)}
+.q h2{font-size:clamp(30px,4vw,40px)}
+.q .help,.help{color:var(--mute);margin:4px 0 14px;max-width:68ch}
+.choices{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.choice{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:3px;cursor:pointer;background:var(--paper);color:var(--ink);font-size:16px;transition:border-color .15s}
+.choice:hover{border-color:color-mix(in srgb,var(--ink) 40%,var(--line))}
+.choice input[type=checkbox],.choice input[type=radio]{width:18px;height:18px;min-height:0;margin:3px 0 0;flex:none;accent-color:var(--red)}
+.choice strong{font-weight:600}
+.choice small{display:block;color:var(--mute);font-size:14px}
+.choice:has(input:checked){border-color:var(--red);background:color-mix(in srgb,var(--red) 4%,var(--paper))}
+.list{max-height:380px;overflow:auto;display:grid;gap:6px;padding:2px}
+.hit{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:3px;background:var(--paper)}
+.hit strong{font-weight:600;letter-spacing:.01em}
+.hit small{color:var(--mute);font-size:14px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:24px;flex-wrap:wrap}
+.pad{background:#fff;border:1px solid var(--line);border-bottom:1px solid #8a9096;border-radius:3px;width:100%;height:170px;touch-action:none;display:block;cursor:crosshair}
+details summary{color:var(--mute)}
+details summary:hover{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute);border-bottom:1px solid var(--ink)}
+td.x{text-align:center;font-weight:600;cursor:pointer;min-width:34px}
+td.x:hover{background:var(--soft)}
+tr.gap td{height:26px;background:transparent}
+.nowrap{white-space:nowrap}
+.scroll{overflow-x:auto}
+.todo li{margin:2px 0}
+footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-top:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.q{animation:in .3s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <svg class="ridge" viewBox="0 0 1200 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M0 130 L0 96 L90 70 L160 84 L260 38 L330 66 L420 22 L500 58 L560 44 L640 80 L720 30 L800 62 L880 50 L960 86 L1040 46 L1120 72 L1200 60 L1200 130 Z" fill="#1a1e23"/>
+    <path d="M0 96 L90 70 L160 84 L260 38 L330 66 L420 22 L500 58 L560 44 L640 80 L720 30 L800 62 L880 50 L960 86 L1040 46 L1120 72 L1200 60" fill="none" stroke="#5c6168" stroke-width="1"/>
+    <path d="M0 130 L120 108 L260 116 L420 94 L560 112 L720 98 L880 116 L1040 100 L1200 112 L1200 130 Z" fill="#23282e"/>
+    <g stroke-width="2" stroke-linecap="round"><line x1="930" y1="72" x2="930" y2="104" stroke="#c4374b"/><path d="M930 74 h14 v10 h-14z" fill="#c4374b"/><line x1="985" y1="84" x2="985" y2="114" stroke="#8fa7c8"/><path d="M985 86 h14 v10 h-14z" fill="#8fa7c8"/></g>
+  </svg>
+  <div class="wrap">
+    <h1>Alpine race entry form</h1>
+    <p>Pick the race from the FIS calendar, find your athletes and their FIS codes, answer one question for each box on the form, sign and download a clean, filled and signed FIS entry form PDF. Not affiliated with FIS.</p>
+  </div>
+</header>
+
+<section class="band" id="quickBand"><div class="wrap card">
+  <div class="step"><span class="num">1</span><h2>Quick entry: 3 questions</h2></div>
+  <p class="mute">The easy way: athletes, race and coach on one page, then download. You can fill in anything else in the full questions below.</p>
+  <div id="quick"></div>
+  <details hidden style="margin-top:18px"><summary class="mute" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Or write everything in one message (Claude reads it)</summary>
+  <p class="mute">Any language. You only need to write:</p>
+  <ul class="mute" style="margin:4px 0 8px;padding-left:20px">
+    <li><strong>which race</strong>: we find it in the FIS calendar;</li>
+    <li><strong>each athlete's name and year of birth</strong>: we find the FIS code;</li>
+    <li><strong>the trainer and the trainer's phone number</strong>.</li>
+  </ul>
+  <p class="mute">Example: “John Miller 2010 and Emma Schneider 2011, both slaloms in Schladming in January. Trainer Marco Rossi +41 79 000 00 00.” The person responsible for the entry is the one who signs the form. Claude fills in the answers; you check them.</p>
+  <textarea id="msg"></textarea>
+  <div class="row"><button class="go" id="fill">Fill in the answers</button><span class="mute" id="aiNote">Uses Claude to read the message.</span></div>
+  <div class="msg" id="fillMsg" role="status"></div>
+  </details>
+</div></section>
+
+<section class="band" id="wizBand"><div class="wrap card">
+  <div class="step"><span class="num">2</span><h2>All questions (full form)</h2></div>
+  <nav class="prog" id="prog" aria-label="Questions"></nav>
+  <div id="q"></div>
+  <div class="nav"><button id="back">Back</button><button class="go" id="next">Next</button></div>
+</div></section>
+
+<footer class="band mute"><div class="wrap" id="foot">FIS calendar and FIS codes as copied from fis-ski.com on 11.12.2026. Check the filled form against the official invitation before you send it.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const DISC={SL:'Slalom',GS:'Giant slalom',SG:'Super-G',DH:'Downhill',AC:'Alpine combined',PAR:'Parallel'};
+const DCOLS=['DH','SG','GS','SL','AC','PAR'];
+const CATS=[['FIS','FIS race'],['NJR','National Junior Race'],['ENL','Entry League'],['CIT','Citizen'],['COC','Continental Cup (Europa Cup…)'],['UNI','University'],['CHI','Children'],['MAS','Masters']];
+const catBox=c=>{c=String(c||'').toUpperCase().trim();if(CATS.some(x=>x[0]===c))return c;if(['EC','NAC','SAC','ANC','FEC','AUC'].includes(c))return 'COC';if(c==='NJC')return 'NJR';if(c==='NC')return 'FIS';if(c==='CHL')return 'CHI';return ''};
+const fmtDate=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return `${dd}.${m}.${y}`};
+const short=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return `${dd}.${m}.${y.slice(2)}`};
+const dayOf=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const today=()=>dayOf(Date.now());
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l').replace(/Ł/g,'L').toLowerCase();
+const flash=(id,t)=>{const el=$(id);if(el)el.textContent=t};
+let CAL=[],BYID={},UPDATED='',FIS=[],db=null,sample=null,me=null;
+const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
+
+/* ---------- answers ---------- */
+const blank=()=>({raceIds:[],comp:'',dates:'',category:'',resp:'',phone:'',nsa:'',aths:[],arr:'',dep:'',captain:'',trainers:[''],doctor:'',physio:'',tech:'',service:'',place:'',sig:'',contact:''});
+let E=blank(),qi=0,rq='',aq='',krq='',kaq='';
+const LS='fisEntry.v4';try{localStorage.removeItem('fisEntry.v3')}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify({E,qi}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){E={...blank(),...d.E};qi=d.qi||0}}catch(e){}}
+
+/* ---------- derived ---------- */
+const selRaces=()=>E.raceIds.map(id=>CAL.find(r=>r.id===id)).filter(Boolean).sort((a,b)=>(a.date+a.g).localeCompare(b.date+b.g));
+function raceStatus(rs){
+  const cur=BYID[rs.id],what=`${DISC[rs.disc]||rs.disc||'Race'} ${rs.g==='F'?'women':rs.g==='M'?'men':''} ${fmtDate(rs.date)} (codex ${rs.codex})`.replace(/\s+/g,' ');
+  if(!cur)return rs.date<today()?null:{k:'no',t:what+': no longer in the FIS calendar'};
+  if(cur.x)return {k:'no',t:what+': CANCELLED'};
+  if(cur.date!==rs.date)return {k:'no',t:what+': moved to '+fmtDate(cur.date)};
+  if(cur.codex!==rs.codex)return {k:'no',t:what+': codex changed to '+cur.codex};
+  return null;
+}
+const changes=list=>(list||[]).map(raceStatus).filter(Boolean);
+const raceLine=r=>`${fmtDate(r.date)} · ${r.place} (${r.nat}) · ${DISC[r.disc]||r.disc} ${r.g==='F'?'women':'men'} · ${r.cat} · codex ${r.codex}`;
+function fromRaces(){
+  const R=selRaces();if(!R.length)return;
+  const r0=R[0],codes=R.map(r=>r.codex).join(', ');
+  E.comp=`${r0.place} (${r0.nat})`+((`${r0.place} (${r0.nat}) – codex ${codes}`).length<=62?' – codex '+codes:'');
+  E.dates=joinDates([...new Set(R.map(r=>r.date))]);
+  E.category=catBox(r0.cat); /* the Category box comes from the FIS calendar */
+  if(!E.place)E.place=r0.place;
+}
+const snapRaces=()=>selRaces().map(r=>({id:r.id,date:r.date,codex:r.codex,disc:r.disc,g:r.g,place:r.place}));
+/* 14.01.27 + 15.01.27 -> 14/15.01.27; across months 31.01/01.02.27; across years 31.12.26/01.01.27 */
+function joinDates(ds){
+  ds=[...ds].sort();if(!ds.length)return '';
+  const p=ds.map(d=>d.split('-'));const yy=p.map(x=>x[0].slice(2));
+  if(new Set(yy).size>1)return ds.map(short).join('/');
+  if(new Set(p.map(x=>x[1])).size===1)return p.map(x=>x[2]).join('/')+'.'+p[0][1]+'.'+yy[0];
+  return p.map(x=>x[2]+'.'+x[1]).join('/')+'.'+yy[0];
+}
+const discFor=a=>{if(a.disc)return a.disc;const d={};selRaces().filter(r=>!r.g||r.g===a.g).forEach(r=>{if(DCOLS.includes(r.disc))d[r.disc]=true});return d};
+const ordered=()=>{const M=E.aths.filter(a=>a.g!=='F'),W=E.aths.filter(a=>a.g==='F');return M.length&&W.length?[...M,null,...W]:[...M,...W]};
+
+function catHtml(){
+  const R=selRaces();if(!R.length)return '';
+  const cs=[...new Set(R.map(r=>r.cat))],box=catBox(R[0].cat);
+  const mix=cs.length>1?` <span class="tag no" style="white-space:normal">The races you ticked have different categories (${esc(cs.join(', '))}). One form is for one category.</span>`:'';
+  if(box)return `<p style="margin-top:12px">Category on the form: <strong>${esc(box)}</strong> <span class="mute">(from the FIS calendar: ${esc(R[0].cat)})</span>${mix}</p>`;
+  return `<p style="margin-top:12px">The FIS calendar says <strong>${esc(R[0].cat)}</strong>, which has no box on the form. Pick the Category box:</p><div class="choices">${CATS.map(([c,n])=>`<label class="choice"><input type="radio" name="cat" value="${c}"${E.category===c?' checked':''}><span><strong>${c}</strong><small>${n}</small></span></label>`).join('')}</div>${mix}`;
+}
+/* ---------- questions: one for every box on the form ---------- */
+const QS=[
+ {k:'race',t:'Which race?',h:'Search the FIS calendar by place, nation, date or codex, then tick every race you enter (men’s and women’s). One form is for one competition place. Dates at one place are written together, like 14/15.01.27.',ok:()=>E.raceIds.length>0&&!!E.comp&&!!E.category,
+  r:()=>`${chgHtml(changes(E.raceSnap))}<input id="rq" placeholder="e.g. Zakopane, POL, 20.12 or 5123" value="${esc(rq)}" autocomplete="off"><div class="list" id="rlist" style="margin-top:8px">${raceList()}</div>
+   <div class="grid" style="margin-top:12px"><label>Competition (name / place) on the form<input data-e="comp" value="${esc(E.comp)}"></label><label>Date of race on the form<input data-e="dates" value="${esc(E.dates)}"></label></div><div id="catBox">${catHtml()}</div>`},
+ {k:'resp',t:'Who is responsible for the entry?',h:'The person responsible for the entry is the one who signs the form. If you leave it as it is, it is the trainer.',ok:()=>!!(E.resp&&E.phone),
+  r:()=>`<div class="grid"><label>Name<input data-e="resp" value="${esc(E.resp)}" autocomplete="name"></label><label>Telephone<input data-e="phone" type="tel" value="${esc(E.phone)}" autocomplete="tel"></label></div>`},
+ {k:'nsa',t:'National Ski Association (optional)',h:'Optional. For example Polski Związek Narciarski, or the club name if the invitation asks for it.',ok:()=>true,
+  r:()=>`<input data-e="nsa" value="${esc(E.nsa)}" placeholder="Polski Związek Narciarski">`},
+ {k:'aths',t:'Which athletes start?',h:'Search the FIS list by name; the FIS code and year of birth come with it. Men go first on the form, then an empty line, then women. Up to 15 lines.',ok:()=>E.aths.length>0,
+  r:()=>`<input id="aq" placeholder="Surname, first name, nation or FIS code" value="${esc(aq)}" autocomplete="off"><div class="list" id="alist" style="margin-top:8px">${athList()}</div>
+   <details><summary class="mute" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Not in the FIS list? Add by hand</summary><div class="grid"><label>First name<input id="n_first"></label><label>Surname<input id="n_last"></label><label>Year of birth<input id="n_yb" inputmode="numeric" maxlength="4"></label><label>Gender<select id="n_g"><option value="M">Men</option><option value="F">Women</option></select></label><label>FIS code (if any)<input id="n_fis" inputmode="numeric" maxlength="8"></label></div><div class="row"><button class="sm" id="n_add">Add athlete</button></div></details>
+   <h3>On the form (${E.aths.length})</h3><div id="picked">${pickedHtml()}</div>`},
+ {k:'travel',t:'Arrival and departure',h:'Optional. Leave empty if the organizer does not ask for it.',ok:()=>true,
+  r:()=>`<div class="grid"><label>Arrival<input data-e="arr" type="date" value="${esc(E.arr)}"></label><label>Departure<input data-e="dep" type="date" value="${esc(E.dep)}"></label></div>`},
+ {k:'captain',t:'Who is the team captain?',h:'Goes on page 2 of the form. Leave empty if there is none.',ok:()=>true,
+  r:()=>`<input data-e="captain" value="${esc(E.captain)}" placeholder="Surname First name">`},
+ {k:'trainers',t:'Who are the trainers?',h:'Trainer 1, trainer 2 and so on, up to 6.',ok:()=>E.trainers.some(t=>t.trim()),
+  r:()=>`${E.trainers.map((t,i)=>`<label style="margin-top:8px">Trainer ${i+1}<input data-tr="${i}" value="${esc(t)}" placeholder="Surname First name"></label>`).join('')}<div class="row">${E.trainers.length<6?'<button class="sm" id="addTr">Add another trainer</button>':''}${E.trainers.length>1?'<button class="sm" id="delTr">Remove the last one</button>':''}</div>`},
+ {k:'staff',t:'Doctor, physiotherapist, technician, service',h:'Optional. Only fill in who travels with the team.',ok:()=>true,
+  r:()=>`<div class="grid"><label>Doctor<input data-e="doctor" value="${esc(E.doctor)}"></label><label>Physiotherapist<input data-e="physio" value="${esc(E.physio)}"></label><label>Technician<input data-e="tech" value="${esc(E.tech)}"></label><label>Service personnel<input data-e="service" value="${esc(E.service)}"></label></div>`},
+ {k:'place',t:'Place where you sign',h:'Goes in “Place, Date”; today’s date is added.',ok:()=>!!E.place,
+  r:()=>`<input data-e="place" value="${esc(E.place)}" placeholder="Zakopane">`},
+ {k:'sig',t:'Signature',h:'The person responsible for the entry signs here, with a finger or mouse. It goes in the Signature box.',ok:()=>!!E.sig,
+  r:()=>`<canvas class="pad" id="pad" aria-label="Signature box"></canvas><div class="row"><button class="sm" id="padClear">Clear signature</button><span class="mute" id="sigNote">${E.sig?'Signature saved.':'Not signed yet.'}</span></div>`},
+ {k:'done',t:'Check and download',h:'Click an X to change it. Then download the filled, signed PDF.',ok:()=>true,r:()=>reviewHtml()}
+];
+const qIndex=k=>QS.findIndex(q=>q.k===k);
+
+function raceList(q=rq){
+  if(!CAL.length)return '<p class="mute">Loading the FIS calendar…</p>';
+  const sel=selRaces();let L;
+  const t=norm(q).split(/\s+/).filter(Boolean);
+  if(t.length)L=CAL.filter(r=>{const h=norm([r.place,r.nat,fmtDate(r.date),short(r.date),r.codex,r.disc,DISC[r.disc],r.cat,r.g==='F'?'women ladies kobiety':'men mezczyzni'].join(' '));return t.every(x=>h.includes(x))}).slice(0,80);
+  else if(sel.length){const r0=sel[0],d0=new Date(r0.date).getTime();L=CAL.filter(r=>r.place===r0.place&&r.nat===r0.nat&&Math.abs(new Date(r.date).getTime()-d0)<8*864e5)}
+  else return '<p class="mute">Type a place to see its races.</p>';
+  for(const s of sel)if(!L.includes(s))L.unshift(s);
+  return L.length?L.map(r=>`<label class="choice"${r.x?' style="opacity:.7;cursor:not-allowed"':''}><input type="checkbox" data-race="${esc(r.id)}"${E.raceIds.includes(r.id)?' checked':''}${r.x&&!E.raceIds.includes(r.id)?' disabled':''}><span><strong>${esc(fmtDate(r.date))} · ${esc(r.place)} (${esc(r.nat)})</strong>${r.x?' <span class="tag no">Cancelled</span>':''}<small>${esc(DISC[r.disc]||r.disc)} · ${r.g==='F'?'women':'men'} · ${esc(r.cat)} · codex ${esc(r.codex)}</small></span></label>`).join(''):'<p class="mute">No race found. Try only the place name.</p>';
+}
+function athList(q=aq){
+  if(!FIS.length)return '<p class="mute">Loading the FIS list…</p>';
+  const t=norm(q).split(/\s+/).filter(Boolean);if(!t.length)return '<p class="mute">Type a surname to search.</p>';
+  const L=[];for(const a of FIS){const h=norm(a[1]+' '+a[2]+' '+a[5]+' '+a[0]+' '+a[4]);if(t.every(x=>h.includes(x))){L.push(a);if(L.length>=40)break}}
+  return L.length?L.map(a=>{const on=E.aths.some(x=>x.fis===a[0]);return `<div class="hit"><span><strong>${esc(a[1].toUpperCase())} ${esc(a[2])}</strong><br><small>${esc(a[5])} · ${esc(a[4])} · ${a[3]==='F'?'women':'men'} · FIS ${esc(a[0])}</small></span><button class="sm${on?'':' go'}" data-addfis="${esc(a[0])}"${on?' disabled':''}>${on?'Added':'Add'}</button></div>`}).join(''):'<p class="mute">Not in the FIS list. Check the spelling, or add the athlete by hand below.</p>';
+}
+function pickedHtml(){
+  if(!E.aths.length)return '<p class="mute">No athletes yet.</p>';
+  return ordered().map(a=>a?`<div class="hit"><span><strong>${esc(a.last.toUpperCase())} ${esc(a.first)}</strong><br><small>${a.g==='F'?'Women':'Men'} · ${esc(a.yb)} · ${a.fis?'FIS '+esc(a.fis):'<span class="tag no">no FIS code</span>'}</small></span><span class="row" style="margin:0;gap:6px"><span class="chips">${DCOLS.map(c=>`<button class="chip" aria-pressed="${!!discFor(a)[c]}" data-dx="${esc(a.key)}|${c}">${c}</button>`).join('')}</span><button class="sm" data-rm="${esc(a.key)}">Remove</button></span></div>`:'<p class="mute" style="margin:2px 0">— empty line —</p>').join('');
+}
+function missing(){
+  const m=[];QS.forEach((q,i)=>{if(!q.ok())m.push([i,q.t])});
+  const bad=selRaces().filter(r=>r.x);if(bad.length)m.push([qIndex('race'),'A race you picked is cancelled: untick it']);
+  const noCode=E.aths.filter(a=>!a.fis);if(noCode.length)m.push([qIndex('aths'),'FIS code missing for '+noCode.map(a=>a.first+' '+a.last).join(', ')]);
+  if(ordered().length>15)m.push([qIndex('aths'),'Too many athletes: the form has 15 lines (the empty line counts)']);
+  const noDisc=E.aths.filter(a=>!DCOLS.some(c=>discFor(a)[c]));if(noDisc.length)m.push([qIndex('aths'),'No discipline for '+noDisc.map(a=>a.first+' '+a.last).join(', ')]);
+  return m;
+}
+const chgHtml=c=>c.length?`<div class="msg" style="background:transparent;border:1px solid var(--red)"><strong>The FIS calendar changed:</strong><ul class="todo">${c.map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul>Check your races in question 1.</div>`:'';
+function reviewHtml(){
+  const m=missing().filter(x=>x[0]!==qIndex('done')),men=E.aths.some(a=>a.g!=='F'),women=E.aths.some(a=>a.g==='F');
+  return `${chgHtml(changes(E.raceSnap))}${m.length?`<div class="msg" style="background:transparent;border:1px solid var(--warn)"><strong>Still missing:</strong><ul class="todo">${m.map(([i,t])=>`<li><a href="#" data-go="${i}">${esc(t)}</a></li>`).join('')}</ul></div>`:'<p><span class="tag ok">Everything is filled in</span></p>'}
+  <p><strong>${esc(E.comp||'—')}</strong> · ${esc(E.dates||'—')} · ${esc(E.category||'no category')} · ${[men&&'Men',women&&'Women'].filter(Boolean).join(' and ')||'—'}<br><span class="mute">Responsible: ${esc(String(E.resp||'').toUpperCase())} ${esc(E.phone)} · ${esc(E.nsa)}</span></p>
+  <div class="scroll"><table><tr><th>FIS Code</th><th>Surname, First Name</th><th>YB</th>${DCOLS.map(c=>`<th>${c}</th>`).join('')}<th>Arrival</th><th>Departure</th></tr>
+  ${ordered().slice(0,15).map(a=>{if(!a)return '<tr class="gap"><td colspan="11"></td></tr>';const d=discFor(a);return `<tr><td class="nowrap">${a.fis?esc(a.fis):'<span class="tag no">needed</span>'}</td><td>${esc((a.last+' '+a.first).toUpperCase())}</td><td>${esc(a.yb)}</td>${DCOLS.map(c=>`<td class="x" data-dx="${esc(a.key)}|${c}" role="button" tabindex="0" aria-label="${c} ${esc(a.last)}">${d[c]?'X':''}</td>`).join('')}<td class="nowrap">${esc(short(E.arr))}</td><td class="nowrap">${esc(short(E.dep))}</td></tr>`}).join('')||'<tr><td colspan="11" class="mute">No athletes yet.</td></tr>'}</table></div>
+  <div class="row"><button class="go" id="dlPdf">Download PDF</button></div>
+  <div class="msg" id="outMsg" role="status"></div>
+  <div class="row"><button class="sm" id="newEntry">Start a new entry form</button></div>`;
+}
+
+function renderQuick(){
+  const k=$('quick');if(!k)return;
+  k.innerHTML=`<h3>1. Athletes</h3><p class="help">Type the surname and press Add. The FIS code and year of birth come from the FIS list.</p>
+  <input id="kaq" value="${esc(kaq)}" placeholder="e.g. Miller John" autocomplete="off"><div class="list" id="kalist" style="margin-top:8px">${athList(kaq)}</div>
+  <div id="kpicked" style="margin-top:8px">${E.aths.length?pickedHtml():''}</div>
+  <h3>2. Race</h3><p class="help">Type the place and tick the races. Dates and category come from the FIS calendar.</p>
+  <input id="krq" value="${esc(krq)}" placeholder="e.g. Szczyrk" autocomplete="off"><div class="list" id="krlist" style="margin-top:8px">${raceList(krq)}</div><div id="kcatBox">${catHtml()}</div>
+  <h3>3. Coach</h3><p class="help">The coach is responsible for the entry and signs the form.</p>
+  <div class="grid"><label>Coach name<input data-coach="1" value="${esc(E.resp)}" placeholder="e.g. Michael Johnson" autocomplete="name"></label><label>Coach phone<input data-e="phone" type="tel" value="${esc(E.phone)}" placeholder="e.g. +1 555 010 0199" autocomplete="tel"></label></div>
+  <p class="help" style="margin-top:10px">Coach signature</p><canvas class="pad" id="kpad" aria-label="Coach signature"></canvas><div class="row"><button class="sm" id="kpadClear">Clear signature</button><span class="mute" id="ksigNote">${E.sig?'Signature saved.':'Not signed yet.'}</span></div>
+  <div class="row"><button class="go" id="kdl">Download PDF</button><button class="sm" id="kclear">Clear all answers</button></div><div class="msg" id="kMsg" role="status"></div>`;
+  initPad('kpad','ksigNote');
+}
+function renderProg(){$('prog').innerHTML=QS.map((x,i)=>`<button class="${i===qi?'on':x.ok()?'done':''}" data-go="${i}" title="${esc(x.t)}" aria-label="Question ${i+1}: ${esc(x.t)}">${i+1}</button>`).join('')}
+function renderQ(){
+  qi=Math.max(0,Math.min(QS.length-1,qi));const q=QS[qi];
+  renderProg();
+  $('q').innerHTML=`<div class="q"><p class="mute" style="margin:0">Question ${qi+1} of ${QS.length}</p><h2>${esc(q.t)}</h2><p class="help">${esc(q.h)}</p>${q.r()}</div>`;
+  $('back').disabled=qi===0;$('next').hidden=qi===QS.length-1;$('next').textContent=qi===QS.length-2?'Check the form':'Next';
+  if(q.k==='sig')initPad();
+  renderQuick();
+  save();
+}
+const go=i=>{qi=i;renderQ();$('wizBand').scrollIntoView({block:'start'})};
+$('back').addEventListener('click',()=>go(qi-1));
+$('next').addEventListener('click',()=>go(qi+1));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(+g.dataset.go)}});
+
+for(const ID of ['q','quick'])$(ID).addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.e){E[t.dataset.e]=t.value;save();renderProg();return}
+  if(t.dataset.tr){E.trainers[+t.dataset.tr]=t.value;save();renderProg();return}
+  if(t.dataset.coach){E.resp=t.value;if(!E.trainers.length)E.trainers=[''];E.trainers[0]=t.value;save();renderProg();return}
+  if(t.id==='krq'){krq=t.value;$('krlist').innerHTML=raceList(krq)}
+  if(t.id==='kaq'){kaq=t.value;$('kalist').innerHTML=athList(kaq)}
+  if(t.id==='rq'){rq=t.value;$('rlist').innerHTML=raceList()}
+  if(t.id==='aq'){aq=t.value;$('alist').innerHTML=athList()}
+});
+for(const ID of ['q','quick'])$(ID).addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.race){
+    const r=CAL.find(x=>x.id===t.dataset.race),s0=selRaces()[0];
+    if(t.checked&&s0&&r&&(r.place!==s0.place||r.nat!==s0.nat)){t.checked=false;flash('fillMsg','');alertQ('One form is for one competition place. Untick the other races first, or make a second form.');flash('kMsg','One form is for one competition place. Untick the other races first, or make a second form.');return}
+    E.raceIds=t.checked?[...E.raceIds,t.dataset.race]:E.raceIds.filter(x=>x!==t.dataset.race);
+    fromRaces();E.raceSnap=snapRaces();if(!E.raceIds.length){E.comp='';E.dates=''}
+    const c=document.querySelector('[data-e=comp]'),d=document.querySelector('[data-e=dates]');if(c)c.value=E.comp;if(d)d.value=E.dates;
+    const cb=$('catBox');if(cb)cb.innerHTML=catHtml();
+    E.aths.forEach(a=>a.disc=null);save();if(t.closest('#quick'))renderQ();else renderProg()}
+  if(t.name==='cat'){E.category=t.value;save();renderProg()}
+});
+function alertQ(text){let n=$('qWarn');if(!n){n=document.createElement('div');n.id='qWarn';n.className='msg';n.setAttribute('role','status');$('q').prepend(n)}n.textContent=text}
+for(const ID of ['q','quick'])$(ID).addEventListener('click',e=>{
+  const t=e.target;
+  const af=t.closest('[data-addfis]');if(af){const a=FIS.find(x=>x[0]===af.dataset.addfis);if(a&&!E.aths.some(x=>x.fis===a[0])){E.aths.push({key:uid(),fis:a[0],last:a[1],first:a[2],g:a[3],yb:a[4],nat:a[5],disc:null});const inQ=!!af.closest('#quick');if(inQ)kaq='';else aq='';renderQ();const f=$(inQ?'kaq':'aq');if(f)f.focus()}}
+  if(t.id==='n_add'){const a={key:uid(),fis:$('n_fis').value.trim(),last:$('n_last').value.trim(),first:$('n_first').value.trim(),g:$('n_g').value,yb:$('n_yb').value.trim(),nat:'',disc:null};if(!a.last)return;E.aths.push(a);renderQ()}
+  const rm=t.closest('[data-rm]');if(rm){E.aths=E.aths.filter(a=>a.key!==rm.dataset.rm);renderQ()}
+  const dx=t.closest('[data-dx]');if(dx)toggleX(dx);
+  if(t.id==='addTr'){E.trainers.push('');renderQ()}
+  if(t.id==='delTr'){E.trainers.pop();renderQ()}
+  if(t.id==='padClear'||t.id==='kpadClear'){E.sig='';renderQ()}
+  if(t.id==='kdl')myPdf(t,'kMsg');
+  if(t.id==='kclear'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clear everything?';return}E=blank();rq='';aq='';krq='';kaq='';qi=0;renderQ()}
+  if(t.id==='dlPdf')myPdf(t);
+  if(t.id==='newEntry'){const keep={resp:E.resp,phone:E.phone,nsa:E.nsa,captain:E.captain,trainers:E.trainers,doctor:E.doctor,physio:E.physio,tech:E.tech,service:E.service,place:E.place,sig:E.sig,contact:E.contact};E={...blank(),...keep};rq='';aq='';krq='';kaq='';go(0)}
+});
+$('q').addEventListener('keydown',e=>{const x=e.target.closest('td[data-dx]');if(x&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleX(x)}});
+function toggleX(x){
+  const [k,c]=x.dataset.dx.split('|');const a=E.aths.find(z=>z.key===k);if(!a)return;
+  const d={...discFor(a)};d[c]=!d[c];a.disc=d;save();
+  if(x.tagName==='TD')x.textContent=d[c]?'X':'';else x.setAttribute('aria-pressed',String(!!d[c]));
+}
+
+/* ---------- signature ---------- */
+function initPad(id='pad',note='sigNote'){
+  const c=$(id),r=c.getBoundingClientRect(),k=2;c.width=Math.max(1,Math.round(r.width*k));c.height=Math.max(1,Math.round(r.height*k));
+  const g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';g.strokeStyle='#101820';g.fillStyle='#101820';g.lineWidth=2.6*k;
+  if(E.sig){const im=new Image();im.onload=()=>g.drawImage(im,0,0,c.width,c.height);im.src=E.sig}
+  let drawing=false,last=null;
+  const pt=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
+  c.addEventListener('pointerdown',e=>{drawing=true;last=pt(e);try{c.setPointerCapture(e.pointerId)}catch(_){}g.beginPath();g.arc(last[0],last[1],g.lineWidth/2,0,7);g.fill()});
+  c.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);g.beginPath();g.moveTo(last[0],last[1]);g.lineTo(p[0],p[1]);g.stroke();last=p});
+  const end=()=>{if(!drawing)return;drawing=false;E.sig=c.toDataURL('image/png');save();flash(note,'Signature saved.');renderProg()};
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+}
+function trimmedSigUrl(){
+  if(!E.sig)return Promise.resolve('');
+  return new Promise(res=>{const im=new Image();im.onload=()=>{
+    const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);
+    const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1;
+    for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    if(x1<0)return res('');
+    const w=x1-x0+1,h=y1-y0+1,sc=Math.min(1,700/w);const o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*sc));o.height=Math.max(1,Math.round(h*sc));
+    o.getContext('2d').drawImage(c,x0,y0,w,h,0,0,o.width,o.height);res(o.toDataURL('image/png'))};im.onerror=()=>res('');im.src=E.sig});
+}
+
+/* ---------- the entry as sent: a self-contained snapshot ---------- */
+function snapshot(sigUrl){
+  const offs=[];if(E.captain.trim())offs.push({name:E.captain.trim(),role:'captain'});
+  E.trainers.filter(t=>t.trim()).forEach(t=>offs.push({name:t.trim(),role:'trainer'}));
+  [['doctor','doctor'],['physio','physio'],['tech','technician'],['service','service']].forEach(([k,r])=>{if(E[k].trim())offs.push({name:E[k].trim(),role:r})});
+  return{comp:E.comp,dates:E.dates,category:E.category,resp:E.resp,phone:E.phone,nsa:E.nsa,arr:E.arr,dep:E.dep,place:E.place,contact:E.contact,officials:offs,
+    rows:ordered().slice(0,15).map(a=>a?{fis:a.fis||'',first:a.first||'',last:a.last||'',yb:String(a.yb||''),g:a.g,disc:DCOLS.filter(c=>discFor(a)[c])}:null),
+    races:snapRaces(),sig:sigUrl||'',at:Date.now()};
+}
+function formData(S,sigBytes){
+  const R=S.rows||[];
+  return{competition:S.comp,dates:S.dates,respName:String(S.resp||'').toUpperCase(),respPhone:S.phone,nsa:S.nsa,category:S.category,
+    men:R.some(a=>a&&a.g!=='F'),women:R.some(a=>a&&a.g==='F'),
+    athletes:R.map(a=>{if(!a)return null;const disc={};a.disc.forEach(c=>disc[c]='X');return{fis:a.fis,name:`${a.last} ${a.first}`.trim().toUpperCase(),yb:a.yb,disc,arr:short(S.arr),dep:short(S.dep)}}),
+    officials:(S.officials||[]).map(o=>({name:String(o.name||'').toUpperCase(),role:o.role,arr:short(S.arr),dep:short(S.dep)})),
+    placeDate:[S.place,fmtDate(dayOf(S.at))].filter(Boolean).join(', '),signature:sigBytes};
+}
+const urlBytes=u=>{if(!u)return null;const b=atob(u.split(',')[1]||''),x=new Uint8Array(b.length);for(let i=0;i<b.length;i++)x[i]=b.charCodeAt(i);return x.length?x:null};
+let libs=null;
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('could not load '+src));document.head.appendChild(s)});
+async function getLibs(){
+  if(!libs)libs=(async()=>{
+    await loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js');await loadScript('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js');await loadScript('fill.js');
+    const [font,form]=await Promise.all([fetch('font.ttf').then(r=>r.arrayBuffer()),fetch('blank-form.pdf').then(r=>{if(!r.ok)throw new Error('the blank form could not be loaded');return r.arrayBuffer()})]);
+    return{font,form};
+  })();
+  try{return await libs}catch(e){libs=null;throw e}
+}
+async function pdfFor(S){const {font,form}=await getLibs();return window.fillEntryPdf(window.PDFLib,window.fontkit,form.slice(0),font,formData(S,urlBytes(S.sig)))}
+const pdfName=S=>{const f=(S.rows||[]).find(Boolean);return (`Entry ${(S.comp||'race').split(' – ')[0]} ${f?f.last:''} ${(S.dates||'').split(',')[0]}`.replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim())+'.pdf'};
+async function savePdf(S,msgId,b){
+  if(!downloads){flash(msgId,'Downloads are not available in this view. Open the page on claude.ai in a browser.');return}
+  b.disabled=true;flash(msgId,'Filling the form…');
+  try{const out=await pdfFor(S),name=pdfName(S);await downloads.save({filename:name,data:new Blob([out],{type:'application/pdf'})});flash(msgId,'Saved '+name+'.')}
+  catch(err){flash(msgId,err&&err.code==='declined'?'The download was cancelled.':'Could not fill the form: '+(err&&err.message||err))}
+  finally{b.disabled=false}
+}
+async function myPdf(b,msg='outMsg'){
+  if(msg==='kMsg'){
+    const n=[!E.aths.length&&'athletes (question 1)',!E.raceIds.length&&'the race (question 2)',!E.resp&&'coach name',!E.phone&&'coach phone',!E.sig&&'coach signature'].filter(Boolean);
+    if(selRaces().some(r=>r.x))n.push('untick the cancelled race');
+    if(n.length){flash(msg,'Still needed: '+n.join(', ')+'.');return}
+    if(!E.place){const r0=selRaces()[0];if(r0)E.place=r0.place}
+  }
+  const m=missing().filter(x=>x[0]!==qIndex('done')&&!x[1].startsWith('FIS code missing'));
+  if(m.length){flash(msg,'Please answer first: '+m.map(x=>x[1]).join('; ')+'.');return}
+  savePdf(snapshot(await trimmedSigUrl()),msg,b)
+}
+
+
+/* ---------- message → answers ---------- */
+async function ask(prompt){
+  if(!sample)throw {code:'unavailable',message:'Claude is not available in this view.'};
+  try{return await sample.json(prompt,{modelTier:'default'})}catch(e){if(e&&e.code)throw e;const r=await sample(prompt,{});return JSON.parse((r.text.match(/\{[\s\S]*\}/)||['{}'])[0])}
+}
+function findAthlete(x){
+  const l=norm(x.last),f=norm(x.first);
+  let c=FIS.filter(a=>norm(a[1])===l&&(!f||norm(a[2]).startsWith(f.split(' ')[0])));
+  if(x.yob){const y=c.filter(a=>a[4]===String(x.yob));if(y.length)c=y}
+  if(x.nat&&c.length>1)c=c.filter(a=>a[5]===x.nat);
+  return c.length===1?c[0]:null;
+}
+$('fill').addEventListener('click',async()=>{
+  const text=$('msg').value.trim();if(!text){flash('fillMsg','Write a message first.');return}
+  if(!CAL.length||!FIS.length){flash('fillMsg','Still loading the FIS calendar and list. Try again in a moment.');return}
+  $('fill').disabled=true;flash('fillMsg','Reading your message…');
+  try{
+    const o=await ask(`You read a ski coach's message (often Polish or English) for a FIS alpine entry form. Today is ${today()}; the season is 2026/27. Message: """${text}"""
+Return ONLY JSON: {"athletes":[{"first":"","last":"","yob":2010,"nat":"3-letter FIS nation code or null","g":"M|F|null","fis":"FIS code only if written, else null"}],"place":"race venue or null","dates":["YYYY-MM-DD"],"disc":["SL","GS","SG","DH","AC","PAR"],"category":"FIS|NJR|ENL|CIT|COC|UNI|CHI|MAS or null","resp":"person responsible for the entry (the one who signs) or null","phone":"phone number written in the message (usually the trainer's) or null","nsa":"national ski association or null","captain":"team captain or null","trainers":["trainer names"],"place_sign":"place of signing or null","note":"one short sentence in the message's language if something is unclear, else empty"}
+Never invent FIS codes. Dates without a year are in the 2026/27 season. Europa Cup is COC; national junior races are NJR. If the message names a responsible coach but no separate trainers, also list that coach as a trainer.`);
+    const keep={resp:E.resp,phone:E.phone,nsa:E.nsa,captain:E.captain,trainers:E.trainers,doctor:E.doctor,physio:E.physio,tech:E.tech,service:E.service,place:E.place,sig:E.sig,contact:E.contact};
+    E={...blank(),...keep};
+    const notes=[];
+    for(const x of o.athletes||[]){
+      const a=x.fis?FIS.find(z=>z[0]===String(x.fis)):findAthlete(x);
+      if(a)E.aths.push({key:uid(),fis:a[0],last:a[1],first:a[2],g:a[3],yb:a[4],nat:a[5],disc:null});
+      else{E.aths.push({key:uid(),fis:x.fis||'',last:x.last||'',first:x.first||'',g:x.g||'M',yb:String(x.yob||''),nat:x.nat||'',disc:null});notes.push(`${x.first} ${x.last} is not in the FIS list`)}
+    }
+    if(o.place){
+      const p=norm(o.place),ds=o.dates||[],D=(o.disc||[]).filter(c=>DCOLS.includes(c));
+      let R=CAL.filter(r=>!r.x).filter(r=>norm(r.place).includes(p)||p.includes(norm(r.place)));
+      if(ds.length)R=R.filter(r=>ds.includes(r.date));
+      else if(R.length){const first=R[0];R=R.filter(r=>r.place===first.place&&Math.abs(new Date(r.date)-new Date(first.date))<4*864e5)}
+      if(D.length)R=R.filter(r=>D.includes(r.disc));
+      const G=new Set(E.aths.map(a=>a.g));if(G.size)R=R.filter(r=>!r.g||G.has(r.g));
+      if(o.category){const c=catBox(o.category);const RC=R.filter(r=>catBox(r.cat)===c);if(RC.length)R=RC}
+      if(R.length){const p0=R[0].place;E.raceIds=R.filter(r=>r.place===p0&&!r.x).map(r=>r.id);fromRaces();E.raceSnap=snapRaces()}else{notes.push(`no race found in the FIS calendar for ${o.place}`);rq=o.place}
+    }
+    if(!E.category&&o.category&&catBox(o.category))E.category=catBox(o.category);
+    ['resp','phone','nsa','captain'].forEach(k=>{if(o[k])E[k]=o[k]});
+    if((o.trainers||[]).length)E.trainers=o.trainers.slice(0,6);
+    if(!E.resp&&E.trainers[0])E.resp=E.trainers[0]; /* no one named as responsible: the trainer is */
+    if(o.place_sign)E.place=o.place_sign;else if(!E.place&&o.place)E.place=o.place;
+    const first=QS.findIndex(q=>!q.ok());
+    flash('fillMsg',[o.note,notes.length?'Note: '+notes.join('; ')+'.':'',first<0?'Everything is filled in. Check the form below.':`Filled in what I could. Next: “${QS[first].t}”`].filter(Boolean).join(' '));
+    go(first<0?QS.length-1:first);
+  }catch(e){flash('fillMsg',e.code==='not_granted'?'Claude was not allowed for this page. Answer the questions below.':e.code==='rate_limited'?'Too many requests right now. Try again in a minute.':'Could not read the message: '+(e.message||e))}
+  finally{$('fill').disabled=false}
+});
+
+/* ---------- start ---------- */
+load();renderQ();
+Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('athletes.json',{cache:'no-cache'}).then(r=>r.json())]).then(([c,a])=>{
+  const all=Array.isArray(c)?c:c.races;UPDATED=c.updated||'';
+  all.forEach(r=>BYID[r.id]=r);const t=today();CAL=all.filter(r=>r.date>=t);FIS=a;
+  if(!E.raceSnap&&E.raceIds.length)E.raceSnap=E.raceIds.map(id=>BYID[id]).filter(Boolean).map(r=>({id:r.id,date:r.date,codex:r.codex,disc:r.disc,g:r.g,place:r.place}));
+  if(UPDATED)$('foot').textContent='FIS calendar and FIS codes from fis-ski.com, last updated '+new Date(UPDATED).toLocaleString([],{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'. Updated every day; cancelled and moved races are flagged. Check the filled form against the official invitation before you send it.';
+  renderQ();
+}).catch(()=>flash('fillMsg','Could not load the FIS calendar and list. Reload the page.'));
+(async()=>{
+  if(!window.claude||!window.claude.use){$('aiNote').textContent='Claude is not available here: answer the questions below.';return}
+  claude.use('sample').then(s=>{sample=s;if(!s){$('aiNote').textContent='Claude is not available in this view: answer the questions below.';$('fill').disabled=true}});
+})();
+}
+</script>
+</body>
+</html>
