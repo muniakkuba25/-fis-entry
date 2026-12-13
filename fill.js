@@ -88,7 +88,9 @@
       w.dict.set(N('AS'), N(on ? name : 'Off'));
       if (on || !fieldOn.has(b.f)) fieldOn.set(b.f, on ? name : (fieldOn.get(b.f) || 'Off'));
     };
-    for (const c in cats) setBox(cats[c], c === d.category, 'cat' + c);
+    /* d.category may list several boxes, e.g. "FIS,NJR" when one form holds FIS and NJR races */
+    const catOn = String(d.category || '').split(/[,+]/).map(s => s.trim());
+    for (const c in cats) setBox(cats[c], catOn.includes(c), 'cat' + c);
     const women = d.women != null ? d.women : d.gender === 'F', men = d.men != null ? d.men : d.gender === 'M';
     setBox(colG[0], !!women, 'Women'); setBox(colG[colG.length - 1], !!men, 'Men');
     for (const [f, v] of fieldOn) f.acroField.dict.set(N('V'), N(v));

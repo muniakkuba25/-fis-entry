@@ -148,6 +148,11 @@ const DISC={SL:'Slalom',GS:'Giant slalom',SG:'Super-G',DH:'Downhill',AC:'Alpine 
 const DCOLS=['DH','SG','GS','SL','AC','PAR'];
 const CATS=[['FIS','FIS race'],['NJR','National Junior Race'],['ENL','Entry League'],['CIT','Citizen'],['COC','Continental Cup (Europa Cup…)'],['UNI','University'],['CHI','Children'],['MAS','Masters']];
 const catBox=c=>{c=String(c||'').toUpperCase().trim();if(CATS.some(x=>x[0]===c))return c;if(['EC','NAC','SAC','ANC','FEC','AUC'].includes(c))return 'COC';if(c==='NJC')return 'NJR';if(c==='NC')return 'FIS';if(c==='CHL')return 'CHI';return ''};
+/* One form can hold races of several categories (e.g. FIS women and NJR men): E.category is a list like "FIS,NJR". */
+const catList=s=>String(s||'').split(/[,+]/).map(x=>x.trim()).filter(Boolean);
+const catOrder=a=>CATS.map(x=>x[0]).filter(c=>a.includes(c));
+const catLabel=s=>catList(s).join(' + ');
+const catsSaid=s=>catOrder(String(s||'').split(/[,+&/]|\band\b|\boraz\b|\bi\b/i).map(catBox).filter(Boolean));
 const fmtDate=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return `${dd}.${m}.${y}`};
 const short=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return `${dd}.${m}.${y.slice(2)}`};
 const dayOf=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -181,7 +186,9 @@ function fromRaces(){
   const r0=R[0],codes=R.map(r=>r.codex).join(', ');
   E.comp=`${r0.place} (${r0.nat})`+((`${r0.place} (${r0.nat}) – codex ${codes}`).length<=62?' – codex '+codes:'');
   E.dates=joinDates([...new Set(R.map(r=>r.date))]);
-  E.category=catBox(r0.cat); /* the Category box comes from the FIS calendar */
+  /* the Category boxes come from the FIS calendar; a category the form has no box for is ticked by hand */
+  const auto=R.map(r=>catBox(r.cat)).filter(Boolean),manual=R.some(r=>!catBox(r.cat))?catList(E.category):[];
+  E.category=catOrder([...auto,...manual]).join(',');
   if(!E.place)E.place=r0.place;
 }
 const snapRaces=()=>selRaces().map(r=>({id:r.id,date:r.date,codex:r.codex,disc:r.disc,g:r.g,place:r.place}));
@@ -198,10 +205,10 @@ const ordered=()=>{const M=E.aths.filter(a=>a.g!=='F'),W=E.aths.filter(a=>a.g===
 
 function catHtml(){
   const R=selRaces();if(!R.length)return '';
-  const cs=[...new Set(R.map(r=>r.cat))],box=catBox(R[0].cat);
-  const mix=cs.length>1?` <span class="tag no" style="white-space:normal">The races you ticked have different categories (${esc(cs.join(', '))}). One form is for one category.</span>`:'';
-  if(box)return `<p style="margin-top:12px">Category on the form: <strong>${esc(box)}</strong> <span class="mute">(from the FIS calendar: ${esc(R[0].cat)})</span>${mix}</p>`;
-  return `<p style="margin-top:12px">The FIS calendar says <strong>${esc(R[0].cat)}</strong>, which has no box on the form. Pick the Category box:</p><div class="choices">${CATS.map(([c,n])=>`<label class="choice"><input type="radio" name="cat" value="${c}"${E.category===c?' checked':''}><span><strong>${c}</strong><small>${n}</small></span></label>`).join('')}</div>${mix}`;
+  const cs=[...new Set(R.map(r=>r.cat))],none=cs.filter(c=>!catBox(c)),sel=catList(E.category);
+  const head=sel.length?`<p style="margin-top:12px">Category on the form: <strong>${esc(catLabel(E.category))}</strong> <span class="mute">(from the FIS calendar: ${esc(cs.join(', '))})</span></p>`:'';
+  if(!none.length)return head;
+  return `${head}<p style="margin-top:12px">The FIS calendar says <strong>${esc(none.join(', '))}</strong>, which has no box on the form. Tick the right Category box:</p><div class="choices">${CATS.map(([c,n])=>`<label class="choice"><input type="checkbox" name="cat" value="${c}"${sel.includes(c)?' checked':''}><span><strong>${c}</strong><small>${n}</small></span></label>`).join('')}</div>`;
 }
 /* ---------- questions: one for every box on the form ---------- */
 const QS=[
@@ -264,7 +271,7 @@ const chgHtml=c=>c.length?`<div class="msg" style="background:transparent;border
 function reviewHtml(){
   const m=missing().filter(x=>x[0]!==qIndex('done')),men=E.aths.some(a=>a.g!=='F'),women=E.aths.some(a=>a.g==='F');
   return `${chgHtml(changes(E.raceSnap))}${m.length?`<div class="msg" style="background:transparent;border:1px solid var(--warn)"><strong>Still missing:</strong><ul class="todo">${m.map(([i,t])=>`<li><a href="#" data-go="${i}">${esc(t)}</a></li>`).join('')}</ul></div>`:'<p><span class="tag ok">Everything is filled in</span></p>'}
-  <p><strong>${esc(E.comp||'—')}</strong> · ${esc(E.dates||'—')} · ${esc(E.category||'no category')} · ${[men&&'Men',women&&'Women'].filter(Boolean).join(' and ')||'—'}<br><span class="mute">Responsible: ${esc(String(E.resp||'').toUpperCase())} ${esc(E.phone)} · ${esc(E.nsa)}</span></p>
+  <p><strong>${esc(E.comp||'—')}</strong> · ${esc(E.dates||'—')} · ${esc(catLabel(E.category)||'no category')} · ${[men&&'Men',women&&'Women'].filter(Boolean).join(' and ')||'—'}<br><span class="mute">Responsible: ${esc(String(E.resp||'').toUpperCase())} ${esc(E.phone)} · ${esc(E.nsa)}</span></p>
   <div class="scroll"><table><tr><th>FIS Code</th><th>Surname, First Name</th><th>YB</th>${DCOLS.map(c=>`<th>${c}</th>`).join('')}<th>Arrival</th><th>Departure</th></tr>
   ${ordered().slice(0,15).map(a=>{if(!a)return '<tr class="gap"><td colspan="11"></td></tr>';const d=discFor(a);return `<tr><td class="nowrap">${a.fis?esc(a.fis):'<span class="tag no">needed</span>'}</td><td>${esc((a.last+' '+a.first).toUpperCase())}</td><td>${esc(a.yb)}</td>${DCOLS.map(c=>`<td class="x" data-dx="${esc(a.key)}|${c}" role="button" tabindex="0" aria-label="${c} ${esc(a.last)}">${d[c]?'X':''}</td>`).join('')}<td class="nowrap">${esc(short(E.arr))}</td><td class="nowrap">${esc(short(E.dep))}</td></tr>`}).join('')||'<tr><td colspan="11" class="mute">No athletes yet.</td></tr>'}</table></div>
   <div class="row"><button class="go" id="dlPdf">Download PDF</button></div>
@@ -316,11 +323,12 @@ for(const ID of ['q','quick'])$(ID).addEventListener('change',e=>{
     const r=CAL.find(x=>x.id===t.dataset.race),s0=selRaces()[0];
     if(t.checked&&s0&&r&&(r.place!==s0.place||r.nat!==s0.nat)){t.checked=false;flash('fillMsg','');alertQ('One form is for one competition place. Untick the other races first, or make a second form.');flash('kMsg','One form is for one competition place. Untick the other races first, or make a second form.');return}
     E.raceIds=t.checked?[...E.raceIds,t.dataset.race]:E.raceIds.filter(x=>x!==t.dataset.race);
-    fromRaces();E.raceSnap=snapRaces();if(!E.raceIds.length){E.comp='';E.dates=''}
+    fromRaces();E.raceSnap=snapRaces();if(!E.raceIds.length){E.comp='';E.dates='';E.category=''}
     const c=document.querySelector('[data-e=comp]'),d=document.querySelector('[data-e=dates]');if(c)c.value=E.comp;if(d)d.value=E.dates;
     const cb=$('catBox');if(cb)cb.innerHTML=catHtml();
     E.aths.forEach(a=>a.disc=null);save();if(t.closest('#quick'))renderQ();else renderProg()}
-  if(t.name==='cat'){E.category=t.value;save();renderProg()}
+  if(t.name==='cat'){const s=catList(E.category).filter(c=>c!==t.value);if(t.checked)s.push(t.value);E.category=catOrder(s).join(',');
+    const cb=$(t.closest('#quick')?'kcatBox':'catBox');if(cb)cb.innerHTML=catHtml();save();if(t.closest('#quick'))renderQ();else renderProg()}
 });
 function alertQ(text){let n=$('qWarn');if(!n){n=document.createElement('div');n.id='qWarn';n.className='msg';n.setAttribute('role','status');$('q').prepend(n)}n.textContent=text}
 for(const ID of ['q','quick'])$(ID).addEventListener('click',e=>{
@@ -452,10 +460,10 @@ Never invent FIS codes. Dates without a year are in the 2026/27 season. Europa C
       else if(R.length){const first=R[0];R=R.filter(r=>r.place===first.place&&Math.abs(new Date(r.date)-new Date(first.date))<4*864e5)}
       if(D.length)R=R.filter(r=>D.includes(r.disc));
       const G=new Set(E.aths.map(a=>a.g));if(G.size)R=R.filter(r=>!r.g||G.has(r.g));
-      if(o.category){const c=catBox(o.category);const RC=R.filter(r=>catBox(r.cat)===c);if(RC.length)R=RC}
+      const said=catsSaid(o.category);if(said.length){const RC=R.filter(r=>said.includes(catBox(r.cat)));if(RC.length)R=RC}
       if(R.length){const p0=R[0].place;E.raceIds=R.filter(r=>r.place===p0&&!r.x).map(r=>r.id);fromRaces();E.raceSnap=snapRaces()}else{notes.push(`no race found in the FIS calendar for ${o.place}`);rq=o.place}
     }
-    if(!E.category&&o.category&&catBox(o.category))E.category=catBox(o.category);
+    if(!E.category&&catsSaid(o.category).length)E.category=catsSaid(o.category).join(',');
     ['resp','phone','nsa','captain'].forEach(k=>{if(o[k])E[k]=o[k]});
     if((o.trainers||[]).length)E.trainers=o.trainers.slice(0,6);
     if(!E.resp&&E.trainers[0])E.resp=E.trainers[0]; /* no one named as responsible: the trainer is */
