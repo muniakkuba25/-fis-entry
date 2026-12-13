@@ -181,14 +181,14 @@ function raceStatus(rs){
 }
 const changes=list=>(list||[]).map(raceStatus).filter(Boolean);
 const raceLine=r=>`${fmtDate(r.date)} · ${r.place} (${r.nat}) · ${DISC[r.disc]||r.disc} ${r.g==='F'?'women':'men'} · ${r.cat} · codex ${r.codex}`;
+/* the Category boxes come from the FIS calendar; a category the form has no box for is ticked by hand */
+function catFromRaces(){const R=selRaces();if(!R.length)return;const auto=R.map(r=>catBox(r.cat)).filter(Boolean),manual=R.some(r=>!catBox(r.cat))?catList(E.category):[];E.category=catOrder([...auto,...manual]).join(',')}
 function fromRaces(){
   const R=selRaces();if(!R.length)return;
   const r0=R[0],codes=R.map(r=>r.codex).join(', ');
   E.comp=`${r0.place} (${r0.nat})`+((`${r0.place} (${r0.nat}) – codex ${codes}`).length<=62?' – codex '+codes:'');
   E.dates=joinDates([...new Set(R.map(r=>r.date))]);
-  /* the Category boxes come from the FIS calendar; a category the form has no box for is ticked by hand */
-  const auto=R.map(r=>catBox(r.cat)).filter(Boolean),manual=R.some(r=>!catBox(r.cat))?catList(E.category):[];
-  E.category=catOrder([...auto,...manual]).join(',');
+  catFromRaces();
   if(!E.place)E.place=r0.place;
 }
 const snapRaces=()=>selRaces().map(r=>({id:r.id,date:r.date,codex:r.codex,disc:r.disc,g:r.g,place:r.place}));
@@ -480,6 +480,7 @@ load();renderQ();
 Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('athletes.json',{cache:'no-cache'}).then(r=>r.json())]).then(([c,a])=>{
   const all=Array.isArray(c)?c:c.races;UPDATED=c.updated||'';
   all.forEach(r=>BYID[r.id]=r);const t=today();CAL=all.filter(r=>r.date>=t);FIS=a;
+  catFromRaces();save(); /* also fixes answers saved when one form held one category only */
   if(!E.raceSnap&&E.raceIds.length)E.raceSnap=E.raceIds.map(id=>BYID[id]).filter(Boolean).map(r=>({id:r.id,date:r.date,codex:r.codex,disc:r.disc,g:r.g,place:r.place}));
   if(UPDATED)$('foot').textContent='FIS calendar and FIS codes from fis-ski.com, last updated '+new Date(UPDATED).toLocaleString([],{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'. Updated every day; cancelled and moved races are flagged. Check the filled form against the official invitation before you send it.';
   renderQ();
