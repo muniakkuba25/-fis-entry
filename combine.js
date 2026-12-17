@@ -1,10 +1,17 @@
-/* Combine entries: reads several filled FIS entry forms for the same place and makes one entry from them
-   (one form per 15 lines). You tick who goes, pick the main coach and the ski association, and sign.
-   Uses window.entryApp (index.html) and readEntryPdf (fill.js). Everything stays in this browser. */
+/* Combine entries: reads several entries for the same place and makes one entry form from them
+   (one form per 15 lines): filled FIS entry form PDFs, Word files, or text pasted from Google Docs.
+   You tick who goes, pick the main coach and the ski association, and sign.
+   Uses window.entryApp (index.html), readEntryPdf (fill.js) and readDoc (readdoc.js). Everything stays in this browser. */
 (function () {
   const A = window.entryApp, el = document.getElementById('comb');
   if (!A || !el) return;
-  const { esc, norm, uid, flash, DCOLS, catOrder, catLabel, fmtDate, today } = A;
+  const { esc, norm, uid, flash, DCOLS, CATS, catOrder, catLabel, fmtDate, today } = A;
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  let pasteOpen = false, pasteDraft = '', pasteHtml = '', pasteText = ''; /* the Google Docs box (not saved) */
+  const RC = {}; /* the FIS list index for readdoc.js, kept between reads */
+  const docCtx = () => Object.assign(RC, { FIS: A.FIS(), CAL: A.CAL ? A.CAL() : [], today: today() });
+  const loadJs = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('reload the page and try again')); document.head.appendChild(s); });
+  const loadReader = async () => { if (!window.readDoc) await loadJs('readdoc.js?v=1'); return window.readDoc; };
   const LS = 'fisCombine.v1';
   const ROLES = [['main', 'Main coach'], ['coach', 'Coach'], ['captain', 'Team captain'], ['doctor', 'Doctor'], ['physio', 'Physiotherapist'], ['technician', 'Technician'], ['service', 'Service']];
   const FORM_ROLE = { captain: 'captain', trainer: 'coach', doctor: 'doctor', physio: 'physio', technician: 'technician', service: 'service' };
@@ -18,10 +25,13 @@
 .ck input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--red)}
 .hit.out{opacity:.55}.hit.out strong{text-decoration:line-through}
 .hit select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
-.gbtn{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px}`;
+.gbtn{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px}
+.pastebox{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:3px;background:var(--soft)}
+.pastebox textarea{min-height:150px}
+.notes{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.notes .tag{white-space:normal}`;
   document.head.appendChild(css);
 
-  const blank = () => ({ files: [], aths: [], offs: [], nsaMode: '', nsa: '', nsaOther: '', comp: '', dates: '', place: '', sig: '', compUser: false, datesUser: false, placeUser: false });
+  const blank = () => ({ files: [], aths: [], offs: [], nsaMode: '', nsa: '', nsaOther: '', comp: '', dates: '', place: '', sig: '', compUser: false, datesUser: false, placeUser: false, cats: [], catsUser: false });
   let C = blank();
   try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && Array.isArray(d.files)) C = { ...blank(), ...d }; } catch (e) {}
   const save = () => { try { localStorage.setItem(LS, JSON.stringify(C)); } catch (e) {} };
@@ -61,7 +71,7 @@
         if (!row) return;
         /* gender: from the FIS list; otherwise the form's Gender boxes (with both: men, empty line, women) */
         const hit = row.fis ? FIS.find(a => a[0] === row.fis) : null;
-        const g = hit ? hit[3] : r.women && !r.men ? 'F' : r.women && r.men && gap >= 0 && i > gap ? 'F' : 'M';
+        const g = hit ? hit[3] : row.g ? row.g : r.women && !r.men ? 'F' : r.women && r.men && gap >= 0 && i > gap ? 'F' : 'M';
         const key = row.fis ? 'f' + row.fis : 'n' + nameKey(row.name) + '|' + row.yb;
         let a = C.aths.find(x => x.key === key);
         if (!a) {
@@ -78,6 +88,7 @@
     /* keep what was already decided */
     C.aths.forEach(a => { const o = oldA.get(a.key); if (!o) return; a.go = o.go; if (o.gUser) { a.g = o.g; a.gUser = true; } if (o.discUser) { a.disc = o.disc; a.discUser = true; } });
     C.offs.forEach(o => { const p = oldO.get(o.k); if (p) { o.key = p.key; o.go = p.go; o.role = p.role; if (p.phone) o.phone = p.phone; } });
+    for (const o of oldO.values()) if (o.manual && !C.offs.some(x => x.k === o.k)) C.offs.push(o);
     const mains = C.offs.filter(o => o.role === 'main');
     mains.slice(1).forEach(o => o.role = 'coach');
     if (!mains.length) { const m = C.offs.find(o => o.resp) || C.offs.find(o => o.role === 'coach'); if (m) m.role = 'main'; }
@@ -100,18 +111,48 @@
     } catch (e) { flash('cMsg', 'Could not start reading: ' + (e && e.message || e)); return; }
     for (const f of list) {
       try {
+        if (/\.docx$/i.test(f.name) || f.type === DOCX) {
+          if (!A.FIS().length) { C.files.push({ name: f.name, bad: 'The FIS list was still loading. Remove this and add the file again.' }); continue; }
+          const R = await loadReader();
+          addDoc({ name: f.name, kind: 'docx' }, R.readEntryBlocks(await R.blocksFromDocx(await f.arrayBuffer()), docCtx()));
+          continue;
+        }
+        if (/\.doc$/i.test(f.name) || f.type === 'application/msword') { C.files.push({ name: f.name, bad: 'Old Word files (.doc) can’t be read. Save it as .docx, or copy the text and use Paste from Google Docs.' }); continue; }
+        if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { C.files.push({ name: f.name, bad: 'Only PDF and Word (.docx) files can be read. For a photo or a scan, type the entry in Google Docs and paste it.' }); continue; }
         const r = await window.readEntryPdf(window.PDFLib, await f.arrayBuffer());
         const n = r.rows.filter(Boolean).length;
-        if (!r.formFound) C.files.push({ name: f.name, bad: 'Not a FIS entry form with boxes to read. A scan or a photo can’t be read.' });
+        if (!r.formFound) C.files.push({ name: f.name, bad: 'This PDF has no form boxes to read (a scan, a photo, or a Google Doc saved as PDF). From Google Docs, copy the text and use Paste from Google Docs, or download it as Word (.docx).' });
         else if (!n && !r.respName && !r.officials.length) C.files.push({ name: f.name, bad: 'Nothing filled in was found in this form.' });
-        else C.files.push({ name: f.name, data: r });
+        else C.files.push({ name: f.name, kind: 'pdf', data: r });
       } catch (e) {
         C.files.push({ name: f.name, bad: 'This file could not be read' + (e && e.message ? ': ' + e.message : '') });
       }
     }
     rebuild(); save(); render();
     const ok = files().length;
-    flash('cMsg', ok ? `${ok} entry form${ok === 1 ? '' : 's'} read. Check who goes below.` : 'No entry form could be read.');
+    flash('cMsg', ok ? `${ok} entr${ok === 1 ? 'y' : 'ies'} read. Check who goes below.` : 'No entry could be read.');
+  }
+  function addDoc(f, r) {
+    if (!r.rows.filter(Boolean).length && !r.respName && !r.officials.length) C.files.push({ name: f.name, bad: 'No athletes or coaches were found in it.' });
+    else C.files.push({ ...f, data: r });
+  }
+  /* text copied from Google Docs (or Sheets, an email, a message) */
+  async function addPaste() {
+    const ta = document.getElementById('cPaste'), text = ta ? ta.value : pasteDraft;
+    if (!text.trim()) { flash('cMsg', 'Paste the entry into the box first.'); return; }
+    if (!A.FIS().length) { flash('cMsg', 'Still loading the FIS list. Try again in a moment.'); return; }
+    let R;
+    try { R = await loadReader(); } catch (e) { flash('cMsg', 'Could not start reading: ' + (e && e.message || e)); return; }
+    const ctx = docCtx(), score = r => r.rows.filter(Boolean).length * 2 + r.officials.length + (r.respName ? 1 : 0) + (r.races ? 1 : 0);
+    let r = R.readEntryBlocks(R.blocksFromText(text), ctx), title = text.split('\n').map(x => x.trim()).find(Boolean) || 'Pasted entry';
+    if (pasteHtml && text.trim() === pasteText.trim()) { /* the copy from Google Docs keeps its tables: use it when it reads better */
+      try { const hb = R.blocksFromHtml(pasteHtml), h = R.readEntryBlocks(hb, ctx); if (score(h) >= score(r)) { r = h; const p0 = hb.find(x => x.t === 'p'); if (p0) title = p0.text; } } catch (e) {}
+    }
+    addDoc({ name: title.length > 48 ? title.slice(0, 47) + '…' : title, kind: 'paste' }, r);
+    pasteOpen = false; pasteDraft = ''; pasteHtml = ''; pasteText = '';
+    rebuild(); save(); render();
+    const last = C.files[C.files.length - 1];
+    flash('cMsg', last.bad ? last.bad : `Added: ${last.data.rows.filter(Boolean).length} athletes${last.data.officials.length ? ', ' + last.data.officials.length + ' coach' + (last.data.officials.length > 1 ? 'es' : '') : ''}. Check who goes below.`);
   }
 
   /* ---------- the combined form(s) ---------- */
@@ -133,7 +174,7 @@
     go.filter(o => o !== main).forEach(o => add(o, o.role === 'coach' || o.role === 'main' ? 'trainer' : o.role));
     return { list, left };
   }
-  function category() { return catOrder(files().flatMap(f => f.data.categories)).join(','); }
+  function category() { return (C.catsUser ? catOrder(C.cats) : catOrder(files().flatMap(f => f.data.categories))).join(','); }
   function needed() {
     const m = mainCoach(), n = [];
     if (!C.aths.some(a => a.go)) n.push('at least one athlete who goes');
@@ -162,9 +203,12 @@
     const fs = files(), places = [...new Set(fs.map(f => placeOf(f.data.competition)).filter(Boolean))];
     const L = lines(), F = forms(), goN = C.aths.filter(a => a.go).length, m = mainCoach(), off = officials();
     const nsas = [...new Set(fs.map(f => f.data.nsa).filter(Boolean))], dateList = [...new Set(fs.map(f => f.data.dates).filter(Boolean))];
+    const kindOf = f => f.kind === 'paste' ? 'pasted' : f.kind === 'docx' ? 'Word file' : 'PDF';
     const fileLine = (f, i) => `<div class="hit"><span><strong>${esc(f.name)}</strong><br><small>${f.bad ? `<span class="tag no" style="white-space:normal">${esc(f.bad)}</span>`
-      : `${esc(f.data.competition || 'no competition written')}${f.data.dates ? ' · ' + esc(f.data.dates) : ''} · ${f.data.rows.filter(Boolean).length} athletes${f.data.respName ? ' · ' + esc(f.data.respName) : ''}`}</small></span><button class="sm" data-cfile="${i}">Remove</button></div>`;
-    const from = a => a.from.map(ix => C.files[ix] && C.files[ix].data && C.files[ix].data.respName).filter(Boolean).join(', ');
+      : `${kindOf(f)} · ${esc(f.data.competition || 'no competition written')}${f.data.dates ? ' · ' + esc(f.data.dates) : ''} · ${f.data.rows.filter(Boolean).length} athletes${f.data.respName ? ' · ' + esc(f.data.respName) : f.data.officials.length ? ' · ' + esc(f.data.officials[0].name) : ''}`}</small>
+      ${!f.bad && (f.data.notes || []).length ? `<span class="notes">${f.data.notes.map(n => `<span class="tag no">${esc(n)}</span>`).join('')}</span>` : ''}</span><button class="sm" data-cfile="${i}">Remove</button></div>`;
+    const who = ix => { const d = C.files[ix] && C.files[ix].data; return d ? d.respName || (d.officials[0] && d.officials[0].name) || C.files[ix].name : ''; };
+    const from = a => [...new Set(a.from.map(who).filter(Boolean))].join(', ');
     const athLine = a => `<div class="hit${a.go ? '' : ' out'}"><label class="ck"><input type="checkbox" data-cgo="${esc(a.key)}"${a.go ? ' checked' : ''}><span><strong>${esc(String(a.last).toUpperCase())} ${esc(a.first)}</strong><br>
       <small>${esc(a.yb || '—')} · ${a.fis ? 'FIS ' + esc(a.fis) : '<span class="tag no">no FIS code</span>'}${from(a) ? ' · from ' + esc(from(a)) : ''}</small></span></label>
       <span class="row" style="margin:0;gap:6px"><button class="gbtn" data-cg="${esc(a.key)}" aria-label="Gender of ${esc(a.last)}: ${a.g === 'F' ? 'women' : 'men'}, tap to change">${a.g === 'F' ? 'Women' : 'Men'}</button>
@@ -174,10 +218,14 @@
       <select data-orole="${esc(o.key)}" aria-label="Role of ${esc(o.name)}">${ROLES.map(([v, t]) => `<option value="${v}"${o.role === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`;
     const people = C.aths.length || C.offs.length;
     el.innerHTML = `
-      <h3>1. Entry forms</h3>
-      <p class="help">Choose the filled entry forms (PDF) for the same place: forms made on this page, or the FIS form filled in on a computer. You can add more later.</p>
-      <label class="filebtn"><input type="file" id="cFile" accept="application/pdf,.pdf" multiple aria-label="Choose entry forms (PDF)">Choose entry forms (PDF)</label>
-      <div class="list" style="margin-top:10px">${C.files.length ? C.files.map(fileLine).join('') : '<p class="mute">No entry forms yet.</p>'}</div>
+      <h3>1. Entries</h3>
+      <p class="help">Add the entries for the same place: filled entry form PDFs (made on this page, or the FIS form filled in on a computer), Word files, or an entry copied from Google Docs. You can add more later.</p>
+      <div class="row" style="margin-top:0"><label class="filebtn"><input type="file" id="cFile" accept="application/pdf,.pdf,.docx,${DOCX}" multiple aria-label="Choose files (PDF or Word)">Choose files (PDF or Word)</label>
+        <button id="cPasteOpen" aria-expanded="${pasteOpen}">Paste from Google Docs</button></div>
+      ${pasteOpen ? `<div class="pastebox"><p class="help" style="margin-top:0">In Google Docs, select everything (Select all), copy, and paste it here. A list from Google Sheets, an email or WhatsApp works too. The athletes are found in the FIS list and the race in the FIS calendar.</p>
+        <textarea id="cPaste" placeholder="Paste the entry here" aria-label="Entry copied from Google Docs">${esc(pasteDraft)}</textarea>
+        <div class="row"><button class="go" id="cPasteAdd">Add this entry</button><button class="sm" id="cPasteClose">Cancel</button></div></div>` : ''}
+      <div class="list" style="margin-top:10px;max-height:none">${C.files.length ? C.files.map(fileLine).join('') : '<p class="mute">No entries yet.</p>'}</div>
       ${dateList.length > 1 ? `<div class="msg">These entries have different dates: ${esc(dateList.join(', '))}. Check the Date of race in step 5.</div>` : ''}
       ${places.length > 1 ? `<div class="msg">These entries are for different places: ${esc(places.join(', '))}. One form is for one place: remove the ones that don’t belong.</div>` : ''}
       ${people ? `
@@ -189,7 +237,8 @@
 
       <h3>3. Coaches</h3>
       <p class="help">Pick the main coach: they are responsible for the entry and sign it. The other coaches who go are listed as trainers on page 2.</p>
-      <div class="list" style="max-height:none">${C.offs.length ? C.offs.map(offLine).join('') : '<p class="mute">No coaches in these forms: add the main coach’s name in your entry forms, or use the questions above.</p>'}</div>
+      <div class="list" style="max-height:none">${C.offs.length ? C.offs.map(offLine).join('') : '<p class="mute">No coaches in these entries yet: add the main coach below.</p>'}</div>
+      <div class="row"><input id="cNewCoach" placeholder="Add a coach: first name and surname" aria-label="Add a coach" style="flex:1 1 220px;width:auto"><button class="sm" id="cAddCoach">Add coach</button></div>
       ${m ? `<div class="grid" style="margin-top:10px"><label>Main coach’s phone<input data-cphone="1" type="tel" value="${esc(m.phone)}" placeholder="e.g. +1 555 010 0199" autocomplete="tel"></label></div>` : ''}
       ${off.left.length ? `<div class="msg">No room on the form for ${esc(off.left.join(', '))}: it has 6 trainer lines, 1 team captain, 2 doctors, 2 physiotherapists, 1 technician and 8 service lines.</div>` : ''}
 
@@ -202,7 +251,9 @@
 
       <h3>5. Check, sign and download</h3>
       <div class="grid"><label>Competition (name / place)<input data-cf="comp" value="${esc(C.comp)}"></label><label>Date of race<input data-cf="dates" value="${esc(C.dates)}"></label><label>Place where you sign<input data-cf="place" value="${esc(C.place)}"></label></div>
-      <p style="margin-top:12px">Category: <strong>${esc(catLabel(category()) || 'none ticked in the entries')}</strong> · ${[L.some(a => a && a.g !== 'F') && 'Men', L.some(a => a && a.g === 'F') && 'Women'].filter(Boolean).join(' and ') || 'no athletes'} · signed ${esc(fmtDate(today()))}</p>
+      <p style="margin:14px 0 6px">Category: <strong>${esc(catLabel(category()) || 'none yet')}</strong> <span class="mute">${C.catsUser ? '(changed by you)' : '(from the entries and the FIS calendar; tap to change)'}</span></p>
+      <div class="chips">${CATS.map(([c, t]) => `<button class="chip" data-ccat="${c}" aria-pressed="${category().split(',').includes(c)}" title="${esc(t)}">${c}</button>`).join('')}</div>
+      <p style="margin-top:10px">${[L.some(a => a && a.g !== 'F') && 'Men', L.some(a => a && a.g === 'F') && 'Women'].filter(Boolean).join(' and ') || 'No athletes'} · signed ${esc(fmtDate(today()))}</p>
       ${C.aths.some(a => a.go && !a.fis) ? `<p><span class="tag no" style="white-space:normal">FIS code missing for ${esc(C.aths.filter(a => a.go && !a.fis).map(a => a.last).join(', '))}</span></p>` : ''}
       ${C.aths.some(a => a.go && !DCOLS.some(c => a.disc[c])) ? `<p><span class="tag no" style="white-space:normal">No discipline for ${esc(C.aths.filter(a => a.go && !DCOLS.some(c => a.disc[c])).map(a => a.last).join(', '))}</span></p>` : ''}
       <p class="help" style="margin-top:12px">Main coach’s signature${m ? ' (' + esc(String(m.name).toUpperCase()) + ')' : ''}</p>
@@ -243,8 +294,29 @@
     else return;
     save(); render();
   });
+  el.addEventListener('paste', e => { /* keep the tables of a Google Docs copy, show its plain text */
+    const t = e.target; if (t.id !== 'cPaste' || !e.clipboardData) return;
+    const html = e.clipboardData.getData('text/html');
+    let text = e.clipboardData.getData('text/plain');
+    if (!html && !text) return;
+    if (!text && html) text = new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
+    e.preventDefault();
+    const a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? t.value.length, whole = !t.value.trim() || (a === 0 && b === t.value.length);
+    t.setRangeText(text, a, b, 'end');
+    pasteDraft = t.value;
+    if (html && whole) { pasteHtml = html; pasteText = t.value; } else { pasteHtml = ''; pasteText = ''; }
+  });
+  el.addEventListener('keydown', e => { if (e.target.id === 'cNewCoach' && e.key === 'Enter') { e.preventDefault(); addCoach(); } });
+  function addCoach() {
+    const f = document.getElementById('cNewCoach'), name = (f && f.value || '').replace(/\s+/g, ' ').trim();
+    if (!name) { flash('cMsg', 'Write the coach’s name first.'); return; }
+    const k = nameKey(name);
+    if (!C.offs.some(o => o.k === k)) C.offs.push({ key: uid(), k, name, role: C.offs.some(o => o.role === 'main') ? 'coach' : 'main', phone: '', arr: '', dep: '', go: true, resp: false, from: [], manual: true });
+    save(); render();
+  }
   el.addEventListener('input', e => {
     const t = e.target;
+    if (t.id === 'cPaste') { pasteDraft = t.value; return; }
     if (t.dataset.cf) { C[t.dataset.cf] = t.value; C[t.dataset.cf + 'User'] = true; }
     else if (t.dataset.cphone) { const m = mainCoach(); if (m) m.phone = t.value; }
     else if (t.dataset.cnsa) C.nsaOther = t.value;
@@ -258,6 +330,11 @@
     if (t.dataset.cg) { const a = athOf(t.dataset.cg); if (a) { a.g = a.g === 'F' ? 'M' : 'F'; a.gUser = true; save(); render(); } return; }
     if (t.dataset.cdx) { const [k, c] = t.dataset.cdx.split('|'), a = athOf(k); if (a) { a.disc[c] = !a.disc[c]; a.discUser = true; t.setAttribute('aria-pressed', String(!!a.disc[c])); save(); } return; }
     if (t.dataset.cdl != null) { download(+t.dataset.cdl, t); return; }
+    if (t.dataset.ccat) { const cur = category().split(',').filter(Boolean), c = t.dataset.ccat; C.cats = cur.includes(c) ? cur.filter(x => x !== c) : [...cur, c]; C.catsUser = true; save(); render(); return; }
+    if (t.id === 'cPasteOpen') { pasteOpen = !pasteOpen; render(); if (pasteOpen) { const ta = document.getElementById('cPaste'); if (ta) ta.focus(); } return; }
+    if (t.id === 'cPasteClose') { pasteOpen = false; pasteDraft = ''; pasteHtml = ''; pasteText = ''; render(); return; }
+    if (t.id === 'cPasteAdd') { t.disabled = true; addPaste().finally(() => { t.disabled = false; }); return; }
+    if (t.id === 'cAddCoach') { addCoach(); return; }
     if (t.id === 'cpadClear') { C.sig = ''; save(); render(); return; }
     if (t.id === 'cReset') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Clear everything?'; return; } C = blank(); save(); render(); }
   });
