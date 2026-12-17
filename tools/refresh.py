@@ -70,9 +70,12 @@ print(f'calendar: {len(races)} races ({sum(r["x"] for r in races)} cancelled) fr
 
 # ---- athletes: newest FIS points list ----
 pl = get('https://www.fis-ski.com/DB/alpine-skiing/fis-points-lists.html').decode('utf-8', 'replace')
-zips = re.findall(r'https://www\.fis-ski\.com/DB/v2/download/fis-list/AL[^"]+?\.zip', pl)
+# the links point at www.fis-ski.com or assets.fis-ski.com; the same file is on www.fis-ski.com
+zips = re.findall(r'https://(?:www|assets)\.fis-ski\.com/DB/v2/download/fis-list/(AL[^"/]+?\.zip)', pl)
 if zips:
-    z = zipfile.ZipFile(io.BytesIO(get(zips[0])))
+    try: data = get('https://www.fis-ski.com/DB/v2/download/fis-list/' + zips[0])
+    except Exception: data = get('https://assets.fis-ski.com/DB/v2/download/fis-list/' + zips[0])
+    z = zipfile.ZipFile(io.BytesIO(data))
     com = next(n for n in z.namelist() if n.endswith('com.csv'))
     rows = list(csv.DictReader(io.StringIO(z.read(com).decode('utf-8', 'replace')), delimiter='\t'))
     ath = [[r['Fiscode'], r['Lastname'], r['Firstname'], 'F' if r['Gender'] in ('W', 'L', 'F') else 'M', (r['Birthdate'] or '')[:4], r['Nationcode']]
