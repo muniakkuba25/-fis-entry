@@ -137,6 +137,12 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
   <div class="nav"><button id="back">Back</button><button class="go" id="next">Next</button></div>
 </div></section>
 
+<section class="band" id="combBand"><div class="wrap card">
+  <div class="step"><span class="num">3</span><h2>Combine entries</h2></div>
+  <p class="mute">Several coaches made entry forms for the same place? Put them into one form: choose the PDFs, tick who goes, pick the main coach and the ski association, sign and download.</p>
+  <div id="comb"><p class="mute">Loading…</p></div>
+</div></section>
+
 <footer class="band mute"><div class="wrap" id="foot">FIS calendar and FIS codes as copied from fis-ski.com on 11.12.2026. Check the filled form against the official invitation before you send it.</div></footer>
 
 <script>
@@ -364,15 +370,17 @@ function initPad(id='pad',note='sigNote'){
   const end=()=>{if(!drawing)return;drawing=false;E.sig=c.toDataURL('image/png');save();flash(note,'Signature saved.');renderProg()};
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
 }
-function trimmedSigUrl(){
-  if(!E.sig)return Promise.resolve('');
+const trimmedSigUrl=()=>trimSig(E.sig);
+/* a drawn signature, cropped to its ink and scaled down */
+function trimSig(src){
+  if(!src)return Promise.resolve('');
   return new Promise(res=>{const im=new Image();im.onload=()=>{
     const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);
     const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1;
     for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
     if(x1<0)return res('');
     const w=x1-x0+1,h=y1-y0+1,sc=Math.min(1,700/w);const o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*sc));o.height=Math.max(1,Math.round(h*sc));
-    o.getContext('2d').drawImage(c,x0,y0,w,h,0,0,o.width,o.height);res(o.toDataURL('image/png'))};im.onerror=()=>res('');im.src=E.sig});
+    o.getContext('2d').drawImage(c,x0,y0,w,h,0,0,o.width,o.height);res(o.toDataURL('image/png'))};im.onerror=()=>res('');im.src=src});
 }
 
 /* ---------- the entry as sent: a self-contained snapshot ---------- */
@@ -388,8 +396,8 @@ function formData(S,sigBytes){
   const R=S.rows||[];
   return{competition:S.comp,dates:S.dates,respName:String(S.resp||'').toUpperCase(),respPhone:S.phone,nsa:S.nsa,category:S.category,
     men:R.some(a=>a&&a.g!=='F'),women:R.some(a=>a&&a.g==='F'),
-    athletes:R.map(a=>{if(!a)return null;const disc={};a.disc.forEach(c=>disc[c]='X');return{fis:a.fis,name:`${a.last} ${a.first}`.trim().toUpperCase(),yb:a.yb,disc,arr:short(S.arr),dep:short(S.dep)}}),
-    officials:(S.officials||[]).map(o=>({name:String(o.name||'').toUpperCase(),role:o.role,arr:short(S.arr),dep:short(S.dep)})),
+    athletes:R.map(a=>{if(!a)return null;const disc={};a.disc.forEach(c=>disc[c]='X');return{fis:a.fis,name:`${a.last} ${a.first}`.trim().toUpperCase(),yb:a.yb,disc,arr:a.arr!=null?a.arr:short(S.arr),dep:a.dep!=null?a.dep:short(S.dep)}}),
+    officials:(S.officials||[]).map(o=>({name:String(o.name||'').toUpperCase(),role:o.role,arr:o.arr!=null?o.arr:short(S.arr),dep:o.dep!=null?o.dep:short(S.dep)})),
     placeDate:[S.place,fmtDate(dayOf(S.at))].filter(Boolean).join(', '),signature:sigBytes};
 }
 const urlBytes=u=>{if(!u)return null;const b=atob(u.split(',')[1]||''),x=new Uint8Array(b.length);for(let i=0;i<b.length;i++)x[i]=b.charCodeAt(i);return x.length?x:null};
@@ -404,7 +412,7 @@ async function getLibs(){
   try{return await libs}catch(e){libs=null;throw e}
 }
 async function pdfFor(S){const {font,form}=await getLibs();return window.fillEntryPdf(window.PDFLib,window.fontkit,form.slice(0),font,formData(S,urlBytes(S.sig)))}
-const pdfName=S=>{const f=(S.rows||[]).find(Boolean);return (`Entry ${(S.comp||'race').split(' – ')[0]} ${f?f.last:''} ${(S.dates||'').split(',')[0]}`.replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim())+'.pdf'};
+const pdfName=S=>{if(S.fileName)return S.fileName;const f=(S.rows||[]).find(Boolean);return (`Entry ${(S.comp||'race').split(' – ')[0]} ${f?f.last:''} ${(S.dates||'').split(',')[0]}`.replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim())+'.pdf'};
 async function savePdf(S,msgId,b){
   if(!downloads){flash(msgId,'Downloads are not available in this view. Open the page on claude.ai in a browser.');return}
   b.disabled=true;flash(msgId,'Filling the form…');
@@ -475,6 +483,9 @@ Never invent FIS codes. Dates without a year are in the 2026/27 season. Europa C
   finally{$('fill').disabled=false}
 });
 
+/* ---------- shared with combine.js (Combine entries) ---------- */
+window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,getLibs,savePdf,trimSig};
+
 /* ---------- start ---------- */
 load();renderQ();
 Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('athletes.json',{cache:'no-cache'}).then(r=>r.json())]).then(([c,a])=>{
@@ -491,5 +502,6 @@ Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('
 })();
 }
 </script>
+<script src="combine.js"></script>
 </body>
 </html>

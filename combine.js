@@ -1,0 +1,269 @@
+/* Combine entries: reads several filled FIS entry forms for the same place and makes one entry from them
+   (one form per 15 lines). You tick who goes, pick the main coach and the ski association, and sign.
+   Uses window.entryApp (index.html) and readEntryPdf (fill.js). Everything stays in this browser. */
+(function () {
+  const A = window.entryApp, el = document.getElementById('comb');
+  if (!A || !el) return;
+  const { esc, norm, uid, flash, DCOLS, catOrder, catLabel, fmtDate, today } = A;
+  const LS = 'fisCombine.v1';
+  const ROLES = [['main', 'Main coach'], ['coach', 'Coach'], ['captain', 'Team captain'], ['doctor', 'Doctor'], ['physio', 'Physiotherapist'], ['technician', 'Technician'], ['service', 'Service']];
+  const FORM_ROLE = { captain: 'captain', trainer: 'coach', doctor: 'doctor', physio: 'physio', technician: 'technician', service: 'service' };
+  const SLOTS = { trainer: 6, captain: 1, doctor: 2, physio: 2, technician: 1, service: 8 }; /* rows on page 2 of the form */
+
+  const css = document.createElement('style');
+  css.textContent = `.filebtn{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:3px;background:var(--red);border:1px solid var(--red);color:#fff;font:500 15px Inter,sans-serif;cursor:pointer}
+.filebtn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.filebtn input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}
+.ck{display:flex;gap:12px;align-items:center;cursor:pointer;flex:1 1 220px}
+.ck input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--red)}
+.hit.out{opacity:.55}.hit.out strong{text-decoration:line-through}
+.hit select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
+.gbtn{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px}`;
+  document.head.appendChild(css);
+
+  const blank = () => ({ files: [], aths: [], offs: [], nsaMode: '', nsa: '', nsaOther: '', comp: '', dates: '', place: '', sig: '', compUser: false, datesUser: false, placeUser: false });
+  let C = blank();
+  try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && Array.isArray(d.files)) C = { ...blank(), ...d }; } catch (e) {}
+  const save = () => { try { localStorage.setItem(LS, JSON.stringify(C)); } catch (e) {} };
+
+  /* "ROSSI MARCO" and "Marco Rossi" are the same person */
+  const nameKey = s => norm(s).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+  const placeOf = comp => String(comp || '').split(/\s[–-]\s|\s\(/)[0].trim();
+  const files = () => C.files.filter(f => !f.bad);
+  const mainCoach = () => C.offs.find(o => o.role === 'main');
+  /* "Rogla (SLO) – codex 0699, 0711" + "Rogla (SLO) – codex 5669" -> "Rogla (SLO) – codex 0699, 0711, 5669" */
+  function mergedComp(fs) {
+    const P = fs.map(f => { const t = String(f.data.competition || '').trim(), m = t.match(/^(.*?)\s+[–-]\s+codex\s+(.+)$/i); return m ? { base: m[1].trim(), codes: m[2].split(/[\s,;]+/).filter(Boolean) } : { base: t, codes: [] }; }).filter(p => p.base);
+    if (!P.length) return '';
+    if (new Set(P.map(p => p.base)).size > 1) return String(fs.find(f => f.data.competition).data.competition);
+    const codes = [...new Set(P.flatMap(p => p.codes))];
+    return P[0].base + (codes.length ? ' – codex ' + codes.join(', ') : '');
+  }
+  const nsaValue = () => C.nsaMode === 'other' ? C.nsaOther.trim() : C.nsaMode === 'none' ? '' : C.nsa;
+
+  /* ---------- from the read forms to one list of athletes and one of officials ---------- */
+  function rebuild() {
+    const oldA = new Map(C.aths.map(a => [a.key, a])), oldO = new Map(C.offs.map(o => [o.k, o]));
+    const FIS = A.FIS();
+    C.aths = []; C.offs = [];
+    const addOff = (name, role, info, ix, resp) => {
+      name = String(name || '').trim(); if (!name) return;
+      const k = nameKey(name); let o = C.offs.find(x => x.k === k);
+      if (!o) { o = { key: uid(), k, name, role, phone: '', arr: '', dep: '', go: true, resp: false, from: [] }; C.offs.push(o); }
+      if (!o.from.includes(ix)) o.from.push(ix);
+      if (resp) o.resp = true;
+      for (const f of ['phone', 'arr', 'dep']) if (info[f] && !o[f]) o[f] = info[f];
+    };
+    C.files.forEach((f, ix) => {
+      if (f.bad) return;
+      const r = f.data, gap = r.rows.indexOf(null);
+      r.rows.forEach((row, i) => {
+        if (!row) return;
+        /* gender: from the FIS list; otherwise the form's Gender boxes (with both: men, empty line, women) */
+        const hit = row.fis ? FIS.find(a => a[0] === row.fis) : null;
+        const g = hit ? hit[3] : r.women && !r.men ? 'F' : r.women && r.men && gap >= 0 && i > gap ? 'F' : 'M';
+        const key = row.fis ? 'f' + row.fis : 'n' + nameKey(row.name) + '|' + row.yb;
+        let a = C.aths.find(x => x.key === key);
+        if (!a) {
+          a = { key, fis: row.fis, last: hit ? hit[1] : row.name, first: hit ? hit[2] : '', yb: row.yb || (hit ? hit[4] : ''), g, disc: {}, arr: row.arr, dep: row.dep, go: true, from: [] };
+          C.aths.push(a);
+        }
+        row.disc.forEach(c => a.disc[c] = true);
+        if (!a.from.includes(ix)) a.from.push(ix);
+        if (!a.arr) a.arr = row.arr; if (!a.dep) a.dep = row.dep;
+      });
+      addOff(r.respName, 'coach', { phone: r.respPhone }, ix, true);
+      r.officials.forEach(o => addOff(o.name, FORM_ROLE[o.role] || 'service', o, ix, false));
+    });
+    /* keep what was already decided */
+    C.aths.forEach(a => { const o = oldA.get(a.key); if (!o) return; a.go = o.go; if (o.gUser) { a.g = o.g; a.gUser = true; } if (o.discUser) { a.disc = o.disc; a.discUser = true; } });
+    C.offs.forEach(o => { const p = oldO.get(o.k); if (p) { o.key = p.key; o.go = p.go; o.role = p.role; if (p.phone) o.phone = p.phone; } });
+    const mains = C.offs.filter(o => o.role === 'main');
+    mains.slice(1).forEach(o => o.role = 'coach');
+    if (!mains.length) { const m = C.offs.find(o => o.resp) || C.offs.find(o => o.role === 'coach'); if (m) m.role = 'main'; }
+    const fs = files();
+    if (!fs.length) { const keep = C.sig; C = { ...blank(), files: C.files, sig: keep }; return; }
+    /* competition, dates and place follow the entries until you change them */
+    if (!C.compUser) C.comp = mergedComp(fs);
+    if (!C.datesUser) C.dates = (fs.find(f => f.data.dates) || fs[0]).data.dates;
+    if (!C.placeUser) C.place = placeOf(C.comp);
+    const nsas = fs.map(f => f.data.nsa).filter(Boolean);
+    if (!C.nsaMode || (C.nsaMode === 'found' && !nsas.includes(C.nsa))) { C.nsaMode = nsas.length ? 'found' : 'none'; C.nsa = nsas[0] || ''; }
+  }
+
+  async function readFiles(list) {
+    if (!list.length) return;
+    flash('cMsg', `Reading ${list.length} file${list.length === 1 ? '' : 's'}…`);
+    try {
+      await A.getLibs();
+      if (!window.readEntryPdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'fill.js?v=' + Date.now(); s.onload = res; s.onerror = () => rej(new Error('reload the page and try again')); document.head.appendChild(s); });
+    } catch (e) { flash('cMsg', 'Could not start reading: ' + (e && e.message || e)); return; }
+    for (const f of list) {
+      try {
+        const r = await window.readEntryPdf(window.PDFLib, await f.arrayBuffer());
+        const n = r.rows.filter(Boolean).length;
+        if (!r.formFound) C.files.push({ name: f.name, bad: 'Not a FIS entry form with boxes to read. A scan or a photo can’t be read.' });
+        else if (!n && !r.respName && !r.officials.length) C.files.push({ name: f.name, bad: 'Nothing filled in was found in this form.' });
+        else C.files.push({ name: f.name, data: r });
+      } catch (e) {
+        C.files.push({ name: f.name, bad: 'This file could not be read' + (e && e.message ? ': ' + e.message : '') });
+      }
+    }
+    rebuild(); save(); render();
+    const ok = files().length;
+    flash('cMsg', ok ? `${ok} entry form${ok === 1 ? '' : 's'} read. Check who goes below.` : 'No entry form could be read.');
+  }
+
+  /* ---------- the combined form(s) ---------- */
+  function lines() {
+    const go = C.aths.filter(a => a.go), M = go.filter(a => a.g !== 'F'), W = go.filter(a => a.g === 'F');
+    return M.length && W.length ? [...M, null, ...W] : [...M, ...W];
+  }
+  function forms() { /* 15 lines on a FIS form; a form never starts or ends with the empty line */
+    const out = []; let cur = [];
+    const close = () => { while (cur.length && !cur[cur.length - 1]) cur.pop(); if (cur.length) out.push(cur); cur = []; };
+    for (const x of lines()) { if (!x && !cur.length) continue; cur.push(x); if (cur.length === 15) close(); }
+    close();
+    return out;
+  }
+  function officials() {
+    const go = C.offs.filter(o => o.go), main = go.find(o => o.role === 'main'), list = [], left = [], used = {};
+    const add = (o, role) => { used[role] = (used[role] || 0) + 1; if (used[role] > SLOTS[role]) left.push(o.name); else list.push({ name: o.name, role, arr: o.arr || '', dep: o.dep || '' }); };
+    if (main) add(main, 'trainer');
+    go.filter(o => o !== main).forEach(o => add(o, o.role === 'coach' || o.role === 'main' ? 'trainer' : o.role));
+    return { list, left };
+  }
+  function category() { return catOrder(files().flatMap(f => f.data.categories)).join(','); }
+  function needed() {
+    const m = mainCoach(), n = [];
+    if (!C.aths.some(a => a.go)) n.push('at least one athlete who goes');
+    if (!m || !m.go) n.push('the main coach'); else if (!String(m.phone || '').trim()) n.push('the main coach’s phone');
+    if (!C.comp.trim()) n.push('the competition');
+    if (!C.sig) n.push('the main coach’s signature');
+    return n;
+  }
+  async function download(i, btn) {
+    const n = needed();
+    if (n.length) { flash('cMsg', 'Still needed: ' + n.join(', ') + '.'); return; }
+    if (!C.place.trim()) C.place = placeOf(C.comp);
+    const F = forms(), m = mainCoach(), sig = await A.trimSig(C.sig), offs = officials().list;
+    const rows = F[i] || [];
+    const name = `Entry ${placeOf(C.comp) || 'race'} combined ${C.dates}${F.length > 1 ? ` (${i + 1} of ${F.length})` : ''}`;
+    A.savePdf({
+      comp: C.comp, dates: C.dates, category: category(), resp: m.name, phone: m.phone, nsa: nsaValue(), arr: '', dep: '', place: C.place, contact: '',
+      officials: offs, races: [], sig, at: Date.now(),
+      rows: rows.map(a => a ? { fis: a.fis || '', first: a.first || '', last: a.last || '', yb: String(a.yb || ''), g: a.g, disc: DCOLS.filter(c => a.disc[c]), arr: a.arr || '', dep: a.dep || '' } : null),
+      fileName: name.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf',
+    }, 'cMsg', btn);
+  }
+
+  /* ---------- page ---------- */
+  function render() {
+    const fs = files(), places = [...new Set(fs.map(f => placeOf(f.data.competition)).filter(Boolean))];
+    const L = lines(), F = forms(), goN = C.aths.filter(a => a.go).length, m = mainCoach(), off = officials();
+    const nsas = [...new Set(fs.map(f => f.data.nsa).filter(Boolean))], dateList = [...new Set(fs.map(f => f.data.dates).filter(Boolean))];
+    const fileLine = (f, i) => `<div class="hit"><span><strong>${esc(f.name)}</strong><br><small>${f.bad ? `<span class="tag no" style="white-space:normal">${esc(f.bad)}</span>`
+      : `${esc(f.data.competition || 'no competition written')}${f.data.dates ? ' · ' + esc(f.data.dates) : ''} · ${f.data.rows.filter(Boolean).length} athletes${f.data.respName ? ' · ' + esc(f.data.respName) : ''}`}</small></span><button class="sm" data-cfile="${i}">Remove</button></div>`;
+    const from = a => a.from.map(ix => C.files[ix] && C.files[ix].data && C.files[ix].data.respName).filter(Boolean).join(', ');
+    const athLine = a => `<div class="hit${a.go ? '' : ' out'}"><label class="ck"><input type="checkbox" data-cgo="${esc(a.key)}"${a.go ? ' checked' : ''}><span><strong>${esc(String(a.last).toUpperCase())} ${esc(a.first)}</strong><br>
+      <small>${esc(a.yb || '—')} · ${a.fis ? 'FIS ' + esc(a.fis) : '<span class="tag no">no FIS code</span>'}${from(a) ? ' · from ' + esc(from(a)) : ''}</small></span></label>
+      <span class="row" style="margin:0;gap:6px"><button class="gbtn" data-cg="${esc(a.key)}" aria-label="Gender of ${esc(a.last)}: ${a.g === 'F' ? 'women' : 'men'}, tap to change">${a.g === 'F' ? 'Women' : 'Men'}</button>
+      <span class="chips">${DCOLS.map(c => `<button class="chip" aria-pressed="${!!a.disc[c]}" data-cdx="${esc(a.key)}|${c}" aria-label="${c} for ${esc(a.last)}">${c}</button>`).join('')}</span></span></div>`;
+    const offLine = o => `<div class="hit${o.go ? '' : ' out'}"><label class="ck"><input type="checkbox" data-ogo="${esc(o.key)}"${o.go ? ' checked' : ''}><span><strong>${esc(String(o.name).toUpperCase())}</strong><br>
+      <small>${o.go ? 'goes' : 'doesn’t go'}${o.phone ? ' · ' + esc(o.phone) : ''}</small></span></label>
+      <select data-orole="${esc(o.key)}" aria-label="Role of ${esc(o.name)}">${ROLES.map(([v, t]) => `<option value="${v}"${o.role === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`;
+    const people = C.aths.length || C.offs.length;
+    el.innerHTML = `
+      <h3>1. Entry forms</h3>
+      <p class="help">Choose the filled entry forms (PDF) for the same place: forms made on this page, or the FIS form filled in on a computer. You can add more later.</p>
+      <label class="filebtn"><input type="file" id="cFile" accept="application/pdf,.pdf" multiple aria-label="Choose entry forms (PDF)">Choose entry forms (PDF)</label>
+      <div class="list" style="margin-top:10px">${C.files.length ? C.files.map(fileLine).join('') : '<p class="mute">No entry forms yet.</p>'}</div>
+      ${dateList.length > 1 ? `<div class="msg">These entries have different dates: ${esc(dateList.join(', '))}. Check the Date of race in step 5.</div>` : ''}
+      ${places.length > 1 ? `<div class="msg">These entries are for different places: ${esc(places.join(', '))}. One form is for one place: remove the ones that don’t belong.</div>` : ''}
+      ${people ? `
+      <h3>2. Who goes?</h3>
+      <p class="help">Untick the athletes who don’t go. Men go first on the form, then an empty line, then women. Tap Men / Women or a discipline to change it.</p>
+      <div class="row" style="margin:0 0 8px"><button class="sm" data-call="1">Everyone goes</button><button class="sm" data-call="0">Nobody goes</button>
+        <span class="mute">${goN} of ${C.aths.length} go · ${L.length} line${L.length === 1 ? '' : 's'}${F.length > 1 ? ` · ${F.length} forms (a form has 15 lines)` : ''}</span></div>
+      <div class="list" style="max-height:none">${C.aths.length ? [...C.aths.filter(a => a.g !== 'F'), ...C.aths.filter(a => a.g === 'F')].map(athLine).join('') : '<p class="mute">No athletes in these forms.</p>'}</div>
+
+      <h3>3. Coaches</h3>
+      <p class="help">Pick the main coach: they are responsible for the entry and sign it. The other coaches who go are listed as trainers on page 2.</p>
+      <div class="list" style="max-height:none">${C.offs.length ? C.offs.map(offLine).join('') : '<p class="mute">No coaches in these forms: add the main coach’s name in your entry forms, or use the questions above.</p>'}</div>
+      ${m ? `<div class="grid" style="margin-top:10px"><label>Main coach’s phone<input data-cphone="1" type="tel" value="${esc(m.phone)}" placeholder="e.g. +1 555 010 0199" autocomplete="tel"></label></div>` : ''}
+      ${off.left.length ? `<div class="msg">No room on the form for ${esc(off.left.join(', '))}: it has 6 trainer lines, 1 team captain, 2 doctors, 2 physiotherapists, 1 technician and 8 service lines.</div>` : ''}
+
+      <h3>4. Ski association</h3>
+      <p class="help">Which National Ski Association goes on the form.</p>
+      <div class="choices">${nsas.map(n => `<label class="choice"><input type="radio" name="cnsa" value="found" data-nsa="${esc(n)}"${C.nsaMode === 'found' && C.nsa === n ? ' checked' : ''}><span><strong>${esc(n)}</strong></span></label>`).join('')}
+        <label class="choice"><input type="radio" name="cnsa" value="other"${C.nsaMode === 'other' ? ' checked' : ''}><span><strong>Another one</strong><small>type it below</small></span></label>
+        <label class="choice"><input type="radio" name="cnsa" value="none"${C.nsaMode === 'none' ? ' checked' : ''}><span><strong>None</strong><small>leave the box empty</small></span></label></div>
+      ${C.nsaMode === 'other' ? `<input data-cnsa="1" value="${esc(C.nsaOther)}" placeholder="e.g. Polski Związek Narciarski" style="margin-top:8px">` : ''}
+
+      <h3>5. Check, sign and download</h3>
+      <div class="grid"><label>Competition (name / place)<input data-cf="comp" value="${esc(C.comp)}"></label><label>Date of race<input data-cf="dates" value="${esc(C.dates)}"></label><label>Place where you sign<input data-cf="place" value="${esc(C.place)}"></label></div>
+      <p style="margin-top:12px">Category: <strong>${esc(catLabel(category()) || 'none ticked in the entries')}</strong> · ${[L.some(a => a && a.g !== 'F') && 'Men', L.some(a => a && a.g === 'F') && 'Women'].filter(Boolean).join(' and ') || 'no athletes'} · signed ${esc(fmtDate(today()))}</p>
+      ${C.aths.some(a => a.go && !a.fis) ? `<p><span class="tag no" style="white-space:normal">FIS code missing for ${esc(C.aths.filter(a => a.go && !a.fis).map(a => a.last).join(', '))}</span></p>` : ''}
+      ${C.aths.some(a => a.go && !DCOLS.some(c => a.disc[c])) ? `<p><span class="tag no" style="white-space:normal">No discipline for ${esc(C.aths.filter(a => a.go && !DCOLS.some(c => a.disc[c])).map(a => a.last).join(', '))}</span></p>` : ''}
+      <p class="help" style="margin-top:12px">Main coach’s signature${m ? ' (' + esc(String(m.name).toUpperCase()) + ')' : ''}</p>
+      <canvas class="pad" id="cpad" aria-label="Main coach signature"></canvas>
+      <div class="row"><button class="sm" id="cpadClear">Clear signature</button><span class="mute" id="csigNote">${C.sig ? 'Signature saved.' : 'Not signed yet.'}</span></div>
+      <div class="row">${(F.length > 1 ? F : [F[0]]).map((f, i) => `<button class="go" data-cdl="${i}">${F.length > 1 ? `Download form ${i + 1} of ${F.length}` : 'Download PDF'}</button>`).join('')}
+        <button class="sm" id="cReset">Start again</button></div>` : ''}
+      <div class="msg" id="cMsg" role="status"></div>`;
+    if (people) pad();
+  }
+
+  /* the main coach's signature, kept apart from the questions above */
+  function pad() {
+    const c = document.getElementById('cpad'), r = c.getBoundingClientRect(), k = 2;
+    c.width = Math.max(1, Math.round(r.width * k)); c.height = Math.max(1, Math.round(r.height * k));
+    const g = c.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#101820'; g.fillStyle = '#101820'; g.lineWidth = 2.6 * k;
+    if (C.sig) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, c.width, c.height); im.src = C.sig; }
+    let drawing = false, last = null;
+    const pt = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
+    c.addEventListener('pointerdown', e => { drawing = true; last = pt(e); try { c.setPointerCapture(e.pointerId); } catch (_) {} g.beginPath(); g.arc(last[0], last[1], g.lineWidth / 2, 0, 7); g.fill(); });
+    c.addEventListener('pointermove', e => { if (!drawing) return; const p = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; });
+    const end = () => { if (!drawing) return; drawing = false; C.sig = c.toDataURL('image/png'); save(); flash('csigNote', 'Signature saved.'); };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  }
+
+  /* ---------- what you tap and type ---------- */
+  const athOf = k => C.aths.find(a => a.key === k), offOf = k => C.offs.find(o => o.key === k);
+  el.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'cFile') { const list = [...t.files]; t.value = ''; readFiles(list); return; }
+    if (t.dataset.cgo) { const a = athOf(t.dataset.cgo); if (a) a.go = t.checked; }
+    else if (t.dataset.ogo) { const o = offOf(t.dataset.ogo); if (o) o.go = t.checked; }
+    else if (t.dataset.orole) {
+      const o = offOf(t.dataset.orole); if (!o) return;
+      if (t.value === 'main') C.offs.forEach(x => { if (x.role === 'main') x.role = 'coach'; });
+      o.role = t.value; if (t.value === 'main') o.go = true;
+    } else if (t.name === 'cnsa') { C.nsaMode = t.value; if (t.value === 'found') C.nsa = t.dataset.nsa; }
+    else return;
+    save(); render();
+  });
+  el.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.cf) { C[t.dataset.cf] = t.value; C[t.dataset.cf + 'User'] = true; }
+    else if (t.dataset.cphone) { const m = mainCoach(); if (m) m.phone = t.value; }
+    else if (t.dataset.cnsa) C.nsaOther = t.value;
+    else return;
+    save();
+  });
+  el.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.cfile != null) { C.files.splice(+t.dataset.cfile, 1); rebuild(); save(); render(); return; }
+    if (t.dataset.call != null) { C.aths.forEach(a => a.go = t.dataset.call === '1'); save(); render(); return; }
+    if (t.dataset.cg) { const a = athOf(t.dataset.cg); if (a) { a.g = a.g === 'F' ? 'M' : 'F'; a.gUser = true; save(); render(); } return; }
+    if (t.dataset.cdx) { const [k, c] = t.dataset.cdx.split('|'), a = athOf(k); if (a) { a.disc[c] = !a.disc[c]; a.discUser = true; t.setAttribute('aria-pressed', String(!!a.disc[c])); save(); } return; }
+    if (t.dataset.cdl != null) { download(+t.dataset.cdl, t); return; }
+    if (t.id === 'cpadClear') { C.sig = ''; save(); render(); return; }
+    if (t.id === 'cReset') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Clear everything?'; return; } C = blank(); save(); render(); }
+  });
+
+  /* the FIS list (for genders and names) loads after this script: tidy up once it is there */
+  const wait = setInterval(() => { if (A.FIS().length) { clearInterval(wait); if (C.files.length) { rebuild(); save(); } render(); } }, 300);
+  setTimeout(() => clearInterval(wait), 30000);
+  render();
+})();
