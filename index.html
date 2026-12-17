@@ -21,7 +21,7 @@
    PICTURE: a fine-line ridge with two slalom gates across the dark header.
    COLOUR: white paper, graphite ink, deep night header, one alpine red for actions.
    TYPE: Cormorant Garamond for titles, Inter for everything you read and type.
-   LAYOUT: one centred column: quick entry, full questions, footer. */
+   LAYOUT: a menu of three numbered screens (quick entry, full entry, combine entries); one shows at a time. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1215);--paper:light-dark(#ffffff,#161a1f);--ink:light-dark(#16191d,#eceef0);--mute:light-dark(#5f666e,#a3aab2);--line:light-dark(#e2e4e7,#2a3037);--blue:light-dark(#16191d,#eceef0);--red:light-dark(#a3162b,#e0485e);--soft:light-dark(#f4f5f6,#1d2228);--ok:light-dark(#2d6a4f,#74c69d);--warn:light-dark(#9a5b00,#e8b15a);--link:light-dark(#a3162b,#f08a99);--night:#111418}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -29,7 +29,25 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-u
 h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
 h1{font-size:clamp(40px,6vw,60px)}h2{font-size:34px;margin-bottom:6px}h3{font-size:24px;margin:26px 0 4px;padding-top:18px;border-top:1px solid var(--line)}
 .band{padding:clamp(28px,5vw,56px) max(5vw,16px)}
-section.band+section.band{padding-top:0}
+.menu{display:grid;gap:12px}
+.tile{display:flex;gap:18px;align-items:center;width:100%;min-height:92px;padding:16px 22px;text-align:left;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);font:inherit;letter-spacing:0;cursor:pointer;transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--ink)}
+.tile:active{transform:scale(.99)}
+.tile .num{font-size:46px;width:34px;text-align:center}
+.tile strong{display:block;font:600 30px/1.05 "Cormorant Garamond",Georgia,serif;letter-spacing:-.01em}
+.tile small{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:5px}
+.tile .arrow{margin-left:auto;flex:none;font-size:24px;color:var(--mute);transition:color .15s,transform .15s}
+.tile:hover .arrow{color:var(--red);transform:translateX(3px)}
+#menuBtn{display:none;min-height:40px;padding:0 14px;margin:0 0 14px;background:transparent;border-color:#5c6168;color:#f3f1ec}
+#menuBtn:hover{border-color:#f3f1ec}
+body.sub #menuBtn{display:inline-flex;align-items:center}
+body.sub header.band{padding-top:18px;padding-bottom:clamp(58px,8vw,86px)}
+body.sub header .ridge{height:clamp(44px,6vw,72px)}
+body.sub header h1{font-size:clamp(26px,4vw,34px)}
+body.sub header p{display:none}
+@media(max-width:600px){header.band{padding-top:26px;padding-bottom:72px}header .ridge{height:58px}header h1{font-size:34px}header p{font-size:15px;margin-top:10px}.tile{gap:14px;padding:14px 16px}.tile strong{font-size:27px}.tile .num{font-size:40px;width:28px}}
+.linkbtn{display:inline;min-height:0;padding:0;border:0;background:none;color:var(--link);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn:hover{color:var(--ink)}
 .wrap{max-width:920px;margin:0 auto}
 header.band{background:var(--night);color:#f3f1ec;position:relative;overflow:hidden;padding-bottom:clamp(90px,12vw,140px)}
 header .ridge{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(80px,11vw,130px)}
@@ -107,14 +125,23 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
     <g stroke-width="2" stroke-linecap="round"><line x1="930" y1="72" x2="930" y2="104" stroke="#c4374b"/><path d="M930 74 h14 v10 h-14z" fill="#c4374b"/><line x1="985" y1="84" x2="985" y2="114" stroke="#8fa7c8"/><path d="M985 86 h14 v10 h-14z" fill="#8fa7c8"/></g>
   </svg>
   <div class="wrap">
+    <button id="menuBtn" data-screen="home">← Menu</button>
     <h1>Alpine race entry form</h1>
-    <p>Pick the race from the FIS calendar, find your athletes and their FIS codes, answer one question for each box on the form, sign and download a clean, filled and signed FIS entry form PDF. Not affiliated with FIS.</p>
+    <p>A clean, filled and signed FIS entry form PDF in a few minutes. Pick one of the three ways below. Not affiliated with FIS.</p>
   </div>
 </header>
 
-<section class="band" id="quickBand"><div class="wrap card">
+<section class="band" id="homeBand"><div class="wrap">
+  <nav class="menu" aria-label="What do you want to do?">
+    <button class="tile" data-screen="quick"><span class="num">1</span><span><strong>Quick entry</strong><small>3 questions: athletes, race and coach. The fastest way.</small></span><span class="arrow" aria-hidden="true">→</span></button>
+    <button class="tile" data-screen="full"><span class="num">2</span><span><strong>Full entry</strong><small>Every box on the FIS form: team captain, doctor and the rest.</small></span><span class="arrow" aria-hidden="true">→</span></button>
+    <button class="tile" data-screen="combine"><span class="num">3</span><span><strong>Combine entries</strong><small>Several coaches’ forms for the same place become one.</small></span><span class="arrow" aria-hidden="true">→</span></button>
+  </nav>
+</div></section>
+
+<section class="band" id="quickBand" hidden><div class="wrap card">
   <div class="step"><span class="num">1</span><h2>Quick entry: 3 questions</h2></div>
-  <p class="mute">The easy way: athletes, race and coach on one page, then download. You can fill in anything else in the full questions below.</p>
+  <p class="mute">The easy way: athletes, race and coach on one page, then download. Anything else, like a team captain or a doctor, goes in <button class="linkbtn" data-screen="full">2 · Full entry</button>, which keeps the same answers.</p>
   <div id="quick"></div>
   <details hidden style="margin-top:18px"><summary class="mute" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Or write everything in one message (Claude reads it)</summary>
   <p class="mute">Any language. You only need to write:</p>
@@ -130,14 +157,14 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
   </details>
 </div></section>
 
-<section class="band" id="wizBand"><div class="wrap card">
-  <div class="step"><span class="num">2</span><h2>All questions (full form)</h2></div>
+<section class="band" id="wizBand" hidden><div class="wrap card">
+  <div class="step"><span class="num">2</span><h2>Full entry: all questions</h2></div>
   <nav class="prog" id="prog" aria-label="Questions"></nav>
   <div id="q"></div>
   <div class="nav"><button id="back">Back</button><button class="go" id="next">Next</button></div>
 </div></section>
 
-<section class="band" id="combBand"><div class="wrap card">
+<section class="band" id="combBand" hidden><div class="wrap card">
   <div class="step"><span class="num">3</span><h2>Combine entries</h2></div>
   <p class="mute">Several coaches made entry forms for the same place? Put them into one form: choose the PDFs, tick who goes, pick the main coach and the ski association, sign and download.</p>
   <div id="comb"><p class="mute">Loading…</p></div>
@@ -308,7 +335,22 @@ function renderQ(){
   renderQuick();
   save();
 }
-const go=i=>{qi=i;renderQ();$('wizBand').scrollIntoView({block:'start'})};
+/* ---------- screens: the menu, 1 quick entry, 2 full entry, 3 combine entries ---------- */
+const SCREENS={home:'homeBand',quick:'quickBand',full:'wizBand',combine:'combBand'},HASH={quick:'quick-entry',full:'full-entry',combine:'combine'};
+let screen='home';
+function show(s,push){
+  if(!SCREENS[s])s='home';screen=s;
+  for(const k in SCREENS){const n=$(SCREENS[k]);if(n)n.hidden=k!==s}
+  document.body.classList.toggle('sub',s!=='home');
+  if(push){try{const h=HASH[s]||'menu';if(location.hash.slice(1)!==h)location.hash=h}catch(e){}}
+  if(s==='quick'||s==='full')renderQ(); /* draws the signature boxes at their real size */
+  document.dispatchEvent(new CustomEvent('entryscreen',{detail:s}));
+  window.scrollTo(0,0);
+}
+const fromHash=()=>{const h=location.hash.slice(1);return Object.keys(HASH).find(k=>HASH[k]===h)||'home'};
+window.addEventListener('hashchange',()=>{const s=fromHash();if(s!==screen)show(s,false)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-screen]');if(b){e.preventDefault();show(b.dataset.screen,true)}});
+const go=i=>{qi=i;if(screen!=='full')show('full',true);renderQ();$('wizBand').scrollIntoView({block:'start'})};
 $('back').addEventListener('click',()=>go(qi-1));
 $('next').addEventListener('click',()=>go(qi+1));
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(+g.dataset.go)}});
@@ -477,9 +519,10 @@ Never invent FIS codes. Dates without a year are in the 2026/27 season. Europa C
     if(!E.resp&&E.trainers[0])E.resp=E.trainers[0]; /* no one named as responsible: the trainer is */
     if(o.place_sign)E.place=o.place_sign;else if(!E.place&&o.place)E.place=o.place;
     const first=QS.findIndex(q=>!q.ok());
-    flash('fillMsg',[o.note,notes.length?'Note: '+notes.join('; ')+'.':'',first<0?'Everything is filled in. Check the form below.':`Filled in what I could. Next: “${QS[first].t}”`].filter(Boolean).join(' '));
-    go(first<0?QS.length-1:first);
-  }catch(e){flash('fillMsg',e.code==='not_granted'?'Claude was not allowed for this page. Answer the questions below.':e.code==='rate_limited'?'Too many requests right now. Try again in a minute.':'Could not read the message: '+(e.message||e))}
+    const said=[o.note,notes.length?'Note: '+notes.join('; ')+'.':'',first<0?'Everything is filled in. Check the form.':`Filled in what I could. Next: “${QS[first].t}”`].filter(Boolean).join(' ');
+    flash('fillMsg',said);
+    go(first<0?QS.length-1:first);alertQ(said);
+  }catch(e){flash('fillMsg',e.code==='not_granted'?'Claude was not allowed for this page. Answer the questions above.':e.code==='rate_limited'?'Too many requests right now. Try again in a minute.':'Could not read the message: '+(e.message||e))}
   finally{$('fill').disabled=false}
 });
 
@@ -487,7 +530,7 @@ Never invent FIS codes. Dates without a year are in the 2026/27 season. Europa C
 window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,getLibs,savePdf,trimSig};
 
 /* ---------- start ---------- */
-load();renderQ();
+load();renderQ();show(fromHash(),false);
 Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('athletes.json',{cache:'no-cache'}).then(r=>r.json())]).then(([c,a])=>{
   const all=Array.isArray(c)?c:c.races;UPDATED=c.updated||'';
   all.forEach(r=>BYID[r.id]=r);const t=today();CAL=all.filter(r=>r.date>=t);FIS=a;
@@ -497,8 +540,8 @@ Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('
   renderQ();
 }).catch(()=>flash('fillMsg','Could not load the FIS calendar and list. Reload the page.'));
 (async()=>{
-  if(!window.claude||!window.claude.use){$('aiNote').textContent='Claude is not available here: answer the questions below.';return}
-  claude.use('sample').then(s=>{sample=s;if(!s){$('aiNote').textContent='Claude is not available in this view: answer the questions below.';$('fill').disabled=true}});
+  if(!window.claude||!window.claude.use){$('aiNote').textContent='Claude is not available here: answer the questions above.';return}
+  claude.use('sample').then(s=>{sample=s;if(!s){$('aiNote').textContent='Claude is not available in this view: answer the questions above.';$('fill').disabled=true}});
 })();
 }
 </script>

@@ -262,6 +262,9 @@
     if (t.id === 'cReset') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Clear everything?'; return; } C = blank(); save(); render(); }
   });
 
+  /* the signature box gets its real size only once this screen shows */
+  document.addEventListener('entryscreen', e => { if (e.detail === 'combine') render(); });
+
   /* the FIS list (for genders and names) loads after this script: tidy up once it is there */
   const wait = setInterval(() => { if (A.FIS().length) { clearInterval(wait); if (C.files.length) { rebuild(); save(); } render(); } }, 300);
   setTimeout(() => clearInterval(wait), 30000);
