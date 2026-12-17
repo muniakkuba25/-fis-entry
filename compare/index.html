@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compare your runs</title>
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Entry Form">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#081629">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* A video-analysis room at night: deep navy, white figures, run A in electric blue, run B in orange,
+   green for the racer who is ahead and red for the one behind. */
+:root{color-scheme:dark;--bg:#06101f;--p1:#0a1a31;--p2:#0e2241;--p3:#16305a;--line:#1a3051;--line2:#284774;--ink:#eef4ff;--mute:#a3b5d1;--dim:#7389ab;--blue:#2f8cff;--blue2:#79b6ff;--a:#3d8eff;--b:#ff8a3d;--green:#34d98c;--red:#ff5a6e}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+[hidden]{display:none!important}
+.in{max-width:1000px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;letter-spacing:.005em}
+h1{font-size:clamp(34px,6vw,48px)}
+h2{font-size:clamp(30px,5vw,38px)}
+h3{font-size:25px}
+p{margin:0}
+.sub{color:var(--mute);margin-top:8px;max-width:64ch}
+.small{font-size:13px;color:var(--dim)}
+
+.top{background:linear-gradient(180deg,#0c1f3b,#081629);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.top .in{display:flex;align-items:center;gap:10px;min-height:56px;flex-wrap:wrap;padding-block:6px}
+.top .nm1{font:700 25px/1 "Barlow Condensed",Inter,sans-serif;white-space:nowrap}
+.steps{display:flex;gap:4px;margin:0 0 0 auto;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;font-size:13px;font-weight:500;color:var(--dim);padding:4px 10px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.steps li::before{content:counter(s) "  ";font-weight:700}
+.steps li[aria-current=step]{color:#fff;background:var(--blue);border-color:var(--blue)}
+
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line2);background:var(--p2);font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;line-height:1.2}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sm{min-height:44px;padding:0 14px;font-size:15px}
+.btn[aria-pressed=true]{background:var(--p3);border-color:var(--blue2)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* 1 videos */
+.hero{margin-top:16px;border-radius:16px;overflow:hidden;background:#dfe7f1;height:clamp(220px,42vw,370px)}
+.hero svg{display:block;width:100%;height:100%}
+.intro{margin:20px 0 16px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.run{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;align-content:start}
+.rh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tg{width:30px;height:30px;border-radius:9px;display:inline-grid;place-items:center;font:700 19px/1 "Barlow Condensed",Inter,sans-serif;color:#fff;flex:none}
+.tg.a{background:var(--a)}.tg.b{background:var(--b);color:#1d0e03}
+.rh b{font-weight:600}
+.rh .meta{margin-left:auto;font-size:13px;color:var(--mute)}
+.prev{position:relative;height:160px;border-radius:10px;background:#020812;border:1px dashed var(--line2);overflow:hidden;display:grid;place-items:center}
+.prev.has{border-style:solid;border-color:var(--line)}
+.prev video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.prev .ph{color:var(--dim);font-size:14px;padding:12px;text-align:center}
+.prev.has .ph{display:none}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.nm{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+.nm input{flex:1;min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);padding:0 12px;color:var(--ink)}
+.nm input::placeholder{color:var(--dim)}
+.err{color:#ffb3bd;font-size:14px}
+.go{margin:18px 0 0}
+.go .pri{flex:1 1 260px}
+.tips{margin:26px 0 0;padding:0;list-style:none;display:grid;gap:14px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.tips li{font-size:14px;color:var(--mute)}
+.tips b{color:var(--ink);display:block;font-weight:600;font-size:15px}
+
+/* 2 start */
+.view{position:relative;margin:14px auto 0;background:#000;border-radius:12px;overflow:hidden;max-width:100%}
+.view video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:crosshair}
+.who{display:flex;align-items:center;gap:10px;margin-top:4px;color:var(--mute);font-weight:500}
+.scrub{display:flex;align-items:center;gap:12px;margin-top:12px}
+.scrub input{flex:1;accent-color:var(--blue);height:44px;margin:0}
+.scrub output{font:600 22px/1 "Barlow Condensed",Inter,sans-serif;min-width:76px;text-align:right}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.ref{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:14px;color:var(--mute)}
+.ref canvas{width:150px;border-radius:8px;background:#000;flex:none}
+.nav{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.nav .pri{flex:1 1 220px}
+
+/* 3 working */
+.work{padding-top:22px}
+.view.sm{border-radius:10px;margin:0}
+.wk2{display:flex;gap:10px;margin-top:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.bar{height:10px;border-radius:99px;background:var(--p2);overflow:hidden;margin-top:18px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .25s}
+#wkMsg{margin-top:10px;font-weight:600}
+
+/* 4 compare */
+.stage{position:relative;margin:0 auto;background:#000;max-width:100%}
+.stage.stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:0}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:manipulation}
+.fixbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;background:rgba(6,16,31,.92);border:1px solid var(--blue2);border-radius:99px;padding:8px 16px;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none}
+.busy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(6,16,31,.55);font-weight:600}
+.ctls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.ctls .play{min-width:104px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden;flex:none}
+.seg button{border:0;background:var(--p1);min-height:44px;padding:0 12px;font-size:14px;font-weight:600;color:var(--mute)}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.seg button:disabled{opacity:.4;cursor:default}
+.verdict{margin-top:18px;color:var(--mute);font-size:16px}
+.verdict b{font:700 clamp(30px,5vw,38px)/1.05 "Barlow Condensed",Inter,sans-serif;display:block;color:var(--ink);margin-bottom:4px}
+.verdict .leads{display:block;margin-top:6px;font-size:14px}
+.chart{margin:16px 0 0}
+.chart figcaption{font-size:14px;color:var(--mute);margin-bottom:4px}
+.chart svg{display:block;width:100%;height:160px;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.chart text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
+.chart .big{font:700 15px "Barlow Condensed",Inter,sans-serif;fill:var(--ink)}
+.secw{margin-top:22px}
+.sech{display:grid;grid-template-columns:minmax(0,8.6em) minmax(0,1fr) minmax(0,5em);gap:10px;font-size:13px;color:var(--dim);padding:0 10px;margin-top:8px}
+.sech>span:nth-child(2){display:flex;justify-content:space-between;gap:8px;min-width:0}
+.sech>span:nth-child(2)>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sech i{font-style:normal}
+.secs{display:grid;gap:3px;margin-top:6px}
+.sec{display:grid;grid-template-columns:minmax(0,8.6em) minmax(0,1fr) minmax(0,5em);align-items:center;gap:10px;min-height:44px;background:var(--p1);border:0;border-radius:9px;padding:4px 10px;text-align:left;color:var(--ink);font-size:14px}
+.sec[aria-current=true]{background:var(--p3)}
+.sec .sl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec .sb{position:relative;height:12px;background:var(--p2);border-radius:4px}
+.sec .sb::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line2)}
+.sec .sb i{position:absolute;top:0;bottom:0;border-radius:4px}
+.sec .sb i.ba{background:var(--a)}.sec .sb i.bb{background:var(--b)}
+.sec .sv{text-align:right;white-space:nowrap;font-weight:600;display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.tg.sm{width:20px;height:20px;border-radius:6px;font-size:14px;font-style:normal}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.dot.a{background:var(--a)}.dot.b{background:var(--b)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.note{margin-top:12px;color:var(--mute);font-size:14px;min-height:1.5em}
+footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+@media(max-width:560px){.sech i{display:none}.steps li{padding:3px 8px;font-size:12px}.top .nm1{font-size:22px}.sec,.sech{grid-template-columns:minmax(0,7.4em) minmax(0,1fr) minmax(0,4.4em);gap:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.back{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;margin-right:4px;border:1px solid var(--line2);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.back:hover{border-color:var(--blue2)}
+a.btn{text-decoration:none;color:inherit}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="back" href="../">← Menu</a>
+  <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M7 3c9 4 10 9 4 12s-5 9 5 12" fill="none" stroke="#3d8eff" stroke-width="3" stroke-linecap="round"/><path d="M14 3c9 4 10 9 4 12s-5 9 5 12" fill="none" stroke="#ff8a3d" stroke-width="3" stroke-linecap="round" opacity=".85"/></svg>
+  <span class="nm1">Compare your runs</span>
+  <ol class="steps" id="steps"><li data-s="setup" aria-current="step">Videos</li><li data-s="start">Start</li><li data-s="watch">Compare</li></ol>
+</div></header>
+
+<main>
+<section id="s-setup"><div class="in">
+  <div class="hero">
+  <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Example: run A and a see-through ghost of run B on the same slope, with a box showing run A 0.15 seconds ahead">
+    <defs><linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset="1" stop-color="#d3deeb"/></linearGradient>
+    <g id="sk"><path d="M-24 13 L22 7" stroke="#0b1b33" stroke-width="3.4" stroke-linecap="round"/><path d="M-16 -2 L-27 9" stroke="#0b1b33" stroke-width="2" stroke-linecap="round"/><path d="M-6 9 L-1 -9 L6 -14 L13 -6 L11 8 Z"/><circle cx="7" cy="-20" r="6.5" fill="#f5f7fa" stroke="#0b1b33" stroke-width="1.6"/></g>
+    <g id="gr"><rect x="0" y="-46" width="4" height="50" rx="1.5" fill="#b8231d"/><rect x="34" y="-46" width="4" height="50" rx="1.5" fill="#b8231d"/><rect x="4" y="-44" width="30" height="20" fill="#e03a31"/></g>
+    <g id="gb"><rect x="0" y="-46" width="4" height="50" rx="1.5" fill="#1b3f9b"/><rect x="34" y="-46" width="4" height="50" rx="1.5" fill="#1b3f9b"/><rect x="4" y="-44" width="30" height="20" fill="#2a5bd7"/></g></defs>
+    <rect width="800" height="340" fill="url(#sn)"/>
+    <g fill="none" stroke="#c2cede" stroke-width="1.6">
+      <path d="M430 -10C600 40 640 90 560 118S230 150 236 186 560 226 566 262 300 312 280 360"/>
+      <path d="M452 -10C626 46 660 98 580 126S256 158 262 194 586 234 592 270 326 320 306 360"/>
+      <path d="M410 -10C580 36 622 84 540 110S206 142 212 178 536 218 542 254 276 304 256 360" opacity=".7"/>
+      <path d="M90 0C130 120 70 230 120 340M700 0C660 110 730 220 690 340" opacity=".55"/>
+    </g>
+    <g stroke="#93a7c2" stroke-width="2.4"><path d="M40 -5 98 345M762 -5 704 345"/></g>
+    <use href="#gr" x="596" y="98"/><use href="#gb" x="196" y="176"/><use href="#gr" x="590" y="252"/><use href="#gb" x="216" y="352"/>
+    <g fill="#ff8a3d" opacity=".55"><use href="#sk" transform="translate(400 172) rotate(14)"/></g>
+    <g fill="#2156c9"><use href="#sk" transform="translate(468 196) rotate(16)"/></g>
+    <g font-family="Inter,system-ui,sans-serif">
+      <rect x="138" y="16" width="190" height="88" rx="12" fill="#06101f" fill-opacity=".88"/>
+      <circle cx="157" cy="43" r="7" fill="#3d8eff"/><circle cx="157" cy="77" r="7" fill="#ff8a3d"/>
+      <text x="172" y="49" fill="#eef4ff" font-size="16" font-weight="600">Run A</text><text x="172" y="83" fill="#eef4ff" font-size="16" font-weight="600">Run B</text>
+      <g font-family="Barlow Condensed,Inter,sans-serif" font-size="30" font-weight="700" text-anchor="end"><text x="314" y="52" fill="#34d98c">−0.15</text><text x="314" y="86" fill="#ff5a6e">+0.15</text></g>
+    </g>
+  </svg>
+  </div>
+  <div class="intro">
+    <h1>Put two runs on top of each other</h1>
+    <p class="sub">Choose two videos of the same course, filmed from the same spot. The second run appears as a ghost on the first, lined up even while the camera pans or zooms, with the time gap at every moment and where it was won or lost.</p>
+  </div>
+  <div class="pick">
+    <div class="run">
+      <div class="rh"><span class="tg a">A</span><b>Main video</b><span class="meta" id="metaA"></span></div>
+      <div class="prev" id="prevA"><video id="vA" muted playsinline webkit-playsinline preload="auto"></video><span class="ph">No video yet</span></div>
+      <p class="err" id="errA" hidden></p>
+      <div class="row"><label class="btn file" id="pickA">Choose video<input type="file" id="fileA" accept="video/*"></label></div>
+      <label class="nm">Name <input id="nameA" autocomplete="off" maxlength="40" placeholder="Optional, e.g. Anna"></label>
+    </div>
+    <div class="run">
+      <div class="rh"><span class="tg b">B</span><b>Second video</b><span class="meta" id="metaB"></span></div>
+      <div class="prev" id="prevB"><video id="vB" muted playsinline webkit-playsinline preload="auto"></video><span class="ph">No video yet</span></div>
+      <p class="err" id="errB" hidden></p>
+      <div class="row"><label class="btn file" id="pickB">Choose video<input type="file" id="fileB" accept="video/*"></label></div>
+      <label class="nm">Name <input id="nameB" autocomplete="off" maxlength="40" placeholder="Optional, e.g. Tom"></label>
+    </div>
+  </div>
+  <div class="row go"><button class="btn pri" id="toStart" disabled>Choose both videos first</button><button class="btn" id="demo">Try it with sample runs</button></div>
+  <p class="note" id="setNote"></p>
+  <ul class="tips">
+    <li><b>Same spot, both runs</b>Panning and zooming to follow the racer are fine. A cut to another camera ends the comparison there.</li>
+    <li><b>Normal speed</b>Slow-motion video changes the times. Up to 2 minutes after the start is compared.</li>
+    <li><b>Stays on this device</b>The videos are never uploaded: everything is worked out here, in about a minute.</li>
+  </ul>
+</div></section>
+
+<section id="s-start" hidden><div class="in">
+  <div class="who"><span class="tg" id="stTag">A</span><span id="stName"></span></div>
+  <h2 id="stH" style="margin-top:8px">Mark the start</h2>
+  <p class="sub" id="stP"></p>
+  <div class="view" id="stView"><canvas id="stMark" aria-label="Video frame: tap the racer"></canvas></div>
+  <div class="scrub"><input type="range" id="stT" min="0" max="10" step="any" value="0" aria-label="Position in the video"><output id="stTime">0.00 s</output></div>
+  <div class="ctl"><button class="btn sm" id="stBk" aria-label="One frame back">‹ Frame</button><button class="btn sm" id="stPlay">Play</button><button class="btn sm" id="stFw" aria-label="One frame forward">Frame ›</button></div>
+  <div class="ref" id="stRef" hidden><canvas id="stRefC" width="320" height="180"></canvas><span>Run A starts here. Pick the same moment in run B: the same gate, or the start.</span></div>
+  <div class="nav"><button class="btn" id="stBack">Back</button><button class="btn pri" id="stOk" disabled>Tap the racer first</button></div>
+</div></section>
+
+<section id="s-work" hidden><div class="in work">
+  <h2 id="wkH">Lining up the runs</h2>
+  <p class="sub">About a minute for a 30-second clip on a phone. Keep this screen open.</p>
+  <div class="wk2"><div class="view sm" id="wkA"></div><div class="view sm" id="wkB"></div></div>
+  <div class="bar"><i id="wkBar"></i></div>
+  <p id="wkMsg">Starting…</p>
+  <div class="row" style="margin-top:14px"><button class="btn" id="wkStop">Cancel</button></div>
+</div></section>
+
+<section id="s-watch" hidden>
+  <div class="stage" id="stage"><canvas id="cv" aria-label="The two runs on one picture. Tap to play or pause."></canvas><div class="fixbar" id="fixbar" hidden></div><div class="busy" id="busy" hidden>Following again…</div></div>
+  <div class="in">
+    <div class="ctls">
+      <button class="btn pri play" id="play">Play</button>
+      <button class="btn sm" id="bk" aria-label="One frame back">‹</button><button class="btn sm" id="fw" aria-label="One frame forward">›</button>
+      <div class="seg" id="rate" role="group" aria-label="Speed"><button data-v="0.25">¼×</button><button data-v="0.5">½×</button><button data-v="1">1×</button></div>
+      <div class="seg" id="view" role="group" aria-label="View"><button data-v="over">Overlay</button><button data-v="side">Side by side</button></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <figure class="chart" id="chartW"><figcaption>Who is ahead: tap or drag to move through the run</figcaption><svg id="chart" aria-label="Lead chart"></svg></figure>
+    <div class="secw" id="secW">
+      <h3>Where the time went</h3>
+      <div class="sech"><span></span><span><span id="shA"></span><span id="shB"></span></span><span style="text-align:right">Gained</span></div>
+      <div class="secs" id="secs"></div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="save" hidden>Save video</button>
+      <button class="btn" id="fixA">Fix A position</button>
+      <button class="btn" id="fixB">Fix B position</button>
+      <button class="btn" id="restart">Change start</button>
+      <button class="btn" id="again">New videos</button>
+    </div>
+    <div class="acts" id="vidOut" hidden></div>
+    <p class="note" id="note" role="status"></p>
+    <footer>The gaps come from where the racers are in the picture, so they are estimates. They are most exact when the racer is large in the frame and both runs are filmed from the same place.</footer>
+  </div>
+</section>
+</main>
+
+<script id="cv">
+/* Ski Overlay vision core: camera motion, run alignment, racer tracking, time gap.
+   Pure functions on 8-bit grey images; runs in the browser and in Node. */
+const OVCV = (() => {
+'use strict';
+
+/* ---- similarity transforms T=[a,b,tx,ty]:  p -> (a*x - b*y + tx, b*x + a*y + ty) ---- */
+const I = () => [1, 0, 0, 0];
+const ap = (T, x, y) => [T[0] * x - T[1] * y + T[2], T[1] * x + T[0] * y + T[3]];
+const mul = (P, Q) => [P[0] * Q[0] - P[1] * Q[1], P[0] * Q[1] + P[1] * Q[0],
+  P[0] * Q[2] - P[1] * Q[3] + P[2], P[1] * Q[2] + P[0] * Q[3] + P[3]];          // P after Q
+const inv = T => { const d = T[0] * T[0] + T[1] * T[1], a = T[0] / d, b = -T[1] / d;
+  return [a, b, -(a * T[2] - b * T[3]), -(b * T[2] + a * T[3])]; };
+const lerpT = (P, Q, f) => P.map((v, i) => v + (Q[i] - v) * f);
+const scaleOf = T => Math.hypot(T[0], T[1]);
+
+/* ---- images ---- */
+function grey(rgba, n, out) {
+  out = out || new Uint8Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) out[i] = (rgba[j] * 77 + rgba[j + 1] * 150 + rgba[j + 2] * 29) >> 8;
+  return out;
+}
+function blur5(src, w, h) {                       // binomial 1-4-6-4-1, both ways
+  const t = new Uint16Array(w * h), out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const r = y * w;
+    for (let x = 0; x < w; x++) {
+      const a = x > 1 ? x - 2 : 0, b = x > 0 ? x - 1 : 0, c = x < w - 1 ? x + 1 : w - 1, d = x < w - 2 ? x + 2 : w - 1;
+      t[r + x] = src[r + a] + 4 * src[r + b] + 6 * src[r + x] + 4 * src[r + c] + src[r + d];
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    const a = (y > 1 ? y - 2 : 0) * w, b = (y > 0 ? y - 1 : 0) * w, c = (y < h - 1 ? y + 1 : h - 1) * w, d = (y < h - 2 ? y + 2 : h - 1) * w, r = y * w;
+    for (let x = 0; x < w; x++) out[r + x] = (t[a + x] + 4 * t[b + x] + 6 * t[r + x] + 4 * t[c + x] + t[d + x] + 128) >> 8;
+  }
+  return out;
+}
+function resize(src, w, h, nw, nh) {             // bilinear
+  const out = new Uint8Array(nw * nh), sx = w / nw, sy = h / nh;
+  for (let y = 0; y < nh; y++) {
+    let fy = (y + 0.5) * sy - 0.5; if (fy < 0) fy = 0;
+    const y0 = Math.min(h - 1, fy | 0), y1 = Math.min(h - 1, y0 + 1), wy = fy - y0;
+    for (let x = 0; x < nw; x++) {
+      let fx = (x + 0.5) * sx - 0.5; if (fx < 0) fx = 0;
+      const x0 = Math.min(w - 1, fx | 0), x1 = Math.min(w - 1, x0 + 1), wx = fx - x0;
+      const v0 = src[y0 * w + x0] * (1 - wx) + src[y0 * w + x1] * wx, v1 = src[y1 * w + x0] * (1 - wx) + src[y1 * w + x1] * wx;
+      out[y * nw + x] = v0 * (1 - wy) + v1 * wy + 0.5;
+    }
+  }
+  return out;
+}
+
+/* ---- FAST-9 corners ---- */
+const CIRC = [[0, -3], [1, -3], [2, -2], [3, -1], [3, 0], [3, 1], [2, 2], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-3, 0], [-3, -1], [-2, -2], [-1, -3]];
+const run9 = m => { if (!m) return false; let x = m | (m << 16); x &= x >>> 1; x &= x >>> 2; x &= x >>> 4; x &= x >>> 1; return x !== 0; };
+function fast(img, w, h, t, border) {
+  const off = CIRC.map(([dx, dy]) => dy * w + dx), sc = new Float32Array(w * h), cand = [];
+  for (let y = border; y < h - border; y++) {
+    for (let x = border; x < w - border; x++) {
+      const i = y * w + x, p = img[i], hi = p + t, lo = p - t;
+      const a0 = img[i + off[0]], a4 = img[i + off[4]], a8 = img[i + off[8]], a12 = img[i + off[12]];
+      if ((a0 > hi) + (a4 > hi) + (a8 > hi) + (a12 > hi) < 2 && (a0 < lo) + (a4 < lo) + (a8 < lo) + (a12 < lo) < 2) continue;
+      let mb = 0, md = 0, sb = 0, sd = 0;
+      for (let k = 0; k < 16; k++) {
+        const v = img[i + off[k]];
+        if (v > hi) { mb |= 1 << k; sb += v - hi; } else if (v < lo) { md |= 1 << k; sd += lo - v; }
+      }
+      if (!run9(mb) && !run9(md)) continue;
+      sc[i] = sb > sd ? sb : sd; cand.push(i);
+    }
+  }
+  const out = [];
+  for (const i of cand) {
+    const s = sc[i];
+    if (s >= sc[i - 1] && s >= sc[i + 1] && s >= sc[i - w] && s >= sc[i + w] && s >= sc[i - w - 1] && s >= sc[i - w + 1] && s >= sc[i + w - 1] && s >= sc[i + w + 1]) out.push(i);
+  }
+  return { idx: out, sc };
+}
+
+/* ---- BRIEF-256 descriptors on a smoothed image ---- */
+const PAT = (() => {
+  let s = 20261217;
+  const rnd = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
+  const g = () => { const u = Math.max(1e-9, rnd()), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) * 5.2; };
+  const c = v => Math.max(-12, Math.min(12, Math.round(v)));
+  const p = new Int8Array(256 * 4);
+  for (let k = 0; k < 256; k++) { p[4 * k] = c(g()); p[4 * k + 1] = c(g()); p[4 * k + 2] = c(g()); p[4 * k + 3] = c(g()); }
+  return p;
+})();
+const BORDER = 16;
+function brief(img, w, idx, n, desc, at) {
+  const o1 = new Int32Array(256), o2 = new Int32Array(256);
+  for (let k = 0; k < 256; k++) { o1[k] = PAT[4 * k + 1] * w + PAT[4 * k]; o2[k] = PAT[4 * k + 3] * w + PAT[4 * k + 2]; }
+  for (let q = 0; q < n; q++) {
+    const i = idx[q], base = (at + q) * 8;
+    for (let wd = 0; wd < 8; wd++) {
+      let v = 0;
+      for (let b = 0; b < 32; b++) { const k = wd * 32 + b; if (img[i + o1[k]] < img[i + o2[k]]) v |= 1 << b; }
+      desc[base + wd] = v;
+    }
+  }
+}
+const pop = v => { v = v - ((v >>> 1) & 0x55555555); v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (Math.imul((v + (v >>> 4)) & 0x0F0F0F0F, 0x01010101) >>> 24); };
+const ham = (A, i, B, j) => {
+  i *= 8; j *= 8;
+  return pop(A[i] ^ B[j]) + pop(A[i + 1] ^ B[j + 1]) + pop(A[i + 2] ^ B[j + 2]) + pop(A[i + 3] ^ B[j + 3]) +
+    pop(A[i + 4] ^ B[j + 4]) + pop(A[i + 5] ^ B[j + 5]) + pop(A[i + 6] ^ B[j + 6]) + pop(A[i + 7] ^ B[j + 7]);
+};
+
+/* ---- features over a small pyramid, spread over the frame ---- */
+function features(b, w, h, opt = {}) {
+  const want = opt.want || 520, levels = opt.levels || 3, f = 1.3;
+  const xs = [], ys = [], lv = [], parts = [];
+  let img = b, lw = w, lh = h, s = 1;
+  for (let l = 0; l < levels; l++) {
+    if (l) { lw = Math.round(w / Math.pow(f, l)); lh = Math.round(h / Math.pow(f, l)); s = w / lw; img = resize(b, w, h, lw, lh); }
+    if (lw < 2 * BORDER + 8 || lh < 2 * BORDER + 8) break;
+    const per = Math.round(want * (l ? 0.55 : 1) / (l ? 1.6 : 1));
+    let t = opt.t || 9, got;
+    for (let tries = 0; tries < 3; tries++) {
+      got = fast(img, lw, lh, t, BORDER);
+      if (got.idx.length > per * 6 && t < 40) t *= 1.6; else if (got.idx.length < per && t > 4) t *= 0.6; else break;
+    }
+    // spread: keep the strongest few in each cell of a grid
+    const gx = 8, gy = Math.max(3, Math.round(8 * lh / lw)), cells = new Map();
+    for (const i of got.idx) {
+      const x = i % lw, y = (i / lw) | 0, c = ((y * gy / lh) | 0) * gx + ((x * gx / lw) | 0);
+      if (!cells.has(c)) cells.set(c, []);
+      cells.get(c).push(i);
+    }
+    const cap = Math.max(2, Math.ceil(per / (gx * gy)) + 2), keep = [];
+    for (const arr of cells.values()) { arr.sort((p, q) => got.sc[q] - got.sc[p]); for (let k = 0; k < Math.min(cap, arr.length); k++) keep.push(arr[k]); }
+    keep.sort((p, q) => got.sc[q] - got.sc[p]);
+    keep.length = Math.min(keep.length, per);
+    parts.push({ img, lw, keep });
+    for (const i of keep) { xs.push((i % lw + 0.5) * s - 0.5); ys.push((((i / lw) | 0) + 0.5) * s - 0.5); lv.push(l); }
+  }
+  const n = xs.length, desc = new Uint32Array(n * 8);
+  let at = 0;
+  for (const p of parts) { brief(p.img, p.lw, p.keep, p.keep.length, desc, at); at += p.keep.length; }
+  return { n, x: Float32Array.from(xs), y: Float32Array.from(ys), l: Uint8Array.from(lv), d: desc };
+}
+
+/* ---- matching: for each feature of F1, its best match in F2 (ratio test, optional guide) ---- */
+function match(F1, F2, opt = {}) {
+  const maxD = opt.maxD || 70, ratio = opt.ratio || 0.86, G = opt.guide, r = opt.r || 40;
+  const a = [], b = [];
+  let grid = null, gw = 0, gh = 0, cs = r;
+  if (G) {
+    let mx = 1, my = 1; for (let j = 0; j < F2.n; j++) { if (F2.x[j] > mx) mx = F2.x[j]; if (F2.y[j] > my) my = F2.y[j]; }
+    gw = Math.ceil((mx + 1) / cs) + 1; gh = Math.ceil((my + 1) / cs) + 1; grid = Array.from({ length: gw * gh }, () => []);
+    for (let j = 0; j < F2.n; j++) grid[Math.floor(F2.y[j] / cs) * gw + Math.floor(F2.x[j] / cs)].push(j);
+  }
+  const best2 = new Int32Array(F2.n).fill(999), who2 = new Int32Array(F2.n).fill(-1);
+  for (let i = 0; i < F1.n; i++) {
+    let bd = 999, sd = 999, bj = -1;
+    if (G) {
+      const [px, py] = ap(G, F1.x[i], F1.y[i]);
+      const cx = Math.floor(px / cs), cy = Math.floor(py / cs);
+      for (let yy = cy - 1; yy <= cy + 1; yy++) {
+        if (yy < 0 || yy >= gh) continue;
+        for (let xx = cx - 1; xx <= cx + 1; xx++) {
+          if (xx < 0 || xx >= gw) continue;
+          for (const j of grid[yy * gw + xx]) {
+            if (Math.abs(F2.x[j] - px) > r || Math.abs(F2.y[j] - py) > r) continue;
+            const d = ham(F1.d, i, F2.d, j);
+            if (d < bd) { sd = bd; bd = d; bj = j; } else if (d < sd) sd = d;
+          }
+        }
+      }
+    } else {
+      for (let j = 0; j < F2.n; j++) {
+        const d = ham(F1.d, i, F2.d, j);
+        if (d < bd) { sd = bd; bd = d; bj = j; } else if (d < sd) sd = d;
+      }
+    }
+    if (bj < 0 || bd > maxD || bd > ratio * sd) continue;
+    if (bd < best2[bj]) { best2[bj] = bd; who2[bj] = a.length; }
+    a.push(i); b.push(bj);
+  }
+  // keep only the best claim on each feature of F2
+  const A = [], B = [];
+  for (let k = 0; k < a.length; k++) if (who2[b[k]] === k) { A.push(a[k]); B.push(b[k]); }
+  return { a: A, b: B };
+}
+
+/* ---- RANSAC similarity: Q ≈ T(P) ---- */
+function fitSim(P, Q, ids) {
+  let px = 0, py = 0, qx = 0, qy = 0; const n = ids.length;
+  for (const k of ids) { px += P[2 * k]; py += P[2 * k + 1]; qx += Q[2 * k]; qy += Q[2 * k + 1]; }
+  px /= n; py /= n; qx /= n; qy /= n;
+  let sa = 0, sb = 0, ss = 0;
+  for (const k of ids) {
+    const x = P[2 * k] - px, y = P[2 * k + 1] - py, u = Q[2 * k] - qx, v = Q[2 * k + 1] - qy;
+    sa += x * u + y * v; sb += x * v - y * u; ss += x * x + y * y;
+  }
+  if (ss < 1e-9) return null;
+  const a = sa / ss, b = sb / ss;
+  return [a, b, qx - (a * px - b * py), qy - (b * px + a * py)];
+}
+function ransac(P, Q, n, opt = {}) {
+  const thr2 = (opt.thr || 2.5) ** 2, it0 = opt.iters || 400;
+  let seed = opt.seed || 99991;
+  const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const smin = opt.smin || 0.55, smax = opt.smax || 1.8, amax = opt.amax || 0.35;
+  let best = null, bestN = 0, iters = it0;
+  const count = T => { let c = 0; for (let k = 0; k < n; k++) { const dx = T[0] * P[2 * k] - T[1] * P[2 * k + 1] + T[2] - Q[2 * k], dy = T[1] * P[2 * k] + T[0] * P[2 * k + 1] + T[3] - Q[2 * k + 1]; if (dx * dx + dy * dy < thr2) c++; } return c; };
+  if (n < 3) return { T: null, inl: 0 };
+  for (let it = 0; it < iters; it++) {
+    const i = (rnd() * n) | 0; let j = (rnd() * n) | 0; if (j === i) j = (j + 1) % n;
+    const dpx = P[2 * j] - P[2 * i], dpy = P[2 * j + 1] - P[2 * i + 1], dqx = Q[2 * j] - Q[2 * i], dqy = Q[2 * j + 1] - Q[2 * i + 1];
+    const d = dpx * dpx + dpy * dpy; if (d < 64) continue;
+    const a = (dqx * dpx + dqy * dpy) / d, b = (dqy * dpx - dqx * dpy) / d, s = Math.hypot(a, b);
+    if (s < smin || s > smax || Math.abs(Math.atan2(b, a)) > amax) continue;
+    const T = [a, b, Q[2 * i] - (a * P[2 * i] - b * P[2 * i + 1]), Q[2 * i + 1] - (b * P[2 * i] + a * P[2 * i + 1])];
+    const c = count(T);
+    if (c > bestN) {
+      bestN = c; best = T;
+      const w = c / n; iters = Math.min(it0, Math.ceil(Math.log(0.001) / Math.log(Math.max(1e-6, 1 - w * w))) + it);
+    }
+  }
+  if (!best || bestN < 3) return { T: null, inl: 0 };
+  let T = best, ids = [];
+  for (let rep = 0; rep < 3; rep++) {
+    ids = [];
+    for (let k = 0; k < n; k++) { const dx = T[0] * P[2 * k] - T[1] * P[2 * k + 1] + T[2] - Q[2 * k], dy = T[1] * P[2 * k] + T[0] * P[2 * k + 1] + T[3] - Q[2 * k + 1]; if (dx * dx + dy * dy < thr2) ids.push(k); }
+    if (ids.length < 3) break;
+    const R = fitSim(P, Q, ids); if (!R) break; T = R;
+  }
+  let err = 0; for (const k of ids) { const [x, y] = ap(T, P[2 * k], P[2 * k + 1]); err += Math.hypot(x - Q[2 * k], y - Q[2 * k + 1]); }
+  return { T, inl: ids.length, err: ids.length ? err / ids.length : 9, n };
+}
+function register(F1, F2, opt = {}) {      // T mapping F1 coords -> F2 coords
+  const m = match(F1, F2, opt), n = m.a.length, P = new Float32Array(2 * n), Q = new Float32Array(2 * n);
+  for (let k = 0; k < n; k++) { P[2 * k] = F1.x[m.a[k]]; P[2 * k + 1] = F1.y[m.a[k]]; Q[2 * k] = F2.x[m.b[k]]; Q[2 * k + 1] = F2.y[m.b[k]]; }
+  const r = ransac(P, Q, n, opt);
+  r.m = n;
+  return r;
+}
+
+/* ---- one run: frames in (pass 1), then camera motion + racer (pass 2) ---- */
+function newRun(w, h) { return { w, h, fr: [], cut: -1, mask: null }; }
+function meanAbs(a, b) { let s = 0; for (let i = 0; i < a.length; i += 7) s += Math.abs(a[i] - b[i]); return s / Math.ceil(a.length / 7); }
+function prepFrame(run, g) {
+  const { w, h } = run, b = blur5(g, w, h), F = features(b, w, h);
+  run.fr.push({ b, F, T: I(), G: I(), ok: true, inl: 0 });
+  return run.fr.length - 1;
+}
+/* parts of the picture that never change while the camera moves: burned-in text, logos, app buttons */
+function staticMask(run, lag = 5) {
+  const { w, h } = run, n = run.fr.length; if (n <= lag + 2) return null;
+  const D = new Float32Array(w * h); let c = 0;
+  for (let k = 0; k + lag < n; k += 2) { const a = run.fr[k].b, b = run.fr[k + lag].b; for (let i = 0; i < w * h; i++) D[i] += Math.abs(a[i] - b[i]); c++; }
+  const st = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) st[i] = D[i] / c < 3.2 ? 1 : 0;
+  let tot = 0, inS = 0;
+  for (let k = 0; k < n; k += 3) { const F = run.fr[k].F; for (let q = 0; q < F.n; q++) { tot++; if (st[Math.round(F.y[q]) * w + Math.round(F.x[q])]) inS++; } }
+  if (!tot || inS / tot > 0.8 || inS / tot < 0.04) return null;      // a still camera, or nothing static worth masking
+  const m = new Uint8Array(w * h);                                     // grow the static parts a little
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (st[y * w + x]) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) m[Y * w + X] = 1; }
+  return { m, share: inS / tot };
+}
+function subset(F, keep) {
+  const ids = []; for (let q = 0; q < F.n; q++) if (keep(F.x[q], F.y[q])) ids.push(q);
+  const d = new Uint32Array(ids.length * 8); ids.forEach((q, i) => d.set(F.d.subarray(q * 8, q * 8 + 8), i * 8));
+  return { n: ids.length, x: Float32Array.from(ids, q => F.x[q]), y: Float32Array.from(ids, q => F.y[q]), l: Uint8Array.from(ids, q => F.l[q]), d };
+}
+function keepFn(run, hole) {
+  const m = run.mask && run.mask.m, w = run.w;
+  return (x, y) => (!m || !m[Math.round(y) * w + Math.round(x)]) && (!hole || (x - hole[0]) ** 2 + (y - hole[1]) ** 2 > hole[2] * hole[2]);
+}
+function regStep(run, k, holeK, holeP) {
+  const f = run.fr[k], p = run.fr[k - 1], { w, h } = run;
+  const F1 = subset(f.F, keepFn(run, holeK)), F2 = subset(p.F, keepFn(run, holeP));
+  let r = register(F1, F2, { guide: p.T, r: Math.max(28, 0.12 * Math.max(w, h)), thr: 2.5 });
+  if (r.inl < 18) { const r2 = register(F1, F2, { thr: 2.5 }); if (r2.inl > r.inl) r = r2; }
+  const med = run.inlMed || 60, good = q => q && q.T && q.inl >= 10 && q.inl >= 0.12 * q.m && q.inl >= 0.15 * med && scaleOf(q.T) > 0.75 && scaleOf(q.T) < 1.33;
+  const okPrev = good(r);
+  if (run.anchor === undefined) run.anchor = 0;
+  f.anchor = false; let done = false;
+  // the frame before was blurred or guessed (a fast swing): tie this one straight to the last sharp frame instead
+  const j = run.anchor;
+  if (!(okPrev && p.anchor) && j !== k - 1 && k - j <= 10) {
+    const A = run.fr[j], FA = subset(A.F, keepFn(run, null));
+    const guess = mul(inv(A.G), mul(p.G, okPrev ? r.T : p.T));
+    let rj = register(F1, FA, { guide: guess, r: Math.max(40, 0.25 * Math.max(w, h)), thr: 3 });
+    if (!good(rj)) { const r3 = register(F1, FA, { thr: 3 }); if (r3.inl > (rj.inl || 0)) rj = r3; }
+    if (good(rj)) { f.T = mul(inv(p.G), mul(A.G, rj.T)); f.inl = rj.inl; f.ok = true; done = true; f.anchor = rj.inl >= 0.35 * med; }
+  }
+  if (!done && okPrev) { f.T = r.T; f.inl = r.inl; f.ok = true; f.anchor = p.anchor && r.inl >= 0.35 * med; done = true; }
+  if (done) { run.miss = 0; run.inlMed = run.inlMed ? 0.9 * run.inlMed + 0.1 * f.inl : f.inl; }
+  else {                                          // no match at all: the camera keeps moving as it was, slowing down if this goes on
+    run.miss = (run.miss || 0) + 1; const d = run.miss <= 3 ? 1 : Math.pow(0.75, run.miss - 3);
+    f.ok = false; f.inl = r.inl || 0; f.T = [1 + (p.T[0] - 1) * d, p.T[1] * d, p.T[2] * d, p.T[3] * d];
+  }
+  if (f.anchor) run.anchor = k;
+  f.G = mul(p.G, f.T);
+}
+/* pass 2: camera motion and the racer together, so the racer's own detail never steers the camera estimate */
+function solveRun(run, seed, opt = {}) {
+  const n = run.fr.length, { w, h } = run;
+  run.mask = opt.mask === undefined ? staticMask(run) : opt.mask;
+  run.fr[0].G = I(); run.fr[0].T = I(); run.fr[0].anchor = true; run.anchor = 0; run.miss = 0; run.inlMed = 0;
+  const tr = new Array(n).fill(null);
+  let size = opt.size || 0.04 * Math.max(w, h);
+  tr[0] = { x: seed[0], y: seed[1], c: 1, s: size };
+  let P = [seed[0], seed[1]], V = [0, 0], lost = 0;
+  const holeR = () => Math.max(0.05 * Math.max(w, h), 3 * size);
+  for (let k = 1; k < n; k++) {
+    // where the racer should be in frames k-1 and k: cut a hole there before matching
+    const pk1 = tr[k - 1] ? [tr[k - 1].x, tr[k - 1].y] : null;
+    const Pk = [P[0] + V[0] * (tr[k - 1] ? 1 : 2), P[1] + V[1] * (tr[k - 1] ? 1 : 2)];
+    const guessG = mul(run.fr[k - 1].G, run.fr[k - 1].T);
+    const pk = ap(inv(guessG), Pk[0], Pk[1]);
+    regStep(run, k, [pk[0], pk[1], holeR()], pk1 ? [pk1[0], pk1[1], holeR()] : null);
+    if (opt.progress && k % 8 === 0) opt.progress(k / n);
+    // now frame k exists: follow the racer into frame k-1 (needs frames k-2, k-1, k)
+    if (k >= 2) {
+      const r = stepTrack(run, k - 1, P, V, size, lost, opt);
+      tr[k - 1] = r.out; P = r.P; V = r.V; size = r.size; lost = r.lost;
+    }
+  }
+  // the last frame: no frame after it, follow with one side only
+  const last = n - 1;
+  if (last >= 1 && !tr[last]) { const r = stepTrack(run, last, P, V, size, lost, opt); tr[last] = r.out; }
+  run.track = tr;
+  return tr;
+}
+/* ---- motion map around a point: how much the picture changed against the frames before and after ---- */
+function motionPatch(run, k, cx, cy, R) {
+  const { w, h } = run, f = run.fr[k], P = run.fr[k - 1], N = run.fr[k + 1];
+  const x0 = Math.max(1, Math.floor(cx - R)), x1 = Math.min(w - 2, Math.ceil(cx + R)), y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(h - 2, Math.ceil(cy + R));
+  const pw = x1 - x0 + 1, ph = y1 - y0 + 1;
+  if (pw < 3 || ph < 3) return null;
+  const out = new Float32Array(pw * ph);
+  const Tp = P ? f.T : null, Tn = N ? inv(N.T) : null;
+  const samp = (img, x, y) => {
+    if (x < 0 || y < 0 || x > w - 1.001 || y > h - 1.001) return -1;
+    const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, i = yi * w + xi;
+    return (img[i] * (1 - fx) + img[i + 1] * fx) * (1 - fy) + (img[i + w] * (1 - fx) + img[i + w + 1] * fx) * fy;
+  };
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const c = f.b[y * w + x];
+      let d1 = -1, d2 = -1;
+      if (Tp) { const [u, v] = ap(Tp, x, y), s = samp(P.b, u, v); if (s >= 0) d1 = Math.abs(c - s); }
+      if (Tn) { const [u, v] = ap(Tn, x, y), s = samp(N.b, u, v); if (s >= 0) d2 = Math.abs(c - s); }
+      out[(y - y0) * pw + (x - x0)] = d1 >= 0 && d2 >= 0 ? Math.min(d1, d2) : Math.max(d1, d2, 0) * 0.5;
+    }
+  }
+  // 5x5 box smoothing
+  const t = new Float32Array(pw * ph), s = new Float32Array(pw * ph);
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) { let a = 0; for (let d = -2; d <= 2; d++) { const xx = Math.min(pw - 1, Math.max(0, x + d)); a += out[y * pw + xx]; } t[y * pw + x] = a / 5; }
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) { let a = 0; for (let d = -2; d <= 2; d++) { const yy = Math.min(ph - 1, Math.max(0, y + d)); a += t[yy * pw + x]; } s[y * pw + x] = a / 5; }
+  return { m: s, x0, y0, pw, ph };
+}
+
+/* ---- one step of following the racer: find the moving blob near where the racer should be ---- */
+function stepTrack(run, k, P, V, size, lost, opt = {}) {
+  const { w, h } = run, Gi = inv(run.fr[k].G), wide = lost > (opt.maxLost || 12);
+  let pred = ap(Gi, P[0] + V[0], P[1] + V[1]);
+  if (wide) { const inside = pred[0] > 0 && pred[1] > 0 && pred[0] < w && pred[1] < h; pred = inside ? [0.5 * pred[0] + 0.25 * w, 0.5 * pred[1] + 0.25 * h] : [w / 2, h / 2]; }
+  const sp = Math.hypot(V[0], V[1]) / scaleOf(run.fr[k].G);
+  const R = wide ? 0.62 * Math.max(w, h) : Math.min(0.3 * Math.max(w, h), Math.max(14, 1.6 * sp + 2.2 * size) * (1 + 0.5 * Math.min(lost, 4)));
+  const mp = motionPatch(run, k, pred[0], pred[1], R);
+  let pos = null, conf = 0;
+  if (mp) {
+    const { m, pw, ph } = mp, sig2 = wide ? 2 * (0.4 * Math.max(w, h)) ** 2 : 2 * (0.75 * R) ** 2;
+    let best = 0, bx = 0, by = 0;
+    for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+      const v = m[y * pw + x]; if (v <= 0) continue;
+      const dx = mp.x0 + x - pred[0], dy = mp.y0 + y - pred[1], sc = v * Math.exp(-(dx * dx + dy * dy) / sig2);
+      if (sc > best) { best = sc; bx = mp.x0 + x; by = mp.y0 + y; }
+    }
+    const peak = m[(by - mp.y0) * pw + (bx - mp.x0)] || 0;
+    if (peak >= (opt.minMotion || 9) * (wide ? 1.5 : 1)) {
+      let cx = bx, cy = by, sw = 0, sxx = 0, syy = 0;
+      for (let rep = 0; rep < 3; rep++) {
+        const rr = Math.max(6, 1.5 * size), th = Math.max(5, 0.3 * peak); let sx = 0, sy = 0; sw = sxx = syy = 0;
+        for (let y = Math.max(0, Math.floor(cy - rr - mp.y0)); y <= Math.min(ph - 1, Math.ceil(cy + rr - mp.y0)); y++) {
+          for (let x = Math.max(0, Math.floor(cx - rr - mp.x0)); x <= Math.min(pw - 1, Math.ceil(cx + rr - mp.x0)); x++) {
+            if (m[y * pw + x] < th) continue;                      // every racer pixel counts the same, dark or light
+            const X = mp.x0 + x, Y = mp.y0 + y; if ((X - cx) ** 2 + (Y - cy) ** 2 > rr * rr) continue;
+            sx += X; sy += Y; sw++; sxx += X * X; syy += Y * Y;
+          }
+        }
+        if (!sw) break;
+        cx = sx / sw; cy = sy / sw;
+      }
+      if (sw) {
+        const sd = Math.sqrt(Math.max(1, sxx / sw - cx * cx + syy / sw - cy * cy));
+        size = 0.85 * size + 0.15 * Math.max(5, Math.min(0.2 * Math.max(w, h), 1.3 * sd));
+        pos = [cx, cy]; conf = Math.min(1, peak / 30) * (wide ? 0.6 : 1);
+      }
+    }
+  }
+  if (pos) {
+    const Q = ap(run.fr[k].G, pos[0], pos[1]), nv = [Q[0] - P[0], Q[1] - P[1]];
+    V = wide ? [0, 0] : lost ? nv : [0.5 * V[0] + 0.5 * nv[0], 0.5 * V[1] + 0.5 * nv[1]];
+    return { out: { x: pos[0], y: pos[1], c: conf, s: size }, P: Q, V, size, lost: 0 };
+  }
+  return { out: { x: pred[0], y: pred[1], c: 0, s: size }, P: [P[0] + V[0], P[1] + V[1]], V: wide ? [0.8 * V[0], 0.8 * V[1]] : V, size, lost: lost + 1 };
+}
+/* re-follow the racer from a tap at any frame (forward), after the camera motion is known */
+function retrack(run, k0, x, y, opt = {}) {
+  const n = run.fr.length, last = n - 1, out = run.track.slice();
+  let size = (out[k0] && out[k0].s) || 0.04 * Math.max(run.w, run.h), P = ap(run.fr[k0].G, x, y), V = [0, 0], lost = 0;
+  out[k0] = { x, y, c: 1, s: size };
+  for (let k = k0 + 1; k <= last; k++) {
+    const r = stepTrack(run, k, P, V, size, lost, opt); out[k] = r.out; P = r.P; V = r.V; size = r.size; lost = r.lost;
+  }
+  run.track = out;
+  return out;
+}
+
+/* ---- line the two runs up: M maps run B's reference frame onto run A's ---- */
+function median(a) { const s = a.slice().sort((p, q) => p - q), n = s.length; return n % 2 ? s[n >> 1] : 0.5 * (s[n / 2 - 1] + s[n / 2]); }
+function alignRuns(A, B, opt = {}) {
+  const n = Math.min(A.cut >= 0 ? A.cut : A.fr.length, B.cut >= 0 ? B.cut : B.fr.length), est = new Array(n).fill(null), progress = opt.progress || (() => {});
+  const W = A.w, H = A.h, cA = [W / 2, H / 2], cB = [B.w / 2, B.h / 2];
+  const hole = (run, k) => { const t = run.track && run.track[k]; return t ? [t.x, t.y, Math.max(0.05 * Math.max(run.w, run.h), 3 * t.s)] : null; };
+  const tryPair = (i, j) => {
+    const r = register(subset(B.fr[j].F, keepFn(B, hole(B, j))), subset(A.fr[i].F, keepFn(A, hole(A, i))), { thr: 3, iters: 600, maxD: 72, ratio: 0.88, smin: 0.4, smax: 2.5, amax: 0.4 });
+    if (!r.T || r.inl < 12 || r.inl < 0.1 * r.m) return null;
+    return { M: mul(mul(A.fr[i].G, r.T), inv(B.fr[j].G)), inl: r.inl, i, j };
+  };
+  // pass 1: same moment in both runs, every few samples
+  const first = [];
+  for (let i = 0; i < n; i += 4) { const e = tryPair(i, i); if (e) first.push(e); progress(i / n * 0.4); }
+  if (!first.length) return null;
+  const M0 = [0, 1, 2, 3].map(c => median(first.map(e => e.M[c])));
+  // pass 2: pair each A sample with the B sample whose view overlaps it most
+  const centA = [], centB = [];
+  for (let i = 0; i < A.fr.length; i++) centA.push(ap(A.fr[i].G, cA[0], cA[1]));
+  for (let j = 0; j < B.fr.length; j++) centB.push(ap(mul(M0, B.fr[j].G), cB[0], cB[1]));
+  for (let i = 0; i < n; i += 2) {
+    let bj = i, bd = 1e18;
+    for (let j = Math.max(0, i - 40); j < Math.min(n, i + 40); j++) {
+      const d = (centB[j][0] - centA[i][0]) ** 2 + (centB[j][1] - centA[i][1]) ** 2; if (d < bd) { bd = d; bj = j; }
+    }
+    est[i] = tryPair(i, bj) || (bj !== i ? tryPair(i, i) : null);
+    progress(0.4 + 0.6 * i / n);
+  }
+  // robust smoothing over time: median in a +-1.5 s window, then a short average
+  const raw = new Array(n).fill(null), M = new Array(n).fill(null), good = est.filter(Boolean).length;
+  for (let i = 0; i < n; i++) {
+    const win = []; for (let k = Math.max(0, i - 15); k <= Math.min(n - 1, i + 15); k++) if (est[k]) win.push(est[k].M);
+    if (win.length) raw[i] = [0, 1, 2, 3].map(c => median(win.map(m => m[c])));
+  }
+  let lastI = -1;
+  for (let i = 0; i < n; i++) if (raw[i]) {
+    if (lastI < 0) for (let k = 0; k < i; k++) raw[k] = raw[i].slice();
+    else for (let k = lastI + 1; k < i; k++) raw[k] = lerpT(raw[lastI], raw[i], (k - lastI) / (i - lastI));
+    lastI = i;
+  }
+  for (let k = lastI + 1; k < n; k++) raw[k] = raw[lastI].slice();
+  for (let i = 0; i < n; i++) {
+    const acc = [0, 0, 0, 0]; let c = 0;
+    for (let k = Math.max(0, i - 4); k <= Math.min(n - 1, i + 4); k++) { for (let q = 0; q < 4; q++) acc[q] += raw[k][q]; c++; }
+    M[i] = acc.map(v => v / c);
+  }
+  return { M, good, tried: Math.ceil(n / 2) };
+}
+
+/* ---- the time gap: when does B reach the spot where A is now? ---- */
+function gapCurve(PA, PB, dt, opt = {}) {
+  const n = PA.length, gap = new Array(n).fill(null);
+  let jPrev = -1;
+  for (let i = 0; i < n; i++) {
+    if (!PA[i]) continue;
+    let a = null, b = null;
+    for (let d = 2; d >= 1 && !(a && b); d--) { a = PA[i - d] || a; b = PA[i + d] || b; }
+    a = a || PA[i]; b = b || PA[i];
+    let tx = b[0] - a[0], ty = b[1] - a[1]; const tl = Math.hypot(tx, ty);
+    if (tl < (opt.minMove || 1.5)) continue;
+    tx /= tl; ty /= tl;
+    const f = j => PB[j] ? (PB[j][0] - PA[i][0]) * tx + (PB[j][1] - PA[i][1]) * ty : null;
+    const nB = PB.length, lo = jPrev >= 0 ? Math.max(0, jPrev - 6) : 0, hi = jPrev >= 0 ? Math.min(nB - 2, jPrev + 25) : nB - 2;
+    let found = null;
+    for (let j = lo; j <= hi; j++) {
+      const f0 = f(j), f1 = f(j + 1);
+      if (f0 === null || f1 === null) continue;
+      if (f0 <= 0 && f1 > 0) {
+        const lat = Math.hypot(PB[j][0] - PA[i][0], PB[j][1] - PA[i][1]);
+        if (!found || Math.abs(j - (jPrev < 0 ? i : jPrev)) < Math.abs(found.j - (jPrev < 0 ? i : jPrev))) found = { j, fr: -f0 / (f1 - f0), lat };
+      }
+    }
+    if (found) { gap[i] = (found.j + found.fr - i) * dt; jPrev = found.j; }
+  }
+  return gap;
+}
+/* both racers on one map (run A's first frame), then the gap at every moment */
+function compare(A, B, al, dt, opt = {}) {
+  const nM = al.M.length, PA = [], PB = [];
+  const nA = A.cut >= 0 ? A.cut : A.fr.length, nB = B.cut >= 0 ? B.cut : B.fr.length, n = Math.min(nA, nB);
+  for (let i = 0; i < nA; i++) { const a = A.track && A.track[i]; PA.push(a && a.c > 0 ? ap(A.fr[i].G, a.x, a.y) : null); }
+  for (let j = 0; j < nB; j++) { const b = B.track && B.track[j]; PB.push(b && b.c > 0 ? ap(al.M[Math.min(j, nM - 1)], ...ap(B.fr[j].G, b.x, b.y)) : null); }
+  // the tracked point sits on a slightly different part of each racer; near the start both are on the same spot, so measure it there
+  // only from a standing start: there both racers are slow and side by side for a moment (a flying start has no such moment)
+  const sp = []; for (let i = 1; i < nA; i++) if (PA[i] && PA[i - 1]) sp.push(Math.hypot(PA[i][0] - PA[i - 1][0], PA[i][1] - PA[i - 1][1]));
+  const early = []; for (let i = 2; i <= 5; i++) if (PA[i] && PA[i - 1]) early.push(Math.hypot(PA[i][0] - PA[i - 1][0], PA[i][1] - PA[i - 1][1]));
+  const standing = sp.length > 8 && early.length >= 2 && median(early) < 0.5 * median(sp);
+  const ds = []; if (standing) for (let i = 1; i <= 7; i++) if (PA[i] && PB[i]) ds.push([PB[i][0] - PA[i][0], PB[i][1] - PA[i][1]]);
+  let o = [0, 0];
+  const sz = (A.track[0] && A.track[0].s) || 10;
+  if (ds.length >= 3) { const c = [median(ds.map(d => d[0])), median(ds.map(d => d[1]))]; if (Math.hypot(c[0], c[1]) < 1.6 * sz * scaleOf(A.fr[0].G)) o = c; }
+  const PBc = PB.map(p => p && [p[0] - o[0], p[1] - o[1]]);
+  const gap = smooth(gapCurve(PA, PBc, dt, opt), 2);
+  return { PA, PB: PBc, PBraw: PB, gap, o, standing };
+}
+/* turns: where the racer swings furthest out to each side (about where the gates are) */
+function turns(PA, opt = {}) {
+  const idx = []; PA.forEach((p, i) => { if (p) idx.push(i); });
+  if (idx.length < 14) return [];
+  const i0 = idx[0], i1 = idx[idx.length - 1], P = [];
+  for (let i = i0, q = 0; i <= i1; i++) {
+    while (idx[q + 1] !== undefined && idx[q + 1] <= i) q++;
+    const a = idx[q], b = idx[Math.min(q + 1, idx.length - 1)];
+    if (PA[i]) P.push(PA[i]); else { const f = b > a ? (i - a) / (b - a) : 0; P.push([PA[a][0] + (PA[b][0] - PA[a][0]) * f, PA[a][1] + (PA[b][1] - PA[a][1]) * f]); }
+  }
+  const L = P.length, W = opt.w || 10, lat = new Array(L).fill(0);
+  for (let i = 0; i < L; i++) {
+    const a = P[Math.max(0, i - W)], b = P[Math.min(L - 1, i + W)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    let cx = 0, cy = 0, c = 0; for (let k = Math.max(0, i - W); k <= Math.min(L - 1, i + W); k++) { cx += P[k][0]; cy += P[k][1]; c++; }
+    lat[i] = ((P[i][0] - cx / c) * (b[1] - a[1]) - (P[i][1] - cy / c) * (b[0] - a[0])) / dl;
+  }
+  const sm = lat.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - 2); k <= Math.min(L - 1, i + 2); k++) { s += lat[k]; c++; } return s / c; });
+  const top = Math.max(...sm.map(Math.abs)) || 1, ext = [];
+  for (let i = 3; i < L - 3; i++) {
+    const v = sm[i]; if (Math.abs(v) < 0.25 * top) continue;
+    let isExt = true; for (let k = i - 3; k <= i + 3; k++) if (k !== i && (v > 0 ? sm[k] > v : sm[k] < v)) isExt = false;
+    if (!isExt) continue;
+    const last = ext[ext.length - 1];
+    if (last && Math.sign(last.v) === Math.sign(v)) { if (Math.abs(v) > Math.abs(last.v)) ext[ext.length - 1] = { i, v }; continue; }
+    if (last && i - last.i < 3) continue;
+    ext.push({ i, v });
+  }
+  return ext.map(e => e.i + i0);
+}
+function smooth(arr, r) {
+  const n = arr.length, med = new Array(n).fill(null), out = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) { if (arr[i] === null) continue; const w = []; for (let k = Math.max(0, i - r); k <= Math.min(n - 1, i + r); k++) if (arr[k] !== null) w.push(arr[k]); med[i] = median(w); }
+  for (let i = 0; i < n; i++) { if (med[i] === null) continue; let s = 0, c = 0; for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) if (med[k] !== null) { s += med[k]; c++; } out[i] = s / c; }
+  return out;
+}
+
+return { I, ap, mul, inv, lerpT, scaleOf, grey, blur5, resize, fast, features, match, ransac, register, newRun, prepFrame, staticMask, solveRun, stepTrack, retrack, motionPatch, alignRuns, compare, turns, gapCurve, smooth, median };
+})();
+if (typeof module !== 'undefined') module.exports = OVCV;
+
+</script>
+<script id="wk">
+/* The engine: frames in, then camera motion, racers, alignment and gaps. Runs in a worker, or in the page if workers fail. */
+function mkEngine(post) {
+  const CV = OVCV;
+  let R = null, al = null, dt = 0.1, lumD = 0;
+  const runOut = r => { const n = r.cut >= 0 ? r.cut : r.fr.length; return { n, G: r.fr.slice(0, n).map(f => f.G), track: (r.track || []).slice(0, n) }; };
+  function lum(A, B, al) {             // how much brighter run A is than run B, on the shared background
+    const n = al.M.length, ds = []; let s = 7;
+    const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 14))) {
+      const fa = A.fr[i], fb = B.fr[i]; if (!fa || !fb) continue;
+      const H = CV.mul(CV.mul(CV.inv(fa.G), al.M[i]), fb.G);
+      for (let q = 0; q < 300; q++) {
+        const x = 3 + rnd() * (B.w - 6), y = 3 + rnd() * (B.h - 6), p = CV.ap(H, x, y);
+        if (p[0] < 2 || p[1] < 2 || p[0] > A.w - 3 || p[1] > A.h - 3) continue;
+        ds.push(fa.b[Math.round(p[1]) * A.w + Math.round(p[0])] - fb.b[Math.round(y) * B.w + Math.round(x)]);
+      }
+    }
+    return ds.length > 60 ? CV.median(ds) : 0;
+  }
+  function result() {
+    const out = { ok: false, A: runOut(R.A), B: runOut(R.B), dt };
+    if (!al) return out;
+    const c = CV.compare(R.A, R.B, al, dt);
+    return Object.assign(out, { ok: true, M: al.M, good: al.good, tried: al.tried, gap: c.gap, PA: c.PA, PB: c.PB, PBraw: c.PBraw, standing: c.standing, turns: CV.turns(c.PA), lum: lumD });
+  }
+  return m => {
+    try {
+      if (m.type === 'ping') post({ type: 'pong' });
+      else if (m.type === 'init') { R = { A: CV.newRun(m.A.w, m.A.h), B: CV.newRun(m.B.w, m.B.h) }; al = null; dt = m.dt; }
+      else if (m.type === 'frame') { CV.prepFrame(R[m.run], m.g); post({ type: 'ack' }); }
+      else if (m.type === 'solve') {
+        let last = -1;
+        const prog = (stage, base, span) => p => { const v = Math.round((base + span * p) * 100); if (v !== last) { last = v; post({ type: 'prog', stage, p: v / 100 }); } };
+        CV.solveRun(R.A, m.seedA, { progress: prog('track', 0, 0.3) });
+        CV.solveRun(R.B, m.seedB, { progress: prog('track', 0.3, 0.3) });
+        al = CV.alignRuns(R.A, R.B, { progress: prog('align', 0.6, 0.38) });
+        if (al && al.good < Math.max(3, 0.12 * al.tried)) al = null;
+        lumD = al ? lum(R.A, R.B, al) : 0;
+        post({ type: 'done', res: result() });
+      } else if (m.type === 'retrack') {
+        CV.retrack(R[m.run], m.k, m.x, m.y);
+        post({ type: 'done', res: result() });
+      }
+    } catch (e) { post({ type: 'error', message: String(e && e.message || e) }); }
+  };
+}
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) { const E = mkEngine(m => postMessage(m)); onmessage = e => E(e.data); }
+</script>
+<script>
+(() => {
+'use strict';
+const $ = i => document.getElementById(i);
+const CV = OVCV, DT = 0.1, MAXN = 1200, AN = 360;
+const COL = { A: '#3d8eff', B: '#ff8a3d', up: '#34d98c', down: '#ff5a6e', ink: '#eef4ff', mute: '#a3b5d1', bg: '#06101f' };
+const DEMO = { A: { t0: 0.8, x: 0.4441, y: 0.3818 }, B: { t0: 1.3, x: 0.4513, y: 0.3933 } };
+const S = { step: 'setup', demo: false, runs: { A: { name: '' }, B: { name: '' } }, res: null, view: 'over', rate: 1,
+  t: 0, tEnd: 0, playing: false, fix: null, rec: null, fps: { A: 30, B: 30 }, ft: { A: null, B: null }, lastG: null, secI: -1 };
+window.ovState = S;
+const vid = w => $('v' + w);
+const nm = w => S.demo ? 'Sample ' + w : ((S.runs[w].name || '').trim() || 'Run ' + w);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const median = a => { const s = a.slice().sort((p, q) => p - q), n = s.length; return n ? (n % 2 ? s[n >> 1] : 0.5 * (s[n / 2 - 1] + s[n / 2])) : 0; };
+const note = (msg, id = 'note') => { $(id).textContent = msg || ''; };
+
+/* ---------- remembered names and choices ---------- */
+const KEY = 'ski-run-overlay';
+const prefs = () => ({ nA: S.runs.A.name, nB: S.runs.B.name, view: S.view, rate: S.rate });
+function savePrefs() { try { localStorage.setItem(KEY, JSON.stringify(prefs())); } catch (e) {} }
+function applyPrefs(d) {
+  if (!d || typeof d !== 'object') return;
+  if (typeof d.nA === 'string') S.runs.A.name = d.nA.slice(0, 40);
+  if (typeof d.nB === 'string') S.runs.B.name = d.nB.slice(0, 40);
+  if (d.view === 'over' || d.view === 'side') S.view = d.view;
+  if ([0.25, 0.5, 1].includes(d.rate)) S.rate = d.rate;
+  $('nameA').value = S.runs.A.name; $('nameB').value = S.runs.B.name;
+  syncSegs();
+}
+
+/* ---------- video helpers ---------- */
+function once(el, ok, bad, ms) {
+  return new Promise((res, rej) => {
+    const a = () => { done(); res(); }, b = () => { done(); rej(new Error('bad')); }, t = setTimeout(() => { done(); rej(new Error('timeout')); }, ms);
+    function done() { clearTimeout(t); el.removeEventListener(ok, a); el.removeEventListener(bad, b); }
+    el.addEventListener(ok, a); el.addEventListener(bad, b);
+  });
+}
+const RV = { use: !!(window.HTMLVideoElement && HTMLVideoElement.prototype.requestVideoFrameCallback), slow: 0 };
+function seek(v, t) {             // resolves once the frame at time t can be drawn
+  return new Promise(res => {
+    let done = false, to = 0;
+    const fin = () => { if (done) return; done = true; clearTimeout(to); v.removeEventListener('seeked', on); res(); };
+    const on = () => {
+      if (!RV.use) { fin(); return; }
+      // some browsers hand over the new frame a moment after 'seeked': wait for it, unless that wait is slow here
+      const s0 = performance.now(); let got = false;
+      const end = () => { if (got) return; got = true; if (performance.now() - s0 > 90 && ++RV.slow >= 2) RV.use = false; fin(); };
+      v.requestVideoFrameCallback(end); setTimeout(end, 120);
+    };
+    to = setTimeout(fin, 5000);
+    v.addEventListener('seeked', on);
+    v.currentTime = Math.max(0, Math.min(t, (v.duration || t + 1) - 0.002));
+  });
+}
+const SQ = new Map();
+function seekTo(v, t) {           // the latest request wins
+  let q = SQ.get(v); if (!q) SQ.set(v, q = { busy: null, want: null });
+  q.want = t;
+  if (!q.busy) q.busy = (async () => { while (q.want !== null) { const tt = q.want; q.want = null; await seek(v, tt); } q.busy = null; })();
+  return q.busy;
+}
+function frameTimes(w) {          // the time of the frame each video shows, and its frame rate
+  const v = vid(w); if (!v.requestVideoFrameCallback || v._ft) return;
+  v._ft = true; let prev = null; const ds = [];
+  const cb = (now, md) => {
+    S.ft[w] = md.mediaTime;
+    if (!v.paused && prev !== null) { const d = md.mediaTime - prev; if (d > 0.003 && d < 0.12) { ds.push(d); if (ds.length > 30) ds.shift(); if (ds.length >= 8) S.fps[w] = clamp(Math.round(1 / median(ds)), 10, 240); } }
+    prev = md.mediaTime;
+    v.requestVideoFrameCallback(cb);
+  };
+  v.requestVideoFrameCallback(cb);
+}
+function dock(w, place) { const v = vid(w), host = $(place); if (v.parentNode !== host) host.insertBefore(v, host.firstChild); }
+function fit(el, w, h, vhMax) { el.style.aspectRatio = `${w} / ${h}`; el.style.width = `min(100%, ${(vhMax * w / h).toFixed(2)}vh)`; }
+function prime() { for (const w of 'AB') { const v = vid(w); if (!S.runs[w].ok) continue; const p = v.play(); if (p) p.then(() => v.pause()).catch(() => {}); } }
+
+/* ---------- step 1: videos ---------- */
+async function setVideo(w, blob, label) {
+  const r = S.runs[w], v = vid(w);
+  stopAll(); S.res = null;
+  if (r.url) URL.revokeObjectURL(r.url);
+  Object.assign(r, { url: URL.createObjectURL(blob), ok: false, t0: null, seed: null, snap: null, label });
+  S.fps[w] = 30;
+  $('err' + w).hidden = true; $('meta' + w).textContent = 'Opening…'; $('prev' + w).classList.add('has');
+  dock(w, 'prev' + w);
+  v.src = r.url;
+  let ok = true;
+  try { await once(v, 'loadedmetadata', 'error', 20000); } catch (e) { ok = false; }
+  if (ok) { r.dur = v.duration; r.vw = v.videoWidth; r.vh = v.videoHeight; ok = isFinite(r.dur) && r.dur > 0.4 && r.vw > 0 && r.vh > 0; }
+  if (!ok) {
+    $('meta' + w).textContent = ''; $('prev' + w).classList.remove('has');
+    const e = $('err' + w); e.hidden = false; e.textContent = "This browser can't play this video. On iPhone use Safari; elsewhere save it as an MP4 (H.264) video.";
+    upd(); return false;
+  }
+  const s = AN / Math.max(r.vw, r.vh); r.aw = Math.max(32, Math.round(r.vw * s)); r.ah = Math.max(32, Math.round(r.vh * s));
+  r.ok = true; frameTimes(w);
+  $('meta' + w).textContent = `${r.dur.toFixed(1)} s · ${r.vw}×${r.vh}`;
+  seekTo(v, Math.min(1, r.dur * 0.25));
+  upd(); return true;
+}
+function upd() { const ok = S.runs.A.ok && S.runs.B.ok, b = $('toStart'); b.disabled = !ok; b.textContent = ok ? 'Next: mark the start' : 'Choose both videos first'; }
+for (const w of 'AB') {
+  $('file' + w).addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; if (S.demo) { S.demo = false; } setVideo(w, f, f.name); e.target.value = ''; });
+  $('name' + w).addEventListener('input', e => { S.runs[w].name = e.target.value; savePrefs(); });
+}
+$('toStart').addEventListener('click', () => { prime(); pickStart('A'); });
+$('demo').addEventListener('click', async () => {
+  const b = $('demo'); b.disabled = true; note('Loading the sample runs…', 'setNote');
+  try {
+    const ext = vid('A').canPlayType('video/mp4; codecs="avc1.4D401E"') ? 'mp4' : 'webm';
+    const blobs = await Promise.all(['a', 'b'].map(x => fetch(`demo-${x}.${ext}`).then(r => { if (!r.ok) throw new Error('fetch'); return r.blob(); })));
+    S.demo = true;
+    if (!(await setVideo('A', blobs[0], 'Sample run A')) || !(await setVideo('B', blobs[1], 'Sample run B'))) throw new Error('play');
+    S.demo = true;
+    for (const w of 'AB') { const r = S.runs[w]; r.t0 = DEMO[w].t0; r.seed = [DEMO[w].x * r.aw, DEMO[w].y * r.ah]; }
+    note('', 'setNote'); prime(); process();
+  } catch (e) { S.demo = false; note("The sample runs couldn't be loaded here.", 'setNote'); }
+  b.disabled = false;
+});
+
+function go(step) {
+  S.step = step;
+  for (const s of ['setup', 'start', 'work', 'watch']) $('s-' + s).hidden = s !== step;
+  const cur = step === 'work' ? 'watch' : step;
+  document.querySelectorAll('#steps li').forEach(li => li.toggleAttribute('aria-current', false) || (li.dataset.s === cur && li.setAttribute('aria-current', 'step')));
+  if (step === 'setup') { dock('A', 'prevA'); dock('B', 'prevB'); }
+  if (step !== 'watch') $('vidOut').hidden = true;
+  window.scrollTo(0, 0);
+}
+function stopAll() {
+  if (S.playing) pause(true);
+  for (const w of 'AB') { const v = vid(w); if (!v.paused) v.pause(); }
+  S.fix = null; $('fixbar').hidden = true;
+}
+
+/* ---------- step 2: mark the start ---------- */
+let P = null;
+function pickStart(w) {
+  stopAll();
+  const r = S.runs[w], v = vid(w);
+  P = { w, mark: null };
+  go('start');
+  const tag = $('stTag'); tag.className = 'tg ' + w.toLowerCase(); tag.textContent = w;
+  $('stName').textContent = nm(w) + (r.label && !S.demo ? ' · ' + r.label : '');
+  $('stH').textContent = w === 'A' ? 'Mark the start' : 'Mark the same moment';
+  $('stP').textContent = w === 'A'
+    ? 'Go to the moment the racer starts, or passes a gate you can see in both videos. Then tap the racer.'
+    : 'Go to the same moment in this run: the start, or the same gate as in run A. Then tap the racer.';
+  const o = w === 'A' ? 'B' : 'A'; dock(o, 'prev' + o);   // only this run's video in the viewer
+  dock(w, 'stView'); fit($('stView'), r.vw, r.vh, 58);
+  const sl = $('stT'); sl.max = r.dur.toFixed(3); const t = r.t0 ?? 0; sl.value = t;
+  $('stRef').hidden = !(w === 'B' && S.runs.A.snap);
+  if (w === 'B' && S.runs.A.snap) { const c = $('stRefC'), s = S.runs.A.snap; c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); }
+  okBtn(); paintMark(); stTime();
+  seekTo(v, t).then(() => { if (P && P.w === w && r.t0 != null && r.seed) P.mark = { t: v.currentTime, x: r.seed[0] / r.aw, y: r.seed[1] / r.ah }; paintMark(); okBtn(); stTime(); });
+}
+function paintMark() {
+  const c = $('stMark'), b = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  if (!b.width) return;
+  c.width = Math.round(b.width * d); c.height = Math.round(b.height * d);
+  const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
+  if (!P || !P.mark) return;
+  if (Math.abs(vid(P.w).currentTime - P.mark.t) > 0.003) { P.mark = null; okBtn(); return; }
+  ring(x, P.mark.x * c.width, P.mark.y * c.height, 22 * d, COL[P.w], d);
+}
+function ring(x, px, py, R, col, d) {
+  const draw = () => { x.beginPath(); x.arc(px, py, R, 0, 7); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { x.moveTo(px + dx * R * 0.5, py + dy * R * 0.5); x.lineTo(px + dx * R * 1.4, py + dy * R * 1.4); } x.stroke(); };
+  x.lineCap = 'round'; x.lineWidth = 6 * d; x.strokeStyle = 'rgba(0,0,0,.5)'; draw();
+  x.lineWidth = 2.6 * d; x.strokeStyle = col; draw();
+}
+function okBtn() {
+  const b = $('stOk'), has = !!(P && P.mark);
+  b.disabled = !has;
+  b.textContent = !has ? 'Tap the racer first' : P.w === 'A' ? 'Next: run B' : 'Compare the runs';
+}
+function stTime() { if (!P) return; const v = vid(P.w); $('stTime').textContent = v.currentTime.toFixed(2) + ' s'; if (!S.stDrag) $('stT').value = v.currentTime; $('stPlay').textContent = v.paused ? 'Play' : 'Pause'; }
+function stLoop() { if (!P || S.step !== 'start') return; stTime(); if (!vid(P.w).paused) requestAnimationFrame(stLoop); }
+$('stMark').addEventListener('click', e => {
+  if (!P) return;
+  const v = vid(P.w), b = e.currentTarget.getBoundingClientRect();
+  const x = clamp((e.clientX - b.left) / b.width, 0, 1), y = clamp((e.clientY - b.top) / b.height, 0, 1);
+  const set = () => { P.mark = { t: v.currentTime, x, y }; paintMark(); okBtn(); stTime(); };
+  if (!v.paused) { v.pause(); seekTo(v, v.currentTime).then(set); } else set();
+});
+$('stT').addEventListener('input', e => { if (!P) return; const v = vid(P.w); S.stDrag = true; if (!v.paused) v.pause(); P.mark = null; okBtn(); paintMark(); $('stTime').textContent = (+e.target.value).toFixed(2) + ' s'; seekTo(v, +e.target.value).then(() => { S.stDrag = false; stTime(); }); });
+function stStep(dir) { if (!P) return; const v = vid(P.w); v.pause(); const t = clamp(v.currentTime + dir / (S.fps[P.w] || 30), 0, S.runs[P.w].dur - 0.002); P.mark = null; okBtn(); paintMark(); seekTo(v, t).then(stTime); }
+$('stBk').addEventListener('click', () => stStep(-1));
+$('stFw').addEventListener('click', () => stStep(1));
+$('stPlay').addEventListener('click', () => {
+  if (!P) return; const v = vid(P.w);
+  if (v.paused) { P.mark = null; okBtn(); paintMark(); v.playbackRate = 1; const p = v.play(); if (p) p.catch(() => {}); requestAnimationFrame(stLoop); }
+  else { v.pause(); seekTo(v, v.currentTime).then(stTime); }
+  stTime();
+});
+for (const w of 'AB') { vid(w).addEventListener('pause', stTime); vid(w).addEventListener('ended', stTime); }
+function snap(v, mark) {
+  const r = S.runs[P.w], c = document.createElement('canvas'), W = 320, H = Math.round(320 * r.vh / r.vw);
+  c.width = W; c.height = H; const x = c.getContext('2d');
+  try { x.drawImage(v, 0, 0, W, H); } catch (e) {}
+  ring(x, mark.x * W, mark.y * H, 13, COL.A, 1);
+  return c;
+}
+$('stOk').addEventListener('click', () => {
+  if (!P || !P.mark) return;
+  const w = P.w, r = S.runs[w];
+  r.t0 = P.mark.t; r.seed = [P.mark.x * r.aw, P.mark.y * r.ah];
+  if (w === 'A') { r.snap = snap(vid(w), P.mark); pickStart('B'); }
+  else { P = null; process(); }
+});
+$('stBack').addEventListener('click', () => { if (P && P.w === 'B') pickStart('A'); else { P = null; go('setup'); } });
+
+/* ---------- step 3: the engine ---------- */
+let W = null;
+async function engine() {
+  if (W) W.kill();
+  const src = $('cv').textContent + '\n;\n' + $('wk').textContent;
+  const api = { inflight: 0, wait: null, pending: null };
+  const onMsg = m => {
+    if (m.type === 'ack') { api.inflight--; if (api.wait) { const f = api.wait; api.wait = null; f(); } }
+    else if (m.type === 'prog') prog(0.6 + 0.4 * m.p, m.stage === 'track' ? 'Following the racers…' : 'Lining up the two runs…');
+    else if (m.type === 'done') { const p = api.pending; api.pending = null; p && p.res(m.res); }
+    else if (m.type === 'error') { const p = api.pending; api.pending = null; p && p.rej(new Error(m.message)); }
+    else if (m.type === 'pong' && api.pong) api.pong();
+  };
+  let wk = null;
+  try { wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); } catch (e) { wk = null; }
+  if (wk) {
+    wk.onmessage = e => onMsg(e.data);
+    const ok = await new Promise(res => { api.pong = () => res(true); wk.onerror = () => res(false); wk.postMessage({ type: 'ping' }); setTimeout(() => res(false), 5000); });
+    if (!ok) { wk.terminate(); wk = null; }
+  }
+  if (wk) { api.post = (m, tr) => wk.postMessage(m, tr || []); api.kill = () => wk.terminate(); }
+  else { const E = mkEngine(m => setTimeout(() => onMsg(m), 0)); api.post = m => setTimeout(() => E(m), 0); api.kill = () => {}; }
+  api.call = m => new Promise((res, rej) => { api.pending = { res, rej }; api.post(m); });
+  return api;
+}
+function prog(p, msg) { $('wkBar').style.width = (100 * clamp(p, 0, 1)).toFixed(1) + '%'; if (msg) $('wkMsg').textContent = msg; }
+const gc = document.createElement('canvas'), gx = gc.getContext('2d', { willReadFrequently: true });
+function greyOf(w) {               // the frame on show, at analysis size, averaged down from twice that size
+  const r = S.runs[w], aw = r.aw, ah = r.ah, W2 = aw * 2, H2 = ah * 2;
+  if (gc.width !== W2 || gc.height !== H2) { gc.width = W2; gc.height = H2; }
+  gx.imageSmoothingEnabled = true; gx.imageSmoothingQuality = 'high';
+  gx.drawImage(vid(w), 0, 0, W2, H2);
+  const d = gx.getImageData(0, 0, W2, H2).data, g = new Uint8Array(aw * ah);
+  for (let y = 0, o = 0; y < ah; y++) {
+    const i0 = 2 * y * W2 * 4, i1 = i0 + W2 * 4;
+    for (let x = 0; x < aw; x++, o++) {
+      const a = i0 + 8 * x, b = i1 + 8 * x;
+      g[o] = ((d[a] + d[a + 4] + d[b] + d[b + 4]) * 77 + (d[a + 1] + d[a + 5] + d[b + 1] + d[b + 5]) * 150 + (d[a + 2] + d[a + 6] + d[b + 2] + d[b + 6]) * 29) >> 10;
+    }
+  }
+  return g;
+}
+async function grab(nA, nB) {      // both videos step through their runs together
+  for (const w of 'AB') { dock(w, 'wk' + w); fit($('wk' + w), S.runs[w].vw, S.runs[w].vh, 26); }
+  const n = Math.max(nA, nB), ns = { A: nA, B: nB };
+  for (let k = 0; k < n; k++) {
+    if (S.cancel) throw new Error('cancel');
+    const ws = ['A', 'B'].filter(w => k < ns[w]);
+    let q0 = performance.now();
+    await Promise.all(ws.map(w => seek(vid(w), S.runs[w].t0 + k * DT)));
+    S.perf.seek += performance.now() - q0;
+    for (const w of ws) {
+      q0 = performance.now(); const g = greyOf(w); S.perf.read += performance.now() - q0; q0 = performance.now();
+      while (W.inflight > 8) await new Promise(res => { W.wait = res; });
+      S.perf.wait += performance.now() - q0;
+      W.inflight++; W.post({ type: 'frame', run: w, k, g }, [g.buffer]);
+    }
+    S.perf.n++;
+    if (k % 3 === 0 || k === n - 1) prog(0.6 * (k + 1) / n, `Reading the videos: ${Math.round(100 * (k + 1) / n)}%`);
+  }
+}
+async function process() {
+  stopAll(); S.cancel = false; S.res = null; S.perf = { seek: 0, read: 0, wait: 0, n: 0, t0: performance.now() };
+  go('work'); $('wkH').textContent = 'Lining up the runs'; $('wkStop').textContent = 'Cancel'; prog(0, 'Starting…');
+  const A = S.runs.A, B = S.runs.B;
+  const nOf = r => Math.min(MAXN, Math.floor((r.dur - r.t0 - 0.03) / DT) + 1);
+  const nA = nOf(A), nB = nOf(B);
+  if (nA < 15 || nB < 15) { workFail('There is too little video after the start: each run needs at least 1.5 seconds.'); return; }
+  try {
+    W = await engine();
+    W.post({ type: 'init', dt: DT, A: { w: A.aw, h: A.ah }, B: { w: B.aw, h: B.ah } });
+    await grab(nA, nB);
+    prog(0.6, 'Following the racers…');
+    S.perf.grab = performance.now() - S.perf.t0;
+    const res = await W.call({ type: 'solve', seedA: A.seed, seedB: B.seed });
+    S.perf.all = performance.now() - S.perf.t0;
+    if (S.cancel) return;
+    prog(1, 'Done');
+    show(res);
+  } catch (e) {
+    if (e.message === 'cancel') return;
+    workFail('Something went wrong while working out the runs. Try again, or try shorter clips.');
+  }
+}
+function workFail(msg) { $('wkH').textContent = 'Could not compare these runs'; $('wkMsg').textContent = msg; $('wkStop').textContent = 'Back'; S.cancel = true; }
+$('wkStop').addEventListener('click', () => { S.cancel = true; if (W) { W.kill(); W = null; } go('setup'); });
+
+/* ---------- step 4: compare ---------- */
+const tAt = (arr, k) => { const n = arr.length; if (!n) return null; if (k <= 0) return arr[0]; if (k >= n - 1) return arr[n - 1]; const i = Math.floor(k); return CV.lerpT(arr[i], arr[i + 1], k - i); };
+function pAt(arr, k) {
+  if (!arr || !arr.length) return null;
+  const i = Math.floor(k), f = k - i, a = arr[i], b = arr[i + 1];
+  if (a && b) return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  return (f < 0.5 ? a || b : b || a) || null;
+}
+function vAt(arr, k) {
+  if (!arr || !arr.length || k < 0) return null;
+  const i = Math.floor(k), f = k - i, a = arr[i], b = arr[i + 1];
+  if (a != null && b != null) return a + (b - a) * f;
+  return (f < 0.5 ? (a ?? b) : (b ?? a)) ?? null;
+}
+function trAt(track, k) {
+  const i = Math.floor(k), f = k - i, a = track[i], b = track[i + 1];
+  if (a && b) return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, s: a.s + (b.s - a.s) * f };
+  return (f < 0.5 ? a || b : b || a) || null;
+}
+function smoothPath(P) { return P.map((p, i) => { if (!p) return null; let sx = 0, sy = 0, c = 0; for (let k = i - 2; k <= i + 2; k++) { const q = P[k]; if (q) { sx += q[0]; sy += q[1]; c++; } } return [sx / c, sy / c]; }); }
+function prepRes(R) {
+  const own = run => run.track.map((t, i) => t ? CV.ap(run.G[i], t.x, t.y) : null);
+  R.PAown = smoothPath(own(R.A)); R.PBown = smoothPath(own(R.B));
+  if (R.ok) { R.PAs = smoothPath(R.PA); R.PBs = smoothPath(R.PBraw); }
+}
+function show(res) {
+  S.res = res; prepRes(res);
+  S.tEnd = (Math.max(res.A.n, res.B.n) - 1) * DT;
+  if (!res.ok) S.view = 'side';
+  go('watch');
+  dock('A', 'stage'); dock('B', 'stage');
+  syncSegs(); S.t = 0; S.lastG = null; S.secI = -1;
+  sizeStage(); renderVerdict(); renderSecs(); renderNotes(); drawChart();
+  goTo(0);
+}
+function applyRes(res) { S.res = res; prepRes(res); S.lastG = null; renderVerdict(); renderSecs(); renderNotes(); drawChart(); draw(); }
+
+const cvs = $('cv'), cx = cvs.getContext('2d'), gh = document.createElement('canvas'), ghx = gh.getContext('2d');
+function sideLayout() {
+  const A = S.runs.A, B = S.runs.B, land = A.vw >= A.vh;
+  const ar = land ? A.vw / (A.vh + B.vh * A.vw / B.vw) : (A.vw + B.vw * A.vh / B.vh) / A.vh;
+  return { land, ar };
+}
+function sizeStage(rec) {
+  if (!S.res) return;
+  const A = S.runs.A, over = S.view === 'over' && S.res.ok;
+  const ar = over ? A.vw / A.vh : sideLayout().ar;
+  const st = $('stage'); st.style.aspectRatio = ar.toFixed(5); st.style.width = `min(100%, ${(66 * ar).toFixed(2)}vh)`;
+  const cw = st.clientWidth || 320, chh = cw / ar, d = Math.min(2, window.devicePixelRatio || 1);
+  st.classList.toggle('stick', chh < 0.42 * window.innerHeight && window.innerWidth < 900);
+  S.cssW = cw;
+  let w, h;
+  if (rec) { const L = 1280; if (ar >= 1) { w = L; h = L / ar; } else { h = L; w = L * ar; } w = 2 * Math.round(w / 2); h = 2 * Math.round(h / 2); }
+  else { w = Math.round(cw * d); h = Math.round(chh * d); }
+  if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
+}
+function rects(Wc, Hc) {
+  const A = S.runs.A, B = S.runs.B, { land } = sideLayout();
+  const ra = land ? [0, 0, Wc, Hc / 2] : [0, 0, Wc / 2, Hc], rb = land ? [0, Hc / 2, Wc, Hc / 2] : [Wc / 2, 0, Wc / 2, Hc];
+  const f = (r, vw, vh) => { const s = Math.min(r[2] / vw, r[3] / vh), w = vw * s, h = vh * s; return [r[0] + (r[2] - w) / 2, r[1] + (r[3] - h) / 2, w, h]; };
+  return { fA: f(ra, A.vw, A.vh), fB: f(rb, B.vw, B.vh) };
+}
+function kOf(w) {
+  const v = vid(w); let t = v.currentTime;
+  if (S.playing && S.ft[w] != null && Math.abs(S.ft[w] - t) < 0.25) t = S.ft[w];
+  return (t - S.runs[w].t0) / DT;
+}
+function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+function fitText(x, s, max) { if (x.measureText(s).width <= max) return s; while (s.length > 1 && x.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; }
+
+function draw() {
+  const R = S.res; if (!R || S.step !== 'watch') return;
+  const Wc = cvs.width, Hc = cvs.height; if (!Wc || !Hc) return;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+  cx.fillStyle = '#000'; cx.fillRect(0, 0, Wc, Hc);
+  const eA = R.A.n - 1, eB = R.B.n - 1, kA = kOf('A'), kB = kOf('B');
+  const inA = S.t <= eA * DT + 0.05, inB = S.t <= eB * DT + 0.05;
+  const kD = inA ? clamp(kA, 0, eA) : clamp(S.t / DT, 0, Math.max(eA, eB));
+  const over = S.view === 'over' && R.ok;
+  // one size unit for labels: about a CSS pixel, a little larger on big screens; a saved video counts as 900 wide
+  const pxCss = S.rec ? Wc / 900 : Wc / (S.cssW || Wc), frameCss = (over ? Wc : rects(Wc, Hc).fA[2]) / pxCss;
+  const u = pxCss * clamp(frameCss / 430, 0.85, 1.35);
+  if (over) drawOver(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), kD, inA, inB, u);
+  else drawSide(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), inA, inB, u);
+  if (S.fix) fixRing(R, S.fix, over, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), u);
+  readout(R, kD, u);
+}
+function drawOver(R, Wc, Hc, kA, kB, kD, inA, inB, u) {
+  const A = S.runs.A, B = S.runs.B, ca = Wc / A.aw;
+  cx.drawImage(vid('A'), 0, 0, Wc, Hc);
+  if (!inB) return;
+  const Hm = CV.mul(CV.mul(CV.inv(tAt(R.A.G, kA)), tAt(R.M, Math.min(kA, R.M.length - 1))), tAt(R.B.G, kB)), sb = B.aw / B.vw;
+  ghostAll([ca * sb * Hm[0], ca * sb * Hm[1], -ca * sb * Hm[1], ca * sb * Hm[0], ca * Hm[2], ca * Hm[3]], Wc, Hc, R.lum || 0);
+}
+/* run B over run A: the snow matches, so 'darken' keeps run A's background and lets B's racer show through, see-through */
+const GHOST = 0.74;
+let featherC = null;
+function feather(B) {                 // B's picture shape with soft edges, so no seam shows where B's view ends
+  const w = 96, h = Math.max(24, Math.round(96 * B.vh / B.vw)), key = w + 'x' + h;
+  if (featherC && featherC.key === key) return featherC;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.key = key;
+  const g = c.getContext('2d'), e = 0.07, gx = g.createLinearGradient(0, 0, w, 0), gy = g.createLinearGradient(0, 0, 0, h);
+  [[0, 0], [e, 1], [1 - e, 1], [1, 0]].forEach(([o, a]) => { gx.addColorStop(o, `rgba(0,0,0,${a})`); gy.addColorStop(o, `rgba(0,0,0,${a})`); });
+  g.fillStyle = gx; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.fillStyle = gy; g.fillRect(0, 0, w, h);
+  return (featherC = c);
+}
+function ghostAll(m, Wc, Hc, lum) {
+  const B = S.runs.B;
+  if (gh.width !== Wc || gh.height !== Hc) { gh.width = Wc; gh.height = Hc; }
+  ghx.setTransform(1, 0, 0, 1, 0, 0); ghx.globalCompositeOperation = 'source-over'; ghx.globalAlpha = 1; ghx.clearRect(0, 0, Wc, Hc);
+  ghx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); ghx.drawImage(vid('B'), 0, 0, B.vw, B.vh);
+  const add = Math.round(clamp(lum + 6, 0, 70));
+  if (add > 0) { ghx.setTransform(1, 0, 0, 1, 0, 0); ghx.globalCompositeOperation = 'lighter'; ghx.fillStyle = `rgb(${add},${add},${add})`; ghx.fillRect(0, 0, Wc, Hc); }
+  ghx.globalCompositeOperation = 'destination-in'; ghx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); ghx.drawImage(feather(B), 0, 0, B.vw, B.vh);
+  ghx.setTransform(1, 0, 0, 1, 0, 0); ghx.globalCompositeOperation = 'source-over';
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'darken'; cx.globalAlpha = GHOST; cx.drawImage(gh, 0, 0); cx.restore();
+}
+function fixRing(R, w, over, Wc, Hc, kA, kB, u) {    // while fixing: where the app sees that racer now
+  const t = trAt(R[w].track, w === 'A' ? kA : kB); if (!t) return;
+  let x, y, r;
+  if (over && R.ok) {
+    const ca = Wc / S.runs.A.aw;
+    if (w === 'A') { x = t.x * ca; y = t.y * ca; r = t.s * ca; }
+    else { const Hm = CV.mul(CV.mul(CV.inv(tAt(R.A.G, kA)), tAt(R.M, Math.min(kA, R.M.length - 1))), tAt(R.B.G, kB)), q = CV.ap(Hm, t.x, t.y); x = q[0] * ca; y = q[1] * ca; r = t.s * CV.scaleOf(Hm) * ca; }
+  } else { const f = rects(Wc, Hc)[w === 'A' ? 'fA' : 'fB'], sx = f[2] / S.runs[w].aw; x = f[0] + t.x * sx; y = f[1] + t.y * sx; r = t.s * sx; }
+  cx.save(); cx.strokeStyle = COL[w]; cx.lineWidth = 2.5 * u; cx.setLineDash([6 * u, 4 * u]);
+  cx.beginPath(); cx.arc(x, y, Math.max(16 * u, 1.8 * r), 0, 7); cx.stroke(); cx.restore();
+}
+function drawSide(R, Wc, Hc, kA, kB, inA, inB, u) {
+  const A = S.runs.A, B = S.runs.B, { fA, fB } = rects(Wc, Hc);
+  cx.drawImage(vid('A'), fA[0], fA[1], fA[2], fA[3]);
+  cx.drawImage(vid('B'), fB[0], fB[1], fB[2], fB[3]);
+  if (!inB) { cx.fillStyle = 'rgba(6,16,31,.6)'; cx.fillRect(fB[0], fB[1], fB[2], fB[3]); }
+  if (!inA) { cx.fillStyle = 'rgba(6,16,31,.6)'; cx.fillRect(fA[0], fA[1], fA[2], fA[3]); }
+  cx.fillStyle = '#06101f'; const { land } = sideLayout();
+  if (land) cx.fillRect(0, Hc / 2 - 1.5 * u, Wc, 3 * u); else cx.fillRect(Wc / 2 - 1.5 * u, 0, 3 * u, Hc);
+}
+function readout(R, kD, u) {
+  const x0 = 8 * u, y0 = 8 * u, pad = 9 * u, rowH = 26 * u, w = 164 * u;
+  cx.textBaseline = 'middle';
+  if (!R.ok) {
+    cx.fillStyle = 'rgba(6,16,31,.84)'; roundRect(cx, x0, y0, 92 * u, 34 * u, 9 * u); cx.fill();
+    cx.fillStyle = COL.ink; cx.textAlign = 'left'; cx.font = `700 ${21 * u}px "Barlow Condensed", Inter, sans-serif`;
+    cx.fillText((kD * DT).toFixed(2) + ' s', x0 + pad, y0 + 17.5 * u); return;
+  }
+  let g = vAt(R.gap, kD);
+  if (g === null) { if (S.lastG && Math.abs(S.lastG.k - kD) < 6) g = S.lastG.g; } else S.lastG = { k: kD, g };
+  const h = pad * 2 + rowH * 2 + 13 * u;
+  cx.fillStyle = 'rgba(6,16,31,.84)'; roundRect(cx, x0, y0, w, h, 10 * u); cx.fill();
+  ['A', 'B'].forEach((r, i) => {
+    const y = y0 + pad + rowH * i + rowH / 2, v = g === null ? null : (r === 'A' ? -g : g);
+    cx.fillStyle = COL[r]; cx.beginPath(); cx.arc(x0 + pad + 5 * u, y, 5 * u, 0, 7); cx.fill();
+    cx.font = `600 ${13 * u}px Inter, system-ui, sans-serif`; cx.textAlign = 'left'; cx.fillStyle = COL.ink;
+    cx.fillText(fitText(cx, nm(r), 62 * u), x0 + pad + 15 * u, y);
+    cx.font = `700 ${23 * u}px "Barlow Condensed", Inter, sans-serif`; cx.textAlign = 'right';
+    if (v === null) { cx.fillStyle = '#7389ab'; cx.fillText('–.––', x0 + w - pad, y + u); }
+    else { const z = Math.abs(v) < 0.005; cx.fillStyle = z ? COL.ink : v < 0 ? COL.up : COL.down; cx.fillText(z ? '0.00' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2), x0 + w - pad, y + u); }
+  });
+  cx.textAlign = 'left'; cx.fillStyle = COL.mute; cx.font = `500 ${11 * u}px Inter, system-ui, sans-serif`;
+  cx.fillText((kD * DT).toFixed(2) + ' s', x0 + pad, y0 + pad + rowH * 2 + 6 * u);
+}
+
+/* ---------- playing ---------- */
+const endOf = w => (S.res[w].n - 1) * DT;
+const clock = () => S.ct0 + (performance.now() - S.c0) / 1000 * S.rate;
+let GQ = { busy: null, want: null };
+function goTo(t) {                  // pause-mode: show both runs at exactly the same moment
+  S.t = clamp(t, 0, S.tEnd); GQ.want = S.t; drawPlayhead();
+  if (!GQ.busy) GQ.busy = (async () => {
+    while (GQ.want !== null) {
+      const tt = GQ.want; GQ.want = null;
+      await Promise.all(['A', 'B'].map(w => seek(vid(w), clamp(S.runs[w].t0 + Math.min(tt, endOf(w)), 0, S.runs[w].dur - 0.002))));
+      draw(); hiSec();
+    }
+    GQ.busy = null;
+  })();
+  return GQ.busy;
+}
+function play(until) {
+  if (S.playing || !S.res) return;
+  S.fix = null; $('fixbar').hidden = true;
+  if (S.t >= S.tEnd - 0.02) S.t = 0;
+  S.until = until || null; S.playing = true; S.ft.A = S.ft.B = null;
+  S.c0 = performance.now(); S.ct0 = S.t;
+  for (const w of 'AB') { const v = vid(w); v.playbackRate = S.rate; if (S.t <= endOf(w)) { v.currentTime = S.runs[w].t0 + S.t; const p = v.play(); if (p) p.catch(() => {}); } }
+  $('play').textContent = 'Pause';
+  requestAnimationFrame(tick);
+}
+function pause(quiet) {
+  if (!S.playing) return;
+  S.playing = false; S.until = null;
+  for (const w of 'AB') vid(w).pause();
+  $('play').textContent = 'Play';
+  if (!quiet) goTo(Math.min(clock(), S.tEnd));
+}
+function tick() {
+  if (!S.playing) return;
+  let t = clock();
+  const stopAt = S.until != null ? Math.min(S.until, S.tEnd) : S.tEnd;
+  if (t >= stopAt) { S.playing = false; for (const w of 'AB') vid(w).pause(); $('play').textContent = 'Play'; S.until = null; goTo(stopAt); return; }
+  S.t = t;
+  for (const w of 'AB') {
+    const v = vid(w), want = S.runs[w].t0 + t;
+    if (t > endOf(w)) { if (!v.paused) v.pause(); continue; }
+    if (v.paused) { if (!v.seeking) { v.currentTime = want; const p = v.play(); if (p) p.catch(() => {}); } continue; }
+    const d = v.currentTime - want;
+    if (Math.abs(d) > 0.3) v.currentTime = want;
+    else { const r = S.rate * clamp(1 - d * 1.5, 0.9, 1.1); if (Math.abs(v.playbackRate - r) > 0.015) v.playbackRate = r; }
+  }
+  draw(); drawPlayhead(); hiSec();
+  requestAnimationFrame(tick);
+}
+const togglePlay = () => S.playing ? pause() : play();
+function seeStage() { const st = $('stage'), b = st.getBoundingClientRect(); if (!st.classList.contains('stick') && (b.top < 0 || b.bottom > window.innerHeight)) st.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+$('play').addEventListener('click', togglePlay);
+const stepBy = dir => { if (S.playing) pause(true); goTo(S.t + dir / (S.fps.A || 30)); };
+$('bk').addEventListener('click', () => stepBy(-1));
+$('fw').addEventListener('click', () => stepBy(1));
+document.addEventListener('keydown', e => {
+  if (S.step !== 'watch' || e.target.closest('input,textarea')) return;
+  if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stepBy(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); stepBy(1); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.playing) pause(); });
+
+/* ---------- controls ---------- */
+function syncSegs() {
+  const set = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+  set('rate', S.rate); set('view', S.view);
+  const noAlign = !!(S.res && !S.res.ok);
+  $('view').querySelector('[data-v=over]').disabled = noAlign;
+}
+$('rate').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.rate = +b.dataset.v; if (S.playing) { S.ct0 = clock(); S.c0 = performance.now(); for (const w of 'AB') vid(w).playbackRate = S.rate; } syncSegs(); savePrefs(); });
+$('view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.view = b.dataset.v; syncSegs(); sizeStage(); draw(); savePrefs(); });
+new ResizeObserver(() => { if (S.step === 'watch' && !S.rec) { sizeStage(); draw(); drawChart(); } else if (S.step === 'start') paintMark(); }).observe(document.body);
+
+/* ---------- lead chart ---------- */
+const CH = { L: 46, R: 10, T: 12, B: 26, H: 160 };
+function chartGeom() {
+  const svg = $('chart'), R = S.res, Wd = Math.max(280, svg.clientWidth || 600), n = R.gap.length, tMax = Math.max(1, (n - 1) * DT);
+  let vm = 0; for (const v of R.gap) if (v !== null) vm = Math.max(vm, Math.abs(v));
+  vm *= 1.15; for (const s of [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10]) if (vm <= s) { vm = s; break; }
+  const iw = Wd - CH.L - CH.R, ih = CH.H - CH.T - CH.B;
+  return { Wd, tMax, vm, X: t => CH.L + iw * t / tMax, Y: v => CH.T + ih * (0.5 - v / (2 * vm)), T: x => (x - CH.L) / iw * tMax };
+}
+function drawChart() {
+  const svg = $('chart'), R = S.res;
+  $('chartW').hidden = !(R && R.ok);
+  if (!R || !R.ok) return;
+  const G = chartGeom(), { Wd, tMax, vm, X, Y } = G, g = R.gap, y0 = Y(0);
+  svg.setAttribute('viewBox', `0 0 ${Wd} ${CH.H}`);
+  const segs = []; let cur = [];
+  g.forEach((v, i) => { if (v === null) { if (cur.length) segs.push(cur); cur = []; } else cur.push([X(i * DT), Y(v)]); });
+  if (cur.length) segs.push(cur);
+  const area = segs.filter(s => s.length > 1).map(s => `M${s[0][0].toFixed(1)} ${y0.toFixed(1)}` + s.map(p => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('') + `L${s[s.length - 1][0].toFixed(1)} ${y0.toFixed(1)}Z`).join('');
+  const line = segs.filter(s => s.length > 1).map(s => s.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')).join('');
+  const step = tMax <= 6 ? 1 : tMax <= 15 ? 2 : tMax <= 40 ? 5 : 10;
+  let xt = ''; for (let t = step; t < tMax - 0.2 * step; t += step) xt += `<line x1="${X(t)}" x2="${X(t)}" y1="${CH.T}" y2="${CH.H - CH.B}" stroke="#1a3051"/><text x="${X(t)}" y="${CH.H - 8}" text-anchor="middle">${t} s</text>`;
+  const tk = (R.turns || []).map(ti => `<line x1="${X(ti * DT)}" x2="${X(ti * DT)}" y1="${y0 - 4}" y2="${y0 + 4}" stroke="#7389ab" stroke-width="1.5"/>`).join('');
+  const L = CH.L, Rr = Wd - CH.R;
+  svg.innerHTML = `<defs><clipPath id="up"><rect x="0" y="0" width="${Wd}" height="${y0}"/></clipPath><clipPath id="dn"><rect x="0" y="${y0}" width="${Wd}" height="${CH.H}"/></clipPath></defs>` +
+    xt +
+    `<line x1="${L}" x2="${Rr}" y1="${Y(vm)}" y2="${Y(vm)}" stroke="#1a3051"/><line x1="${L}" x2="${Rr}" y1="${Y(-vm)}" y2="${Y(-vm)}" stroke="#1a3051"/>` +
+    `<text x="${L - 6}" y="${Y(vm) + 4}" text-anchor="end">${vm.toFixed(2)} s</text><text x="${L - 6}" y="${Y(-vm) + 4}" text-anchor="end">${vm.toFixed(2)} s</text><text x="${L - 6}" y="${y0 + 4}" text-anchor="end">0</text>` +
+    `<path d="${area}" fill="${COL.A}" fill-opacity=".32" clip-path="url(#up)"/><path d="${area}" fill="${COL.B}" fill-opacity=".32" clip-path="url(#dn)"/>` +
+    `<line x1="${L}" x2="${Rr}" y1="${y0}" y2="${y0}" stroke="#284774" stroke-width="1.2"/>` + tk +
+    `<path d="${line}" fill="none" stroke="${COL.ink}" stroke-width="2" stroke-linejoin="round"/>` +
+    `<circle cx="${L + 10}" cy="${CH.T + 9}" r="4.5" fill="${COL.A}"/><text x="${L + 20}" y="${CH.T + 13}">${esc(nm('A'))} ahead</text>` +
+    `<circle cx="${L + 10}" cy="${CH.H - CH.B - 9}" r="4.5" fill="${COL.B}"/><text x="${L + 20}" y="${CH.H - CH.B - 5}">${esc(nm('B'))} ahead</text>` +
+    `<g id="ph"><line id="phL" y1="${CH.T}" y2="${CH.H - CH.B}" stroke="${COL.ink}" stroke-width="1.5"/><circle id="phD" r="5" fill="${COL.ink}" stroke="#06101f" stroke-width="2"/><text id="phT" class="big"></text></g>`;
+  S.chartG = G; drawPlayhead();
+}
+function drawPlayhead() {
+  const R = S.res, G = S.chartG; if (!R || !R.ok || !G || !$('phL')) return;
+  const x = G.X(clamp(S.t, 0, G.tMax)), v = vAt(R.gap, S.t / DT);
+  $('phL').setAttribute('x1', x); $('phL').setAttribute('x2', x);
+  const d = $('phD'), tx = $('phT');
+  if (v === null) { d.setAttribute('visibility', 'hidden'); tx.textContent = ''; return; }
+  const y = G.Y(v); d.setAttribute('visibility', 'visible'); d.setAttribute('cx', x); d.setAttribute('cy', y);
+  const who = Math.abs(v) < 0.005 ? '' : v > 0 ? nm('A') : nm('B');
+  tx.textContent = who ? `${who} +${Math.abs(v).toFixed(2)}` : 'level';
+  const right = x > G.Wd * 0.62; tx.setAttribute('x', right ? x - 8 : x + 8); tx.setAttribute('text-anchor', right ? 'end' : 'start');
+  tx.setAttribute('y', clamp(v > 0 ? y - 8 : y + 18, CH.T + 12, CH.H - CH.B - 4));
+}
+const chEl = $('chart');
+function scrubAt(e) { const G = S.chartG; if (!G) return; const b = chEl.getBoundingClientRect(); goTo(G.T((e.clientX - b.left) / b.width * G.Wd)); }
+chEl.addEventListener('pointerdown', e => { if (!S.res || !S.res.ok) return; chEl.setPointerCapture(e.pointerId); S.drag = true; if (S.playing) pause(true); scrubAt(e); });
+chEl.addEventListener('pointermove', e => { if (S.drag) scrubAt(e); });
+for (const ev of ['pointerup', 'pointercancel']) chEl.addEventListener(ev, () => { S.drag = false; });
+
+/* ---------- verdict, sections, notes ---------- */
+function sections(R) {
+  const g = R.gap, idx = []; g.forEach((v, i) => { if (v !== null) idx.push(i); });
+  if (idx.length < 6) return [];
+  const first = idx[0], last = idx[idx.length - 1];
+  const tu = (R.turns || []).filter(i => i > first + 1 && i < last - 1), named = tu.length >= 2;
+  let cuts;
+  if (named) cuts = [first, ...tu, last];
+  else { cuts = [first]; for (let i = first + 10; i < last - 4; i += 10) cuts.push(i); cuts.push(last); }
+  const gv = i => { for (let d = 0; d < 8; d++) { if (g[i - d] != null) return g[i - d]; if (g[i + d] != null) return g[i + d]; } return null; };
+  const out = [];
+  for (let q = 1; q < cuts.length; q++) {
+    const a = cuts[q - 1], b = cuts[q], va = gv(a), vb = gv(b); if (va === null || vb === null) continue;
+    let label;
+    if (named) { const ia = (R.turns || []).indexOf(a) + 1, ib = (R.turns || []).indexOf(b) + 1; label = !ia ? `Start → turn ${ib}` : !ib ? `Turn ${ia} → end` : `Turn ${ia} → ${ib}`; }
+    else label = `${(a * DT).toFixed(1)}–${(b * DT).toFixed(1)} s`;
+    out.push({ a, b, d: vb - va, label });
+  }
+  return out;
+}
+function renderSecs() {
+  const R = S.res, list = R && R.ok ? sections(R) : [];
+  S.secs = list; S.secI = -1; $('secW').hidden = !list.length;
+  const shA = $('shA'), shB = $('shB'); shA.textContent = '← ' + nm('A'); shB.textContent = nm('B');
+  shA.append(Object.assign(document.createElement('i'), {textContent: ' faster'})); shB.append(Object.assign(document.createElement('i'), {textContent: ' faster'}), ' →');
+  shA.title = nm('A') + ' faster'; shB.title = nm('B') + ' faster';
+  const mx = Math.max(0.02, ...list.map(s => Math.abs(s.d)));
+  $('secs').innerHTML = list.map((s, i) => {
+    const who = s.d > 0.004 ? 'A' : s.d < -0.004 ? 'B' : null, w = who ? Math.max(2, Math.min(50, Math.abs(s.d) / mx * 50)).toFixed(1) : 0;
+    const bar = who ? `<i class="${who === 'A' ? 'ba' : 'bb'}" style="${who === 'A' ? 'right' : 'left'}:50%;width:${w}%"></i>` : '';
+    return `<button class="sec" data-i="${i}" aria-label="${esc(s.label)}: ${who ? esc(nm(who)) + ' gained ' + Math.abs(s.d).toFixed(2) + ' seconds' : 'level'}. Play this part."><span class="sl">${esc(s.label)}</span><span class="sb">${bar}</span><span class="sv">${who ? `<i class="tg sm ${who.toLowerCase()}">${who}</i>${Math.abs(s.d).toFixed(2)}` : 'level'}</span></button>`;
+  }).join('');
+}
+$('secs').addEventListener('click', e => {
+  const b = e.target.closest('.sec'); if (!b) return; const s = S.secs[+b.dataset.i]; if (!s) return;
+  if (S.playing) pause(true);
+  seeStage();
+  goTo(Math.max(0, s.a * DT - 0.3)).then(() => play(s.b * DT + 0.3));
+});
+function hiSec() {
+  const k = S.t / DT, i = (S.secs || []).findIndex(s => k >= s.a && k < s.b);
+  if (i === S.secI) return; S.secI = i;
+  document.querySelectorAll('#secs .sec').forEach(b => b.setAttribute('aria-current', String(+b.dataset.i === i)));
+}
+function renderVerdict() {
+  const R = S.res, el = $('verdict');
+  if (!R.ok) { el.innerHTML = `<b>Shown side by side</b>The two videos couldn't be lined up, so the time gap can't be worked out. It works when both runs are filmed from about the same spot.`; return; }
+  const idx = []; R.gap.forEach((v, i) => { if (v !== null) idx.push(i); });
+  if (!idx.length) { el.innerHTML = `<b>No time gap yet</b>The racers couldn't be followed far enough. Pause where a racer is lost and use Fix position.`; return; }
+  const li = idx[idx.length - 1], gl = R.gap[li];
+  let mA = { v: 0, i: 0 }, mB = { v: 0, i: 0 };
+  for (const i of idx) { const v = R.gap[i]; if (v > mA.v) mA = { v, i }; if (-v > mB.v) mB = { v: -v, i }; }
+  const lead = Math.abs(gl) < 0.005 ? null : gl > 0 ? 'A' : 'B';
+  const big = (w, m) => `${esc(nm(w))} ${m.v.toFixed(2)} s` + (m.v >= 0.005 ? ` at ${(m.i * DT).toFixed(1)} s` : '');
+  el.innerHTML = `<b>${lead ? `${esc(nm(lead))} ahead by ${Math.abs(gl).toFixed(2)} s` : 'Level'}</b>At ${(li * DT).toFixed(1)} s after the start, the last moment both runs were followed.<span class="leads">Biggest lead: ${big('A', mA)} · ${big('B', mB)}</span>`;
+}
+function renderNotes() {
+  const R = S.res, out = [];
+  for (const w of 'AB') {
+    const t = R[w].track; let lost = -1;
+    for (let i = 1; i < t.length; i++) if (!t[i]) { lost = i; break; }
+    if (lost > 0 && lost < t.length - 3) out.push(`${nm(w)} was lost at ${(lost * DT).toFixed(1)} s: pause there and use Fix ${w} position.`);
+  }
+  if (R.ok && R.good < 0.5 * R.tried) out.push('Parts of the two videos could not be lined up, so some gaps are less exact.');
+  note(out.join(' '));
+}
+
+/* ---------- fixing a racer's position ---------- */
+for (const w of 'AB') $('fix' + w).addEventListener('click', () => {
+  if (!S.res) return;
+  if (S.playing) pause(true);
+  const k = Math.min(Math.round(S.t / DT), S.res[w].n - 1);
+  goTo(k * DT); S.fix = w; seeStage();
+  const fb = $('fixbar'); fb.hidden = false; fb.textContent = `Tap ${nm(w)} in the picture`; draw();
+});
+cvs.addEventListener('click', async e => {
+  if (!S.res) return;
+  if (!S.fix) { togglePlay(); return; }
+  const w = S.fix, R = S.res, run = S.runs[w];
+  S.fix = null; $('fixbar').hidden = true;
+  const b = cvs.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * cvs.width, py = (e.clientY - b.top) / b.height * cvs.height;
+  const k = Math.min(Math.round(S.t / DT), R[w].n - 1);
+  let x, y;
+  if (S.view === 'over' && R.ok) {
+    const ca = cvs.width / S.runs.A.aw, ax = px / ca, ay = py / ca, kA = Math.min(k, R.A.n - 1);
+    if (w === 'A') { x = ax; y = ay; }
+    else { const Hm = CV.mul(CV.mul(CV.inv(R.A.G[kA]), R.M[Math.min(kA, R.M.length - 1)]), R.B.G[k]); [x, y] = CV.ap(CV.inv(Hm), ax, ay); }
+  } else { const f = rects(cvs.width, cvs.height)[w === 'A' ? 'fA' : 'fB']; x = (px - f[0]) / f[2] * run.aw; y = (py - f[1]) / f[3] * run.ah; }
+  if (!(x >= 0 && y >= 0 && x <= run.aw && y <= run.ah) || k < 0) { note('That spot is outside the video. Tap Fix again and tap the racer.'); return; }
+  $('busy').hidden = false;
+  try { const res = await W.call({ type: 'retrack', run: w, k, x, y }); applyRes(res); note(`Following ${nm(w)} again from ${(k * DT).toFixed(1)} s.`); }
+  catch (err) { note("Couldn't follow the racer from there."); }
+  $('busy').hidden = true;
+});
+$('restart').addEventListener('click', () => { stopAll(); pickStart('A'); });
+$('again').addEventListener('click', () => { stopAll(); go('setup'); });
+
+/* ---------- saving the overlay as a video ---------- */
+let DL = null;
+const pickMime = () => window.MediaRecorder && cvs.captureStream ? ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) : null;
+/* Outside Claude (the website version) the finished video is offered as a button to tap, and where the phone can share files also through the share sheet (on iPhone: Save Video). */
+let vidUrl = null;
+const plainDL = { save: async ({ filename, data }) => {
+  if (vidUrl) URL.revokeObjectURL(vidUrl);
+  vidUrl = URL.createObjectURL(data);
+  let file = null; try { file = new File([data], filename, { type: data.type }); } catch (e) {}
+  let canShare = false; try { canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
+  const box = $('vidOut'); box.textContent = '';
+  const a = document.createElement('a'); a.className = 'btn pri'; a.href = vidUrl; a.download = filename; a.textContent = 'Download video'; box.append(a);
+  if (canShare) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = 'Share…'; b.addEventListener('click', () => { navigator.share({ files: [file] }).catch(() => {}); }); box.append(b); }
+  box.hidden = false;
+  return { readyNote: canShare ? 'The video is ready. Tap Download video, or Share… (on iPhone, Share… then Save Video puts it in Photos).' : 'The video is ready. Tap Download video.' };
+} };
+(async () => { try { DL = window.claude && window.claude.use ? await window.claude.use('downloads') : plainDL; } catch (e) { DL = null; } $('save').hidden = !(DL && pickMime()); })();
+const fileSafe = s => s.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 40) || 'run';
+$('save').addEventListener('click', async () => {
+  if (S.rec) { S.rec.stop = true; return; }
+  const mime = pickMime(); if (!mime || !DL || !S.res) return;
+  if (S.playing) pause(true);
+  S.rec = { stop: false }; const btn = $('save'); btn.textContent = 'Stop recording'; $('vidOut').hidden = true;
+  note('Recording: the overlay plays once from the start.');
+  sizeStage(true); await goTo(0);
+  const stream = cvs.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 }), parts = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  const stopped = new Promise(r => { rec.onstop = r; });
+  rec.start(500); play();
+  await new Promise(r => { const iv = setInterval(() => { if (!S.playing || S.rec.stop) { clearInterval(iv); r(); } }, 150); });
+  if (S.playing) pause(true);
+  rec.stop(); await stopped; stream.getTracks().forEach(t => t.stop());
+  S.rec = null; btn.textContent = 'Save video'; sizeStage(); draw();
+  const type = mime.split(';')[0], blob = new Blob(parts, { type });
+  try { const r = await DL.save({ filename: `${fileSafe(nm('A'))} vs ${fileSafe(nm('B'))}.${type.includes('mp4') ? 'mp4' : 'webm'}`, data: blob }); note((r && r.readyNote) || 'Video saved.'); }
+  catch (e) { note("The video wasn't saved."); }
+});
+
+/* ---------- start ---------- */
+let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+applyPrefs(saved); upd(); go('setup');
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => prefs());
+if (hot && hot.ready) hot.ready(d => { if (d && Object.keys(d).length) { applyPrefs(d); savePrefs(); } });
+if (document.fonts && document.fonts.load) document.fonts.load('700 20px "Barlow Condensed"').then(() => draw()).catch(() => {});
+})();
+</script>
+</body>
+</html>

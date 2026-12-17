@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#111418">
 <title>Alpine race entry form</title>
-<meta name="claude:search" content="A race-office tool for alpine ski coaches that fills in the FIS alpine entry form PDF. Pick the race from the built-in FIS calendar, find athletes and their FIS codes in the built-in FIS list, answer one question for every box on the form (responsible person, phone, ski association, team captain, trainers, place, signature) and download the filled, signed PDF. Men and women go on one form. A calm, formal look: white paper, graphite type and a dark header with a fine mountain ridge.">
+<meta name="claude:search" content="A race-office tool for alpine ski coaches that fills in the FIS alpine entry form PDF. Pick the race from the built-in FIS calendar, find athletes and their FIS codes in the built-in FIS list, answer one question for every box on the form (responsible person, phone, ski association, team captain, trainers, place, signature) and download the filled, signed PDF. Men and women go on one form. A fourth screen, Compare your runs, puts two videos of the same ski course on top of each other. A calm, formal look: white paper, graphite type and a dark header with a fine mountain ridge.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -21,7 +21,7 @@
    PICTURE: a fine-line ridge with two slalom gates across the dark header.
    COLOUR: white paper, graphite ink, deep night header, one alpine red for actions.
    TYPE: Cormorant Garamond for titles, Inter for everything you read and type.
-   LAYOUT: a menu of three numbered screens (quick entry, full entry, combine entries); one shows at a time. */
+   LAYOUT: a menu of four numbered screens (quick entry, full entry, combine entries, compare your runs); one shows at a time. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1215);--paper:light-dark(#ffffff,#161a1f);--ink:light-dark(#16191d,#eceef0);--mute:light-dark(#5f666e,#a3aab2);--line:light-dark(#e2e4e7,#2a3037);--blue:light-dark(#16191d,#eceef0);--red:light-dark(#a3162b,#e0485e);--soft:light-dark(#f4f5f6,#1d2228);--ok:light-dark(#2d6a4f,#74c69d);--warn:light-dark(#9a5b00,#e8b15a);--link:light-dark(#a3162b,#f08a99);--night:#111418}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -32,6 +32,7 @@ h1{font-size:clamp(40px,6vw,60px)}h2{font-size:34px;margin-bottom:6px}h3{font-si
 .menu{display:grid;gap:12px}
 .tile{display:flex;gap:18px;align-items:center;width:100%;min-height:92px;padding:16px 22px;text-align:left;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);font:inherit;letter-spacing:0;cursor:pointer;transition:border-color .15s,transform .15s}
 .tile:hover{border-color:var(--ink)}
+a.tile{text-decoration:none}
 .tile:active{transform:scale(.99)}
 .tile .num{font-size:46px;width:34px;text-align:center}
 .tile strong{display:block;font:600 30px/1.05 "Cormorant Garamond",Georgia,serif;letter-spacing:-.01em}
@@ -127,7 +128,7 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
   <div class="wrap">
     <button id="menuBtn" data-screen="home">← Menu</button>
     <h1>Alpine race entry form</h1>
-    <p>A clean, filled and signed FIS entry form PDF in a few minutes. Pick one of the three ways below. Not affiliated with FIS.</p>
+    <p>A clean, filled and signed FIS entry form PDF in a few minutes, and your runs compared on video. Pick one below. Not affiliated with FIS.</p>
   </div>
 </header>
 
@@ -136,6 +137,7 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
     <button class="tile" data-screen="quick"><span class="num">1</span><span><strong>Quick entry</strong><small>3 questions: athletes, race and coach. The fastest way.</small></span><span class="arrow" aria-hidden="true">→</span></button>
     <button class="tile" data-screen="full"><span class="num">2</span><span><strong>Full entry</strong><small>Every box on the FIS form: team captain, doctor and the rest.</small></span><span class="arrow" aria-hidden="true">→</span></button>
     <button class="tile" data-screen="combine"><span class="num">3</span><span><strong>Combine entries</strong><small>Several coaches’ forms for the same place become one.</small></span><span class="arrow" aria-hidden="true">→</span></button>
+    <a class="tile" href="compare/"><span class="num">4</span><span><strong>Compare your runs</strong><small>Two videos of the same course on top of each other: who is ahead, and where.</small></span><span class="arrow" aria-hidden="true">→</span></a>
   </nav>
 </div></section>
 
