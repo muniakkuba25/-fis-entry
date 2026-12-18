@@ -1,0 +1,52 @@
+{
+  "name": "racediary",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RaceDiary: a personal alpine ski racing training diary (local-first PWA with optional Supabase cloud sync).",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "prebuild": "node tools/copy-ffmpeg.mjs && node tools/pwa.mjs",
+    "predev": "node tools/copy-ffmpeg.mjs && node tools/pwa.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.22.0",
+    "@ffmpeg/ffmpeg": "0.12.15",
+    "@ffmpeg/util": "0.12.2",
+    "@radix-ui/react-dialog": "1.3.5",
+    "@radix-ui/react-dropdown-menu": "2.3.0",
+    "@radix-ui/react-popover": "1.4.0",
+    "@radix-ui/react-slider": "1.7.0",
+    "@radix-ui/react-switch": "1.4.5",
+    "@radix-ui/react-tabs": "1.2.5",
+    "@supabase/supabase-js": "2.120.1",
+    "clsx": "2.1.1",
+    "dexie": "4.4.7",
+    "dexie-react-hooks": "4.4.0",
+    "framer-motion": "15.0.3",
+    "jszip": "3.10.2",
+    "leaflet": "1.9.4",
+    "lucide-react": "1.94.0",
+    "next": "16.5.3",
+    "pdf-lib": "1.17.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-leaflet": "5.0.0",
+    "recharts": "3.11.3",
+    "sonner": "2.0.8",
+    "tailwind-merge": "3.7.3",
+    "tus-js-client": "4.3.1"
+  },
+  "devDependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/leaflet": "1.9.23",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "RaceDiary",
+  "short_name": "RaceDiary",
+  "description": "Alpine ski racing training diary",
+  "start_url": "/-fis-entry/diary/",
+  "scope": "/-fis-entry/diary/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050506",
+  "theme_color": "#050506",
+  "icons": [
+    {
+      "src": "/-fis-entry/diary/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/-fis-entry/diary/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/-fis-entry/diary/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
