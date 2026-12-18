@@ -82,6 +82,7 @@ export function SettingsView() {
         <Card>
           <CardTitle icon={<Smartphone />} title={t('Install on your phone', 'Zainstaluj na telefonie')} />
           <p className="text-[14px] text-text-2">{t('iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. Android: open the browser menu and tap “Install app”. It then opens full screen like an app and keeps working without internet.', 'iPhone: otwórz stronę w Safari, stuknij Udostępnij, potem „Do ekranu początkowego”. Android: w menu przeglądarki wybierz „Zainstaluj aplikację”. Otworzy się na pełnym ekranie i działa bez internetu.')}</p>
+          <Button size="sm" className="mt-3" data-home-guide-open="">{t('Show me how', 'Pokaż jak')}</Button>
         </Card>
       ) : null}
 

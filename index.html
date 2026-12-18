@@ -38,6 +38,14 @@ a.tile{text-decoration:none}
 .tile strong{display:block;font:600 30px/1.05 "Cormorant Garamond",Georgia,serif;letter-spacing:-.01em}
 .tile small{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:5px}
 .tile .arrow{margin-left:auto;flex:none;font-size:24px;color:var(--mute);transition:color .15s,transform .15s}
+/* "Add it to your Home Screen" under the menu, and the look of the guide it opens (home-guide.js) */
+.hgline{margin:12px 0 0}
+.hgline button{display:flex;align-items:center;gap:16px;width:100%;min-height:68px;padding:12px 22px;border:1px dashed var(--line);border-radius:4px;background:transparent;color:var(--ink);font:inherit;letter-spacing:0;text-align:left;cursor:pointer}
+.hgline button:hover{border-color:var(--mute)}
+.hgline svg{width:26px;height:26px;flex:none;color:var(--red)}
+.hgline b{display:block;font-weight:600;font-size:16px;color:var(--ink)}
+.hgline small{display:block;margin-top:2px;color:var(--mute);font-size:14px;line-height:1.4}
+.hg-root{--hg-title-font:"Cormorant Garamond",Georgia,serif;--hg-title-size:31px;--hg-btn-radius:3px;--hg-sheet-radius:10px}
 .tile:hover .arrow{color:var(--red);transform:translateX(3px)}
 #menuBtn{display:none;min-height:40px;padding:0 14px;margin:0 0 14px;background:transparent;border-color:#5c6168;color:#f3f1ec}
 #menuBtn:hover{border-color:#f3f1ec}
@@ -141,6 +149,7 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
     <a class="tile" href="compare/"><span class="num">4</span><span><strong>Compare your runs</strong><small>Two videos of the same course on top of each other: who is ahead, and where.</small></span><span class="arrow" aria-hidden="true">→</span></a>
     <a class="tile" href="diary/"><span class="num">5</span><span><strong>Training diary</strong><small>RaceDiary: your training days, races, videos, snow and equipment in one private diary.</small></span><span class="arrow" aria-hidden="true">→</span></a>
   </nav>
+  <p class="hgline" data-home-guide hidden><button type="button" data-home-guide-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg><span><b>Add it to your Home Screen</b><small>Then it opens like an app: full screen, with its own icon.</small></span></button></p>
 </div></section>
 
 <section class="band" id="quickBand" hidden><div class="wrap card">
@@ -622,5 +631,6 @@ Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('
 }
 </script>
 <script src="combine.js?v=2026-12-18b"></script>
+<script src="home-guide.js?v=2026-12-18c" data-key="entry" data-lang="en" data-again="You can open this guide again from the menu: “Add it to your Home Screen”." defer></script>
 </body>
 </html>

@@ -151,6 +151,11 @@ grant execute on function public.coach_can_read_file(text, text) to authenticate
 grant execute on function public.is_my_confirmed_email(text) to authenticated;
 
 -- ---------------------------------------------------------------- row-level security
+-- Table rights for the Data API (newer projects no longer grant them by default). The row rules below decide which rows.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.records, public.shares, public.devices to authenticated;
+revoke all on public.records, public.shares, public.devices from anon;
+
 alter table public.records enable row level security;
 alter table public.shares enable row level security;
 alter table public.devices enable row level security;

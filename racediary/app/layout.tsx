@@ -28,6 +28,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: noFlash }} />
+        {/* first visit on a phone: how to add RaceDiary to the Home Screen (public/home-guide.js) */}
+        <script src={`${base}/home-guide.js?v=2026-12-18c`} data-key="diary" data-lang="auto" data-lang-store="rd.lang"
+          data-again="You can open this guide again in Settings." data-again-pl="Ten przewodnik otworzysz też w Ustawieniach." defer />
       </head>
       <body>
         <Providers>{children}</Providers>

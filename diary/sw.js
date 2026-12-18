@@ -1,6 +1,6 @@
 // RaceDiary service worker (generated). The app works offline: pages and app files are cached; your diary itself lives in the browser's database.
 const BASE = "/-fis-entry/diary";
-const CACHE = 'rd-20261218064723';
+const CACHE = 'rd-20261218120106';
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll([BASE + '/', BASE + '/manifest.webmanifest'])).catch(() => {})); });
 self.addEventListener('activate', (e) => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('rd-') && k !== CACHE) await caches.delete(k); await self.clients.claim(); })()); });
 self.addEventListener('fetch', (e) => {

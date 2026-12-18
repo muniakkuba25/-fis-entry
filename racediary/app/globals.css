@@ -171,3 +171,18 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
   @page { margin: 14mm 12mm; }
   .report-section { break-inside: avoid; }
 }
+
+/* The "Add to Home Screen" guide (public/home-guide.js) in the diary's colours */
+.hg-root {
+  --hg-bg: var(--card);
+  --hg-ink: var(--text);
+  --hg-mute: var(--text-2);
+  --hg-line: var(--line-strong);
+  --hg-soft: var(--card-2);
+  --hg-accent: var(--accent);
+  --hg-accent-ink: var(--accent-ink);
+  --hg-ok: var(--good);
+  --hg-title-size: 26px;
+  --hg-sheet-radius: 24px;
+  --hg-btn-radius: 14px;
+}
