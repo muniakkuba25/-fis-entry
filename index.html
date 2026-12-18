@@ -310,7 +310,8 @@ function reviewHtml(){
   <p><strong>${esc(E.comp||'—')}</strong> · ${esc(E.dates||'—')} · ${esc(catLabel(E.category)||'no category')} · ${[men&&'Men',women&&'Women'].filter(Boolean).join(' and ')||'—'}<br><span class="mute">Responsible: ${esc(String(E.resp||'').toUpperCase())} ${esc(E.phone)} · ${esc(E.nsa)}</span></p>
   <div class="scroll"><table><tr><th>FIS Code</th><th>Surname, First Name</th><th>YB</th>${DCOLS.map(c=>`<th>${c}</th>`).join('')}<th>Arrival</th><th>Departure</th></tr>
   ${ordered().slice(0,15).map(a=>{if(!a)return '<tr class="gap"><td colspan="11"></td></tr>';const d=discFor(a);return `<tr><td class="nowrap">${a.fis?esc(a.fis):'<span class="tag no">needed</span>'}</td><td>${esc((a.last+' '+a.first).toUpperCase())}</td><td>${esc(a.yb)}</td>${DCOLS.map(c=>`<td class="x" data-dx="${esc(a.key)}|${c}" role="button" tabindex="0" aria-label="${c} ${esc(a.last)}">${d[c]?'X':''}</td>`).join('')}<td class="nowrap">${esc(short(E.arr))}</td><td class="nowrap">${esc(short(E.dep))}</td></tr>`}).join('')||'<tr><td colspan="11" class="mute">No athletes yet.</td></tr>'}</table></div>
-  <div class="row"><button class="go" id="dlPdf">Download PDF</button></div>
+  <div class="row"><button class="go" id="dlPdf">Download PDF</button><button class="go" id="mailPdf">Email PDF</button></div>
+  <p class="help">Email PDF opens your phone’s share menu with the PDF attached: choose Mail or Gmail, type the address and press Send.</p>
   <div class="msg" id="outMsg" role="status"></div>
   <div class="row"><button class="sm" id="newEntry">Start a new entry form</button></div>`;
 }
@@ -325,7 +326,8 @@ function renderQuick(){
   <h3>3. Coach</h3><p class="help">The coach is responsible for the entry and signs the form.</p>
   <div class="grid"><label>Coach name<input data-coach="1" value="${esc(E.resp)}" placeholder="e.g. Michael Johnson" autocomplete="name"></label><label>Coach phone<input data-e="phone" type="tel" value="${esc(E.phone)}" placeholder="e.g. +1 555 010 0199" autocomplete="tel"></label></div>
   <p class="help" style="margin-top:10px">Coach signature</p><canvas class="pad" id="kpad" aria-label="Coach signature"></canvas><div class="row"><button class="sm" id="kpadClear">Clear signature</button><span class="mute" id="ksigNote">${E.sig?'Signature saved.':'Not signed yet.'}</span></div>
-  <div class="row"><button class="go" id="kdl">Download PDF</button><button class="sm" id="kclear">Clear all answers</button></div><div class="msg" id="kMsg" role="status"></div>`;
+  <div class="row"><button class="go" id="kdl">Download PDF</button><button class="go" id="kmail">Email PDF</button><button class="sm" id="kclear">Clear all answers</button></div>
+  <p class="help">Email PDF opens your phone’s share menu with the PDF attached: choose Mail or Gmail, type the address and press Send.</p><div class="msg" id="kMsg" role="status"></div>`;
   initPad('kpad','ksigNote');
 }
 function renderProg(){$('prog').innerHTML=QS.map((x,i)=>`<button class="${i===qi?'on':x.ok()?'done':''}" data-go="${i}" title="${esc(x.t)}" aria-label="Question ${i+1}: ${esc(x.t)}">${i+1}</button>`).join('')}
@@ -392,8 +394,10 @@ for(const ID of ['q','quick'])$(ID).addEventListener('click',e=>{
   if(t.id==='delTr'){E.trainers.pop();renderQ()}
   if(t.id==='padClear'||t.id==='kpadClear'){E.sig='';renderQ()}
   if(t.id==='kdl')myPdf(t,'kMsg');
+  if(t.id==='kmail')myPdf(t,'kMsg','email');
   if(t.id==='kclear'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clear everything?';return}E=blank();rq='';aq='';krq='';kaq='';qi=0;renderQ()}
   if(t.id==='dlPdf')myPdf(t);
+  if(t.id==='mailPdf')myPdf(t,'outMsg','email');
   if(t.id==='newEntry'){const keep={resp:E.resp,phone:E.phone,nsa:E.nsa,captain:E.captain,trainers:E.trainers,doctor:E.doctor,physio:E.physio,tech:E.tech,service:E.service,place:E.place,sig:E.sig,contact:E.contact};E={...blank(),...keep};rq='';aq='';krq='';kaq='';go(0)}
 });
 $('q').addEventListener('keydown',e=>{const x=e.target.closest('td[data-dx]');if(x&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleX(x)}});
@@ -465,7 +469,39 @@ async function savePdf(S,msgId,b){
   catch(err){flash(msgId,err&&err.code==='declined'?'The download was cancelled.':'Could not fill the form: '+(err&&err.message||err))}
   finally{b.disabled=false}
 }
-async function myPdf(b,msg='outMsg'){
+/* Email: the phone's share menu gets the finished PDF attached (Mail, Gmail, WhatsApp…). Without file sharing (most computers): download + a new email. */
+let shareReady=null;
+const sentMsg=n=>'Done: the PDF'+(n>1?'s':'')+' went to the app you chose.';
+function shareReadyButton(msgId){const el=$(msgId);if(!el)return;el.textContent='The PDF is ready. ';const b=document.createElement('button');b.className='go';b.dataset.sharenow=msgId;b.textContent='Send by email';el.appendChild(b)}
+async function emailPdf(list,msgId,b){
+  b.disabled=true;flash(msgId,'Filling the form…');
+  try{
+    const files=[];for(const S of list){const out=await pdfFor(S);files.push(new File([out],pdfName(S),{type:'application/pdf'}))}
+    const S0=list[0],title=('FIS entry – '+(S0.comp||'race')+(S0.dates?' – '+S0.dates:'')).trim();
+    const text='Hello,\n\nPlease find our entry attached'+(files.length>1?' ('+files.length+' forms)':'')+'.\n\nBest regards,\n'+[S0.resp,S0.phone].filter(Boolean).join(', ');
+    if(navigator.canShare&&navigator.canShare({files})){
+      shareReady={files,title,text};
+      try{await navigator.share(shareReady);shareReady=null;flash(msgId,sentMsg(files.length))}
+      catch(e){
+        if(e&&e.name==='AbortError'){shareReady=null;flash(msgId,'Not sent.');return}
+        if(e&&e.name==='NotAllowedError'){shareReadyButton(msgId);return} // the phone wants a fresh tap after the PDF is made
+        throw e;
+      }
+    }else{
+      for(const f of files)await downloads.save({filename:f.name,data:f});
+      location.href='mailto:?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(text);
+      flash(msgId,'The PDF was downloaded ('+files.map(f=>f.name).join(', ')+'). Attach it to the email that opens.');
+    }
+  }catch(err){flash(msgId,'Could not prepare the email: '+(err&&err.message||err))}
+  finally{b.disabled=false}
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-sharenow]');if(!t)return;
+  const msg=t.dataset.sharenow;if(!shareReady){flash(msg,'Press Email PDF again.');return}
+  const n=shareReady.files.length;navigator.share(shareReady).then(()=>{shareReady=null;flash(msg,sentMsg(n))})
+    .catch(err=>{if(err&&err.name==='AbortError'){flash(msg,'Not sent.');return}flash(msg,'Could not open the share menu: '+(err&&err.message||err))});
+});
+async function myPdf(b,msg='outMsg',how='save'){
   if(msg==='kMsg'){
     const n=[!E.aths.length&&'athletes (question 1)',!E.raceIds.length&&'the race (question 2)',!E.resp&&'coach name',!E.phone&&'coach phone',!E.sig&&'coach signature'].filter(Boolean);
     if(selRaces().some(r=>r.x))n.push('untick the cancelled race');
@@ -474,7 +510,8 @@ async function myPdf(b,msg='outMsg'){
   }
   const m=missing().filter(x=>x[0]!==qIndex('done')&&!x[1].startsWith('FIS code missing'));
   if(m.length){flash(msg,'Please answer first: '+m.map(x=>x[1]).join('; ')+'.');return}
-  savePdf(snapshot(await trimmedSigUrl()),msg,b)
+  const S=snapshot(await trimmedSigUrl());
+  if(how==='email')emailPdf([S],msg,b);else savePdf(S,msg,b);
 }
 
 
@@ -530,7 +567,7 @@ Never invent FIS codes. Dates without a year are in the 2026/27 season. Europa C
 });
 
 /* ---------- shared with combine.js (Combine entries) ---------- */
-window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,CAL:()=>CAL,getLibs,savePdf,trimSig};
+window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,CAL:()=>CAL,getLibs,savePdf,emailPdf,trimSig};
 
 /* ---------- start ---------- */
 load();renderQ();show(fromHash(),false);
