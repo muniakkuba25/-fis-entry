@@ -1,3 +1,7 @@
 'use client';
-// Replaced by the real cloud boot (config, auth session, sync) later in the build.
-export function bootCloud() {}
+import { startCloud } from './sync';
+
+/** Starts cloud sign-in and sync when the site has a cloud project. Without one the diary stays on this device. */
+export function bootCloud() {
+  void startCloud();
+}

@@ -34,6 +34,15 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
+  if (url.pathname.endsWith('/config.json')) {
+    // cloud settings: always the newest from the network, the cached copy only when offline
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      try { const r = await fetch(req, { cache: 'no-store' }); if (r.ok) c.put(req, r.clone()); else c.delete(req); return r; }
+      catch { return (await c.match(req)) || Response.error(); }
+    })());
+    return;
+  }
   if (url.pathname.includes('/_next/') || url.pathname.includes('/icons/') || url.pathname.endsWith('.json') || url.pathname.endsWith('.webmanifest')) {
     e.respondWith((async () => {
       const c = await caches.open(CACHE);

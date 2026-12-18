@@ -204,7 +204,7 @@ export const VideoStage = forwardRef<StageHandle, {
       onDoubleClick={() => { if (tool === 'pan') setView(fitView()); }}>
       <div className="absolute left-1/2 top-1/2" style={{ width: fw, height: fh, transform: `translate(-50%, -50%) translate(${view.tx}px, ${view.ty}px) scale(${view.z}) rotate(${rot}deg)`, clipPath: clip, opacity }}>
         {src ? (
-          <video ref={videoRef} src={src} playsInline preload="auto" muted={muted} className={cn('pointer-events-none block h-full w-full', videoClassName)}
+          <video ref={videoRef} src={src} crossOrigin={src && /^https?:/.test(src) ? 'anonymous' : undefined} playsInline preload="auto" muted={muted} className={cn('pointer-events-none block h-full w-full', videoClassName)}
             onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setNat({ w: v.videoWidth, h: v.videoHeight }); }}
             onError={onError} />
         ) : null}

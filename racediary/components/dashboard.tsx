@@ -18,6 +18,7 @@ import { Avatar } from './shell';
 import { KindFilterBar, SessionRow, sessionTitle } from './session-bits';
 import { DisciplineDonut, Heatmap, MonthlyBars, TrendLine } from './charts';
 import { ImportWizard } from './import';
+import { CoachUpdates } from './coach-notes';
 import { toast } from 'sonner';
 
 export function Dashboard() {
@@ -201,11 +202,19 @@ function CoachFeedback({ data }: { data: Data }) {
       if (s.journal.coachSaid) out.push({ date: s.date, text: s.journal.coachSaid, href: `/day/?d=${s.date}#s-${s.id}`, where: s.place?.name || '' });
       for (const r of data.runsBySession.get(s.id) || []) if (r.coachFeedback) out.push({ date: s.date, text: r.coachFeedback, href: `/day/?d=${s.date}#s-${s.id}`, where: `${s.place?.name || ''} · ${t('run', 'przejazd')} ${r.n}` });
     }
+    // written by coaches from their own accounts
+    const byId = new Map(data.sessions.map((s) => [s.id, s]));
+    for (const n of data.coachNotes) {
+      const s = n.sessionId ? byId.get(n.sessionId) : undefined;
+      if (!s || !n.text || (n.kind !== 'comment' && n.kind !== 'rating')) continue;
+      out.push({ date: s.date, text: n.text, href: `/day/?d=${s.date}#s-${s.id}`, where: `${n.coachName} · ${s.place?.name || ''}` });
+    }
     return out.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
   }, [data, t]);
   return (
     <Card>
       <CardTitle icon={<MessageSquareQuote />} title={t('Recent coach feedback', 'Ostatnie uwagi trenera')} />
+      <CoachUpdates />
       {items.length ? (
         <ul className="space-y-2">
           {items.map((x, i) => (

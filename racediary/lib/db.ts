@@ -1,7 +1,7 @@
 'use client';
 import Dexie, { type Table } from 'dexie';
 import type {
-  Annotation, BlobRec, Collection, Comparison, Conflict, CustomTag, Equipment, FisListPoint, Frame, Goal, Kv,
+  Annotation, BlobRec, CoachNote, Collection, Comparison, Conflict, CustomTag, Equipment, FisListPoint, Frame, Goal, Kv,
   Outbox, Place, Profile, Run, Service, Session, Template, Video, Wellness,
 } from './types';
 
@@ -26,6 +26,7 @@ export class RaceDB extends Dexie {
   kv!: Table<Kv, string>;
   outbox!: Table<Outbox, number>;
   conflicts!: Table<Conflict, string>;
+  coachNotes!: Table<CoachNote, string>;
 
   constructor() {
     super('racediary');
@@ -51,6 +52,7 @@ export class RaceDB extends Dexie {
       outbox: '++seq, table, key',
       conflicts: 'id',
     });
+    this.version(2).stores({ coachNotes: 'id, sessionId, runId, videoId, createdAt, updatedAt' });
   }
 }
 
@@ -59,7 +61,7 @@ export const db = new RaceDB();
 /** Tables whose rows are mirrored to the cloud when cloud sync is on. */
 export const SYNCED_TABLES = [
   'sessions', 'runs', 'videos', 'annotations', 'comparisons', 'places', 'equipment', 'services', 'wellness',
-  'goals', 'templates', 'collections', 'tags', 'fisList', 'frames', 'profile',
+  'goals', 'templates', 'collections', 'tags', 'fisList', 'frames', 'profile', 'coachNotes',
 ] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
@@ -71,8 +73,16 @@ export async function withoutOutbox<T>(fn: () => Promise<T>): Promise<T> {
   try { return await fn(); } finally { suppress--; }
 }
 
+const remoteKeys = new Set<string>(); // "table:key" being written because the cloud sent it
+/** Write records that came from the cloud without queueing them to be sent back. Only these keys are skipped. */
+export async function applyRemote<T>(keys: string[], fn: () => Promise<T>): Promise<T> {
+  keys.forEach((k) => remoteKeys.add(k));
+  try { return await fn(); } finally { keys.forEach((k) => remoteKeys.delete(k)); }
+}
+export const isRecording = () => recording;
+
 function track(table: string, key: string, op: 'put' | 'delete') {
-  if (!recording || suppress > 0) return;
+  if (!recording || suppress > 0 || remoteKeys.has(table + ':' + key)) return;
   // Fire and forget: the outbox write runs in its own transaction.
   void db.outbox.add({ table, key, op, at: Date.now() }).catch(() => {});
   listeners.forEach((l) => l());
@@ -87,6 +97,14 @@ for (const name of SYNCED_TABLES) {
   t.hook('updating', function (_mods, primKey) { const k = String(primKey); this.onsuccess = () => track(name, k, 'put'); });
   t.hook('deleting', function (primKey) { const k = String(primKey); this.onsuccess = () => track(name, k, 'delete'); });
 }
+
+/** Small files (photos, voice notes, thumbnails, saved frames) follow the diary to the cloud. Videos only upload when the user says so. */
+export const MEDIA_KINDS = ['photo', 'voice', 'frame', 'thumb'] as const;
+export const isMediaId = (id: string) => /^(photo|voice|frame|thumb):/.test(id);
+const blobs = db.table('blobs');
+blobs.hook('creating', function (primKey, obj) { const k = String(primKey ?? obj?.id ?? ''); if (isMediaId(k)) this.onsuccess = () => track('blobs', k, 'put'); });
+blobs.hook('updating', function (_m, primKey) { const k = String(primKey); if (isMediaId(k)) this.onsuccess = () => track('blobs', k, 'put'); });
+blobs.hook('deleting', function (primKey) { const k = String(primKey); if (isMediaId(k)) this.onsuccess = () => track('blobs', k, 'delete'); });
 
 export const uid = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
 export const now = () => Date.now();

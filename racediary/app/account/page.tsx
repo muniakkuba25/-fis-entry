@@ -1,4 +1,4 @@
 'use client';
-import { ComingSoon } from '@/components/coming-soon';
+import { AccountView } from '@/components/account-view';
 
-export default function Page() { return <ComingSoon href="/account/" />; }
+export default function Page() { return <AccountView />; }

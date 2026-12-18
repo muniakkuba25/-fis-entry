@@ -22,6 +22,7 @@ import { DiscTile, RunEditor, VideoThumb, statusTone } from './fields';
 import { WeatherCard } from './weather-card';
 import { ColorChip, KindBadge, conditionsLine, partLabel, sessionTitle } from './session-bits';
 import { ImportWizard } from './import';
+import { CoachComments, CoachPlansForDay, CoachRunRatings } from './coach-notes';
 
 export function DayView() {
   const sp = useSearchParams();
@@ -67,6 +68,7 @@ export function DayView() {
         </div>
       </div>
 
+      <CoachPlansForDay date={d} />
       {sessions === undefined ? <div className="flex justify-center py-16"><Spinner /></div> : !sessions.length ? (
         <Empty icon={<Flag className="h-7 w-7" />} title={t('Nothing recorded on this day', 'Brak wpisów tego dnia')} text={t('Add a training or competition, or import the videos you filmed.', 'Dodaj trening lub zawody albo zaimportuj nagrane filmy.')}
           action={<div className="flex flex-wrap justify-center gap-2"><Button variant="primary" onClick={() => router.push(`/add/?kind=training&date=${d}`)}><Plus className="h-4 w-4" />{t('Add training', 'Dodaj trening')}</Button><Button onClick={() => setImportOpen({})}><Upload className="h-4 w-4" />{t('Import videos', 'Import filmów')}</Button></div>} />
@@ -225,6 +227,7 @@ function SessionBlock({ s, runs, videos, others, onImport }: { s: Session; runs:
           </div>
 
           <NotesBlock s={s} />
+          <CoachComments sessionId={s.id} />
         </div>
       </Card>
 
@@ -297,6 +300,7 @@ function RunCard({ r, s, vids, hl, equipment, isComp, onEdit, onMove, onUp, onDo
       {r.athleteRating != null || r.coachRating != null ? <div className="mt-2 flex gap-3 text-[13px]"><span>{t('Me', 'Ja')}: <b>{r.athleteRating ?? '–'}</b>/10</span><span>{t('Coach', 'Trener')}: <b>{r.coachRating ?? '–'}</b>/10</span></div> : null}
       {r.notes ? <p className="mt-2 whitespace-pre-wrap text-[13.5px]">{r.notes}</p> : null}
       {r.coachFeedback ? <p className="mt-2 whitespace-pre-wrap rounded-xl bg-accent-soft px-3 py-2 text-[13.5px]"><span className="font-semibold">{t('Coach', 'Trener')}:</span> {r.coachFeedback}</p> : null}
+      <CoachRunRatings runId={r.id} />
       {r.mistakes.length || r.strengths.length ? (
         <div className="mt-2 flex flex-wrap gap-1">
           {r.mistakes.map((m) => <Badge key={m} tone="red">{mistakeName(lang, m)}</Badge>)}

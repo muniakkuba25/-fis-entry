@@ -1,0 +1,6 @@
+{
+  "supabaseUrl": "https://YOUR-PROJECT-REF.supabase.co",
+  "supabaseAnonKey": "PASTE-THE-ANON-OR-PUBLISHABLE-KEY-HERE",
+  "maxUploadMB": 50,
+  "storageGB": 1
+}

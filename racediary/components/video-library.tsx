@@ -77,7 +77,7 @@ export function VideoLibrary() {
   const collections = useLiveQuery(async (): Promise<Collection[]> => (await db.collections.toArray()).sort((a, b) => a.name.localeCompare(b.name)), [], [] as Collection[]);
   const est = useLiveQuery(storageEstimate, []);
 
-  useEffect(() => { const v = localStorage.getItem('rd.videoView') as View | null; if (v) setView(v); if (sp.get('import')) setImportOpen(true); const c = sp.get('collection'); if (c) setColl(c); }, [sp]);
+  useEffect(() => { const v = localStorage.getItem('rd.videoView') as View | null; if (v) setView(v); if (sp.get('import')) setImportOpen(true); const c = sp.get('collection'); if (c) setColl(c); if (sp.get('fav')) setF((x) => ({ ...x, fav: true })); }, [sp]);
   const changeView = (v: View) => { setView(v); localStorage.setItem('rd.videoView', v); };
 
   const rows = useMemo(() => (d ? buildRows(d) : []), [d]);

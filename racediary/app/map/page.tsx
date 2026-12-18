@@ -1,4 +1,4 @@
 'use client';
-import { ComingSoon } from '@/components/coming-soon';
+import { SkiMap } from '@/components/ski-map';
 
-export default function Page() { return <ComingSoon href="/map/" />; }
+export default function Page() { return <SkiMap />; }

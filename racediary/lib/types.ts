@@ -251,6 +251,7 @@ export interface Video extends Stamp {
   crop?: { x: number; y: number; w: number; h: number }; // normalised view crop
   reference?: boolean; // a reference video (e.g. another athlete) for comparisons
   converted?: boolean; // converted to MP4 (H.264) on this device; the original file is kept as 'orig:<id>'
+  smallerCopy?: boolean; // made smaller to fit the cloud's largest file; the full-quality original stays on the device that made it
 }
 
 export interface Shape {
@@ -268,6 +269,23 @@ export interface Annotation extends Stamp {
   shapes?: Shape[];
   text?: string;
   author: 'athlete' | 'coach' | 'ai';
+  authorName?: string; // set when a coach wrote it from their own account
+  coachId?: string;
+}
+
+/** Something a coach added to the athlete's diary from the coach's own account. */
+export interface CoachNote extends Stamp {
+  id: string;
+  coachId: string;
+  coachName: string;
+  kind: 'comment' | 'rating' | 'goal' | 'plan';
+  sessionId?: string;
+  runId?: string;
+  videoId?: string;
+  text?: string;
+  rating?: number; // 1-10
+  goal?: { title: string; period: GoalPeriod; deadline?: string; discipline?: Discipline };
+  plan?: { date: string; title: string };
 }
 
 export interface Comparison extends Stamp {
@@ -382,5 +400,5 @@ export interface Profile extends Stamp {
 export interface BlobRec { id: string; blob: Blob; kind: 'video' | 'thumb' | 'photo' | 'voice' | 'frame'; createdAt: number }
 export interface Frame extends Stamp { id: string; videoId: string; t: number; name: string }
 export interface Outbox { seq?: number; table: string; key: string; op: 'put' | 'delete'; at: number }
-export interface Conflict { id: string; table: string; key: string; local: unknown; remote: unknown; at: number }
+export interface Conflict { id: string; table: string; key: string; local: unknown; remote: unknown; at: number; kept?: 'local' | 'remote' }
 export interface Kv { key: string; value: unknown }

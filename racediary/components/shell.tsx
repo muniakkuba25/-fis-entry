@@ -222,6 +222,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return <div className="flex min-h-dvh items-center justify-center"><Logo size={44} /></div>;
   }
   if (profile === null && !bare) return <Onboarding />;
+  if (path.startsWith('/report')) return <main id="main">{children}</main>;
 
   return (
     <div className="min-h-dvh">

@@ -1,4 +1,4 @@
 'use client';
-import { ComingSoon } from '@/components/coming-soon';
+import { PassportView } from '@/components/passport-view';
 
-export default function Page() { return <ComingSoon href="/passport/" />; }
+export default function Page() { return <PassportView />; }

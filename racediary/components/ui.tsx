@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check, ChevronDown, LoaderCircle as Loader2, Ellipsis as MoreHorizontal, X } from 'lucide-react';
 import {
-  createContext, forwardRef, useCallback, useContext, useEffect, useRef, useState,
+  Children, cloneElement, createContext, forwardRef, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
 import { cn, num } from '@/lib/util';
@@ -124,6 +124,16 @@ export function Dot({ color, className }: { color: string; className?: string })
 /* ---------------- form controls ---------------- */
 export function Field({ label, hint, children, className, htmlFor, optional }: { label?: ReactNode; hint?: ReactNode; children: ReactNode; className?: string; htmlFor?: string; optional?: boolean }) {
   const { t } = usePrefs();
+  const auto = useId();
+  // Link the label to a single text control so tapping the label focuses it and screen readers announce it.
+  if (label && !htmlFor && Children.count(children) === 1 && isValidElement(children)) {
+    const el = children as React.ReactElement<{ id?: string }>;
+    const labelable = el.type === Input || el.type === Textarea || el.type === Select || el.type === NumInput || el.type === 'input' || el.type === 'select' || el.type === 'textarea';
+    if (labelable) {
+      htmlFor = el.props.id || auto;
+      if (!el.props.id) children = cloneElement(el, { id: auto });
+    }
+  }
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {label ? (
@@ -409,7 +419,7 @@ export function Stat({ label, value, sub, icon, className, tone }: { label: Reac
 export function KV({ k, v }: { k: ReactNode; v: ReactNode }) {
   return <div className="flex items-baseline justify-between gap-3 border-b border-line py-2 text-sm last:border-0"><span className="text-text-2">{k}</span><span className="num text-right font-medium">{v}</span></div>;
 }
-export function Progress({ value, className, tone = 'accent' }: { value: number; className?: string; tone?: 'accent' | 'gold' | 'good' }) {
-  const c = { accent: 'bg-accent', gold: 'bg-gold', good: 'bg-good' }[tone];
+export function Progress({ value, className, tone = 'accent' }: { value: number; className?: string; tone?: 'accent' | 'gold' | 'good' | 'bad' }) {
+  const c = { accent: 'bg-accent', gold: 'bg-gold', good: 'bg-good', bad: 'bg-bad' }[tone];
   return <div className={cn('h-2 w-full overflow-hidden rounded-full bg-card-3', className)} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}><div className={cn('h-full rounded-full transition-[width] duration-500', c)} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} /></div>;
 }

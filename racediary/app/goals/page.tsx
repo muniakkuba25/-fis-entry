@@ -1,4 +1,4 @@
 'use client';
-import { ComingSoon } from '@/components/coming-soon';
+import { GoalsView } from '@/components/goals-view';
 
-export default function Page() { return <ComingSoon href="/goals/" />; }
+export default function Page() { return <GoalsView />; }

@@ -8,7 +8,7 @@ import { ArrowLeftRight, ChevronLeft, Columns2, Crosshair, Flag, Layers, Link2, 
 import { db, now, save, uid } from '@/lib/db';
 import type { Comparison, Shape, Video } from '@/lib/types';
 import { usePrefs } from '@/lib/i18n';
-import { useBlobUrl } from '@/lib/hooks';
+import { useBlobUrl, useVideoSrc } from '@/lib/hooks';
 import { cn, fmtDate } from '@/lib/util';
 import { PALETTE, type Tool } from '@/lib/draw';
 import { suggestPairs } from '@/lib/pairs';
@@ -131,7 +131,7 @@ function CompareView({ aId, bId, saved }: { aId: string; bId: string; saved?: Co
   const router = useRouter();
   const va = useLiveQuery(async () => db.videos.get(aId), [aId]);
   const vb = useLiveQuery(async () => db.videos.get(bId), [bId]);
-  const srcA = useBlobUrl(aId), srcB = useBlobUrl(bId);
+  const srcA = useVideoSrc(va).src, srcB = useVideoSrc(vb).src;
   const labels = useVideoLabels([aId, bId]);
   const sa = useRef<StageHandle>(null), sb = useRef<StageHandle>(null);
   const getA = useCallback(() => sa.current?.video ?? null, []);

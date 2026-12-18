@@ -12,7 +12,9 @@ import {
 import { db, deleteVideo, now, save, uid } from '@/lib/db';
 import type { Annotation, Frame, Run, Session, Shape, Video } from '@/lib/types';
 import { usePrefs } from '@/lib/i18n';
-import { useBlobUrl } from '@/lib/hooks';
+import { useBlobUrl, useVideoSrc } from '@/lib/hooks';
+import { useCloudStatus } from '@/lib/cloud/status';
+import { downloadVideoToDevice, queueVideoUploads, removeLocalVideoCopy, uploadErrorText, useUploadProgress } from '@/lib/cloud/media';
 import { cn, download, fmtBytes, fmtDate, fmtDateTime, fmtDuration } from '@/lib/util';
 import { PALETTE, WIDTHS, captureFrame, type Tool } from '@/lib/draw';
 import { moveVideo } from '@/lib/video';
@@ -121,8 +123,11 @@ function PlayerInner({ v }: { v: Video }) {
   const { t, lang, locale } = usePrefs();
   const router = useRouter();
   const confirm = useConfirm();
-  const src = useBlobUrl(v.hasBlob ? v.id : null);
-  const blobMissing = useLiveQuery(async () => !(await db.blobs.get(v.id)), [v.id], false);
+  const { src, where } = useVideoSrc(v);
+  const blobMissing = where === 'none';
+  const cloud = useCloudStatus();
+  const upProgress = useUploadProgress().get(v.id);
+  const [fetching, setFetching] = useState<number | null>(null);
   const stage = useRef<StageHandle>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const timeLabel = useRef<HTMLSpanElement>(null);
@@ -327,7 +332,13 @@ function PlayerInner({ v }: { v: Video }) {
       <div className="mb-3 flex items-center gap-2">
         <Link href={back} className={btnClass('secondary', 'icon-sm')} aria-label={t('Back', 'Wstecz')}><ChevronLeft className="h-4 w-4" /></Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[17px] font-bold tracking-tight">{v.name}</h1>
+          <h1 className="flex items-center gap-2 truncate text-[17px] font-bold tracking-tight"><span className="truncate">{v.name}</span>
+            {fetching != null ? <Badge tone="blue">{t('Downloading', 'Pobieranie')} {Math.round(fetching * 100)}%</Badge>
+              : upProgress != null ? <Badge tone="blue">{t('Uploading', 'Wysyłanie')} {Math.round(upProgress * 100)}%</Badge>
+              : v.cloud?.state === 'done' ? <Badge tone="green">{where === 'cloud' ? t('Playing from cloud', 'Z chmury') : t('In cloud', 'W chmurze')}</Badge>
+              : v.cloud?.state === 'error' ? <Badge tone="red" title={uploadErrorText(v.cloud.error, t)}>{t('Upload failed', 'Błąd wysyłania')}</Badge>
+              : v.cloud?.state === 'queued' || v.cloud?.state === 'paused' ? <Badge tone="gray">{v.cloud.state === 'paused' ? t('Upload paused', 'Wstrzymano') : t('Waiting to upload', 'Czeka na wysłanie')}</Badge> : null}
+          </h1>
           <p className="truncate text-xs text-text-2">
             {session ? <>{fmtDate(session.date, locale)} · {sessionTitle(session, lang)}</> : t('Library (no session)', 'Biblioteka (bez treningu)')}
             {v.recordedAt ? <> · {fmtDateTime(v.recordedAt, locale)}</> : null}
@@ -346,7 +357,10 @@ function PlayerInner({ v }: { v: Video }) {
         <Menu label={t('More', 'Więcej')} items={[
           { label: t('Compare with another video', 'Porównaj z innym filmem'), icon: <Columns2 className="h-4 w-4" />, onSelect: () => router.push(`/compare/?a=${v.id}`) },
           { label: t('AI video analysis', 'Analiza AI filmu'), icon: <Sparkles className="h-4 w-4" />, onSelect: () => router.push(`/assistant/?video=${v.id}`) },
-          { label: t('Download original', 'Pobierz oryginał'), icon: <Download className="h-4 w-4" />, onSelect: download0 },
+          cloud.signedIn && !v.demo && where === 'device' && (!v.cloud || v.cloud.state === 'error' || v.cloud.state === 'paused') && { label: t('Upload to my cloud', 'Wyślij do mojej chmury'), icon: <ArrowUpRight className="h-4 w-4" />, onSelect: async () => { const n = await queueVideoUploads([v.id]); if (n) toast.success(t('Uploading. You can keep using the app.', 'Wysyłanie. Możesz dalej korzystać z aplikacji.')); } },
+          cloud.signedIn && where === 'cloud' && { label: t('Keep a copy on this device', 'Zachowaj kopię na tym urządzeniu'), icon: <Download className="h-4 w-4" />, onSelect: async () => { setFetching(0); const ok = await downloadVideoToDevice(v, (p) => setFetching(p)); setFetching(null); toast[ok ? 'success' : 'error'](ok ? t('Saved on this device. It plays without internet now.', 'Zapisano na tym urządzeniu. Działa teraz bez internetu.') : t('Could not download the video.', 'Nie udało się pobrać filmu.')); } },
+          where === 'device' && v.cloud?.state === 'done' && { label: t('Remove from this device (keep in cloud)', 'Usuń z tego urządzenia (zostaw w chmurze)'), icon: <Trash className="h-4 w-4" />, onSelect: async () => { if (await confirm({ title: t('Remove this device’s copy?', 'Usunąć kopię z tego urządzenia?'), body: t('The video stays in your cloud account and still plays when you are online.', 'Film zostaje na koncie w chmurze i nadal działa, gdy jesteś online.'), confirm: t('Remove copy', 'Usuń kopię') })) await removeLocalVideoCopy(v); } },
+          where === 'device' && { label: t('Download original', 'Pobierz oryginał'), icon: <Download className="h-4 w-4" />, onSelect: download0 },
           { label: t('Delete video', 'Usuń film'), icon: <Trash className="h-4 w-4" />, onSelect: remove, danger: true },
         ]} />
       </div>
@@ -358,8 +372,12 @@ function PlayerInner({ v }: { v: Video }) {
           ) : blobMissing && !src ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-white/80">
               <Info className="h-6 w-6" />
-              <p>{v.cloud?.state === 'done' ? t('This video is stored in the cloud. Open Cloud storage to download it to this device.', 'Ten film jest w chmurze. Otwórz Chmurę, aby pobrać go na to urządzenie.') : t('The video file is not on this device.', 'Pliku filmu nie ma na tym urządzeniu.')}</p>
-              <Link href="/cloud/" className={btnClass('secondary', 'sm')}>{t('Cloud storage', 'Chmura')}</Link>
+              <p>{v.cloud?.state === 'done'
+                ? t('This video is in your cloud account. Sign in to watch it here.', 'Ten film jest na Twoim koncie w chmurze. Zaloguj się, aby go tu obejrzeć.')
+                : v.cloud?.state === 'uploading' || v.cloud?.state === 'queued' || v.cloud?.state === 'paused'
+                  ? t('This video is still uploading from the device it was recorded on. It appears here when the upload finishes.', 'Ten film wciąż wysyła się z urządzenia, na którym go dodano. Pojawi się tu po zakończeniu wysyłania.')
+                  : t('The video file is not on this device. It was added on another device and has not been uploaded to the cloud.', 'Pliku filmu nie ma na tym urządzeniu. Dodano go na innym urządzeniu i nie wysłano do chmury.')}</p>
+              <Link href={v.cloud?.state === 'done' ? '/account/' : '/cloud/'} className={btnClass('secondary', 'sm')}>{v.cloud?.state === 'done' ? t('Sign in', 'Zaloguj się') : t('Cloud storage', 'Chmura')}</Link>
             </div>
           ) : (
             <VideoStage ref={stage} src={src} tool={tool} color={color} width={width} shapes={visShapes.map((x) => x.s)} onCommit={commit} onErase={erase}
@@ -508,7 +526,7 @@ function NotesPanel({ v, anns, ct, onSeek, addMarker }: { v: Video; anns: Annota
               <div className="min-w-0 flex-1 text-sm">
                 <div className="mb-0.5 flex items-center gap-1.5 text-xs text-text-2">
                   {a.kind === 'bookmark' ? <><Bookmark className="h-3.5 w-3.5 text-gold" />{t('Bookmark', 'Zakładka')}</> : a.kind === 'comment' ? <><MessageSquareText className="h-3.5 w-3.5" />{t('Comment', 'Komentarz')}</> : <><Pencil className="h-3.5 w-3.5" />{t('Drawing', 'Rysunek')} · {(a.shapes || []).length} · {a.dur > 0 ? `${a.dur} s` : t('to the end', 'do końca')}</>}
-                  {a.author === 'coach' ? <Badge tone="gold">{t('Coach', 'Trener')}</Badge> : a.author === 'ai' ? <Badge tone="blue">AI</Badge> : null}
+                  {a.author === 'coach' ? <Badge tone="gold">{a.authorName || t('Coach', 'Trener')}</Badge> : a.author === 'ai' ? <Badge tone="blue">AI</Badge> : null}
                 </div>
                 {edit === a.id ? (
                   <div className="flex gap-2">
@@ -519,7 +537,7 @@ function NotesPanel({ v, anns, ct, onSeek, addMarker }: { v: Video; anns: Annota
               </div>
               <Menu label={t('Options', 'Opcje')} items={[
                 a.kind !== 'drawing' && { label: t('Edit', 'Edytuj'), onSelect: () => { setEdit(a.id); setEditText(a.text || ''); } },
-                a.kind === 'comment' && { label: a.author === 'coach' ? t('Mark as my comment', 'Oznacz jako mój') : t('Mark as coach comment', 'Oznacz jako trenera'), onSelect: () => save(db.annotations, { ...a, author: a.author === 'coach' ? 'athlete' : 'coach' }) },
+                a.kind === 'comment' && !a.coachId && { label: a.author === 'coach' ? t('Mark as my comment', 'Oznacz jako mój') : t('Mark as coach comment', 'Oznacz jako trenera'), onSelect: () => save(db.annotations, { ...a, author: a.author === 'coach' ? 'athlete' : 'coach' }) },
                 { label: t('Delete', 'Usuń'), danger: true, icon: <Trash className="h-4 w-4" />, onSelect: () => db.annotations.delete(a.id) },
               ]} />
             </li>

@@ -1,4 +1,7 @@
 'use client';
-import { ComingSoon } from '@/components/coming-soon';
+import { Suspense } from 'react';
+import { CoachesView } from '@/components/coaches-view';
 
-export default function Page() { return <ComingSoon href="/coaches/" />; }
+export default function Page() {
+  return <Suspense><CoachesView /></Suspense>;
+}

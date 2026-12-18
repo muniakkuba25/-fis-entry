@@ -1,4 +1,4 @@
 'use client';
-import { ComingSoon } from '@/components/coming-soon';
+import { CloudView } from '@/components/cloud-view';
 
-export default function Page() { return <ComingSoon href="/cloud/" />; }
+export default function Page() { return <CloudView />; }

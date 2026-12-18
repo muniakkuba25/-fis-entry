@@ -157,3 +157,17 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
   .rd-sheet[data-state="open"] { animation: rd-pop-in .22s cubic-bezier(.2,.85,.25,1) }
   .rd-sheet[data-state="closed"] { animation: rd-pop-out .16s ease-in }
 }
+
+/* Printable pages (season report) always use the light palette. */
+.light-scope {
+  --bg: #ffffff; --bg-elev: #ffffff; --card: #ffffff; --card-2: #f3f4f6; --card-3: #e5e7eb;
+  --line: rgba(0, 0, 0, 0.1); --line-strong: rgba(0, 0, 0, 0.18); --text: #111114; --text-2: #4b4b52; --text-3: #75757c;
+  --accent: #0a6fc0; --accent-soft: rgba(10, 111, 192, 0.1); --accent-ink: #fff; --gold: #8c5c00; --gold-soft: rgba(224, 160, 0, 0.14);
+  --good: #1a8a3c; --bad: #c62828; --chart-grid: rgba(0, 0, 0, 0.08);
+  color-scheme: light; background: var(--bg); color: var(--text);
+}
+@media print {
+  html, body { background: #fff !important; }
+  @page { margin: 14mm 12mm; }
+  .report-section { break-inside: avoid; }
+}

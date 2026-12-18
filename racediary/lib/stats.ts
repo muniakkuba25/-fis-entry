@@ -3,20 +3,20 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
 import type { ColorKey } from './labels';
-import type { Discipline, Equipment, FisListPoint, Goal, Place, Run, Service, Session, SnowKind, Video, Wellness } from './types';
+import type { CoachNote as CoachNoteRec, Discipline, Equipment, FisListPoint, Goal, Place, Run, Service, Session, SnowKind, Video, Wellness } from './types';
 import { TECH_KEYS } from './types';
 import { avg, minutesBetween, parseYmd, addDays, today, seasonOf, seasonRange, ymd } from './util';
 
 export interface Data {
   sessions: Session[]; runs: Run[]; videos: Video[]; places: Place[]; equipment: Equipment[]; services: Service[];
-  wellness: Wellness[]; goals: Goal[]; fisList: FisListPoint[];
+  wellness: Wellness[]; goals: Goal[]; fisList: FisListPoint[]; coachNotes: CoachNoteRec[];
   runsBySession: Map<string, Run[]>; videosBySession: Map<string, Video[]>; placeById: Map<string, Place>;
 }
 
 export async function loadData(): Promise<Data> {
-  const [sessions, runs, videos, places, equipment, services, wellness, goals, fisList] = await Promise.all([
+  const [sessions, runs, videos, places, equipment, services, wellness, goals, fisList, coachNotes] = await Promise.all([
     db.sessions.toArray(), db.runs.toArray(), db.videos.toArray(), db.places.toArray(), db.equipment.toArray(), db.services.toArray(),
-    db.wellness.toArray(), db.goals.toArray(), db.fisList.toArray(),
+    db.wellness.toArray(), db.goals.toArray(), db.fisList.toArray(), db.coachNotes.toArray(),
   ]);
   sessions.sort((a, b) => a.date.localeCompare(b.date) || (a.start || '').localeCompare(b.start || '') || a.createdAt - b.createdAt);
   const runsBySession = new Map<string, Run[]>();
@@ -24,7 +24,7 @@ export async function loadData(): Promise<Data> {
   for (const l of runsBySession.values()) l.sort((a, b) => a.n - b.n);
   const videosBySession = new Map<string, Video[]>();
   for (const v of videos) if (v.sessionId) { const l = videosBySession.get(v.sessionId); if (l) l.push(v); else videosBySession.set(v.sessionId, [v]); }
-  return { sessions, runs, videos, places, equipment, services, wellness, goals, fisList, runsBySession, videosBySession, placeById: new Map(places.map((p) => [p.id, p])) };
+  return { sessions, runs, videos, places, equipment, services, wellness, goals, fisList, coachNotes, runsBySession, videosBySession, placeById: new Map(places.map((p) => [p.id, p])) };
 }
 export function useData(): Data | undefined {
   return useLiveQuery(loadData, []);

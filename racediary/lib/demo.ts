@@ -89,7 +89,7 @@ export async function loadDemo(lang: Lang): Promise<number> {
   race(-6, 'SL', 1, 'NJR', 'NJR Slalom Kaunertal', [47.85, 48.2], 91.72, 41.2);
   sessions.sort((a, b) => a.date.localeCompare(b.date));
   const wellness: Wellness[] = [];
-  for (let i = 13; i >= 0; i--) { const date = addDays(base, -i); wellness.push({ id: date, date, sleepH: Math.round((7 + rnd() * 2) * 2) / 2, sleepQ: 6 + Math.floor(rnd() * 4), energy: 5 + Math.floor(rnd() * 5), motivation: 6 + Math.floor(rnd() * 4), mental: 6 + Math.floor(rnd() * 4), stress: 2 + Math.floor(rnd() * 5), legFatigue: 2 + Math.floor(rnd() * 6), soreness: 2 + Math.floor(rnd() * 5), fatigue: 2 + Math.floor(rnd() * 5), rhr: 48 + Math.floor(rnd() * 8), ...stamp } as Wellness); }
+  for (let i = 13; i >= 0; i--) { const date = addDays(base, -i); wellness.push({ id: date, date, sleepH: Math.round((7 + rnd() * 2) * 2) / 2, sleepQ: 6 + Math.floor(rnd() * 4), energy: 5 + Math.floor(rnd() * 5), motivation: 6 + Math.floor(rnd() * 4), mental: 6 + Math.floor(rnd() * 4), stress: 2 + Math.floor(rnd() * 5), legFatigue: 2 + Math.floor(rnd() * 6), soreness: 2 + Math.floor(rnd() * 5), fatigue: 2 + Math.floor(rnd() * 5), rhr: 48 + Math.floor(rnd() * 8), recovery: i % 3 === 0 ? ['stretching'] : [], ...stamp } as Wellness); }
   const goals: Goal[] = [
     { id: uid(), period: 'season', title: pl ? '100 dni na śniegu' : '100 days on snow', metric: 'daysOnSnow', target: 100, start: addDays(base, -60), ...stamp },
     { id: uid(), period: 'technical', title: pl ? 'Lepszy nacisk na nartę zewnętrzną' : 'Better outside ski pressure', metric: 'tech', techKey: 'outsideSki' as TechKey, target: 8, ...stamp },

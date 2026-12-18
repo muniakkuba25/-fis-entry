@@ -1,6 +1,6 @@
 // RaceDiary service worker (generated). The app works offline: pages and app files are cached; your diary itself lives in the browser's database.
 const BASE = "/-fis-entry/diary";
-const CACHE = 'rd-20261218053716';
+const CACHE = 'rd-20261218064723';
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll([BASE + '/', BASE + '/manifest.webmanifest'])).catch(() => {})); });
 self.addEventListener('activate', (e) => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('rd-') && k !== CACHE) await caches.delete(k); await self.clients.claim(); })()); });
 self.addEventListener('fetch', (e) => {
@@ -14,6 +14,15 @@ self.addEventListener('fetch', (e) => {
       const c = await caches.open(CACHE);
       try { const r = await fetch(req); if (r.ok) c.put(new Request(url.origin + url.pathname), r.clone()); return r; }
       catch { return (await c.match(new Request(url.origin + url.pathname))) || (await c.match(BASE + '/')) || Response.error(); }
+    })());
+    return;
+  }
+  if (url.pathname.endsWith('/config.json')) {
+    // cloud settings: always the newest from the network, the cached copy only when offline
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      try { const r = await fetch(req, { cache: 'no-store' }); if (r.ok) c.put(req, r.clone()); else c.delete(req); return r; }
+      catch { return (await c.match(req)) || Response.error(); }
     })());
     return;
   }
