@@ -1,5 +1,8 @@
 /* Fills the FIS alpine entry form PDF by field position, so small differences in field names don't matter,
    and reads a filled one back the same way.
+   The finished PDF is flat: every box is drawn into the page, so it looks the same in every viewer
+   (no extra frames or coloured highlights around the boxes). Its entry data is saved inside the file,
+   so readEntryPdf can still read it.
    fillEntryPdf(PDFLib, fontkit, pdfBytes, fontBytes, data) -> Uint8Array
    readEntryPdf(PDFLib, pdfBytes) -> { competition, dates, respName, respPhone, nsa, categories, men, women, rows, officials, ... } */
 (function (root) {
@@ -79,6 +82,83 @@
     return { N, form, pages, H, cats, women: colG[0], men: colG[colG.length - 1], rows, cell, orow, ocell, placeDate, hasPage2: p1.length > 0 };
   }
 
+  /* pdf-lib draws an empty frame path around each text box and never paints it (the path ends "h h Q").
+     Apple's PDF viewers (iPhone, iPad, Mac) draw it anyway, so every box got a second black line.
+     End that path without painting it ("n"). */
+  const textLook = PDFLib => (field, widget, font) => {
+    const ops = PDFLib.defaultTextFieldAppearanceProvider(field, widget, font);
+    for (let i = 1; i + 1 < ops.length; i++)
+      if (String(ops[i]) === 'h' && String(ops[i - 1]) === 'h' && String(ops[i + 1]) === 'Q') ops[i] = PDFLib.endPath();
+    return ops;
+  };
+
+  /* Draws every box's look into its page and removes the form, so no viewer adds frames or highlights.
+     A tick box uses the look of its own state (AS): paired boxes share one field, and both may be ticked. */
+  function flatten(PDFLib, doc, N) {
+    const C = doc.context, num = a => a.asArray().map(x => x.asNumber());
+    for (const page of doc.getPages()) {
+      const annots = page.node.Annots(); if (!annots) continue;
+      for (let k = annots.size() - 1; k >= 0; k--) {
+        const w = C.lookup(annots.get(k));
+        if (!w || !w.get || String(w.get(N('Subtype'))) !== '/Widget') continue;
+        annots.remove(k);
+        const fl = w.lookup(N('F')); if (fl && (fl.asNumber() & (2 | 32))) continue; /* hidden */
+        const ap = w.lookup(N('AP')); let ref = ap && ap.get(N('N')), look = C.lookup(ref);
+        if (look instanceof PDFLib.PDFDict) { const as = w.get(N('AS')); ref = as ? look.get(as) : undefined; look = C.lookup(ref); }
+        if (!(ref instanceof PDFLib.PDFRef) || !(look instanceof PDFLib.PDFStream)) continue;
+        const bb = look.dict.lookup(N('BBox')), rc = w.lookup(N('Rect')); if (!bb || !rc) continue;
+        const [b0, b1, b2, b3] = num(bb), mx = look.dict.lookup(N('Matrix')), [a, b, c, d, e, f] = mx ? num(mx) : [1, 0, 0, 1, 0, 0];
+        const xs = [], ys = [];
+        for (const [x, y] of [[b0, b1], [b0, b3], [b2, b1], [b2, b3]]) { xs.push(a * x + c * y + e); ys.push(b * x + d * y + f); }
+        const tx0 = Math.min(...xs), ty0 = Math.min(...ys), tw = Math.max(...xs) - tx0, th = Math.max(...ys) - ty0;
+        const r = num(rc), rx = Math.min(r[0], r[2]), ry = Math.min(r[1], r[3]), rw = Math.abs(r[2] - r[0]), rh = Math.abs(r[3] - r[1]);
+        if (!(tw > 0 && th > 0 && rw > 0 && rh > 0)) continue;
+        const sx = rw / tw, sy = rh / th, key = page.node.newXObject('FlatBox', ref);
+        page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(sx, 0, 0, sy, rx - tx0 * sx, ry - ty0 * sy), PDFLib.drawObject(key), PDFLib.popGraphicsState());
+      }
+    }
+    doc.catalog.delete(N('AcroForm'));
+  }
+
+  /* The entry data travels inside the PDF (document info), for reading a flat PDF back. */
+  const DATA_KEY = 'EntryFormData';
+  function infoDict(PDFLib, doc, create) {
+    const C = doc.context; let d = C.lookup(C.trailerInfo.Info);
+    if (d instanceof PDFLib.PDFDict) return d;
+    if (!create) return null;
+    d = C.obj({}); C.trailerInfo.Info = C.register(d); return d;
+  }
+  function savedData(PDFLib, doc) {
+    try {
+      const d = infoDict(PDFLib, doc, false), v = d && d.lookup(PDFLib.PDFName.of(DATA_KEY));
+      if (!v || !v.decodeText) return null;
+      const o = JSON.parse(v.decodeText());
+      return o && o.v === 1 && Array.isArray(o.rows) ? Object.assign(o, { formFound: true }) : null;
+    } catch (e) { return null; }
+  }
+
+  /* What a filled form holds, read from its boxes. */
+  function extract(PDFLib, M) {
+    const N = M.N;
+    const txt = it => { if (!it) return ''; try { const v = it.f.getText(); return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
+    const on = b => { if (!b) return false; const w = b.f.acroField.getWidgets()[b.wi], as = w && w.dict.get(N('AS')); return !!as && String(as) !== '/Off'; };
+    const rows = M.rows.map((_, r) => {
+      const g = c => txt(M.cell[r + ':' + c]);
+      const a = { fis: g('fis'), name: g('name'), yb: g('yb'), arr: g('arr'), dep: g('dep'), disc: DCOLS.filter(c => g(c)) };
+      return a.fis || a.name ? a : null; /* an empty row: the gap between men and women */
+    });
+    while (rows.length && !rows[rows.length - 1]) rows.pop();
+    const roleOf = r => Object.keys(ROLE_ROWS).find(k => ROLE_ROWS[k].includes(r)) || 'service';
+    const officials = [];
+    M.orow.forEach((_, r) => { const name = txt(M.ocell[r + ':name']); if (name) officials.push({ role: roleOf(r), name, arr: txt(M.ocell[r + ':arr']), dep: txt(M.ocell[r + ':dep']) }); });
+    return {
+      formFound: M.rows.length >= 10,
+      competition: txt(M.H.competition), dates: txt(M.H.dates), respName: txt(M.H.respName), respPhone: txt(M.H.respPhone), nsa: txt(M.H.nsa),
+      categories: Object.keys(M.cats).filter(c => on(M.cats[c])), women: on(M.women), men: on(M.men),
+      rows, officials, placeDate: txt(M.placeDate),
+    };
+  }
+
   async function fillEntryPdf(PDFLib, fontkit, pdfBytes, fontBytes, d) {
     const doc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
     doc.registerFontkit(fontkit);
@@ -155,31 +235,19 @@
       pg.drawImage(img, { x: bx, y: by, width: img.width * sc, height: img.height * sc });
     }
 
-    form.updateFieldAppearances(font);
+    /* every text box gets a clean look, also the ones left empty */
+    const look = textLook(PDFLib);
+    for (const f of form.getFields()) if (f instanceof PDFLib.PDFTextField) f.updateAppearances(font, look);
+    const data = extract(PDFLib, M); delete data.formFound;
+    infoDict(PDFLib, doc, true).set(N(DATA_KEY), PDFLib.PDFHexString.fromText(JSON.stringify(Object.assign({ v: 1 }, data))));
+    flatten(PDFLib, doc, N);
     return await doc.save({ updateFieldAppearances: false });
   }
   /* Reads a filled entry form: one made on this page, or the FIS form filled in on a computer.
      A scan or a photo has no form fields, so nothing can be read from it (formFound is false). */
   async function readEntryPdf(PDFLib, pdfBytes) {
     const doc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-    const M = mapForm(PDFLib, doc), N = M.N;
-    const txt = it => { if (!it) return ''; try { const v = it.f.getText(); return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
-    const on = b => { if (!b) return false; const w = b.f.acroField.getWidgets()[b.wi], as = w && w.dict.get(N('AS')); return !!as && String(as) !== '/Off'; };
-    const rows = M.rows.map((_, r) => {
-      const g = c => txt(M.cell[r + ':' + c]);
-      const a = { fis: g('fis'), name: g('name'), yb: g('yb'), arr: g('arr'), dep: g('dep'), disc: DCOLS.filter(c => g(c)) };
-      return a.fis || a.name ? a : null; /* an empty row: the gap between men and women */
-    });
-    while (rows.length && !rows[rows.length - 1]) rows.pop();
-    const roleOf = r => Object.keys(ROLE_ROWS).find(k => ROLE_ROWS[k].includes(r)) || 'service';
-    const officials = [];
-    M.orow.forEach((_, r) => { const name = txt(M.ocell[r + ':name']); if (name) officials.push({ role: roleOf(r), name, arr: txt(M.ocell[r + ':arr']), dep: txt(M.ocell[r + ':dep']) }); });
-    return {
-      formFound: M.rows.length >= 10,
-      competition: txt(M.H.competition), dates: txt(M.H.dates), respName: txt(M.H.respName), respPhone: txt(M.H.respPhone), nsa: txt(M.H.nsa),
-      categories: Object.keys(M.cats).filter(c => on(M.cats[c])), women: on(M.women), men: on(M.men),
-      rows, officials, placeDate: txt(M.placeDate),
-    };
+    return savedData(PDFLib, doc) || extract(PDFLib, mapForm(PDFLib, doc));
   }
 
   root.fillEntryPdf = fillEntryPdf;
