@@ -69,6 +69,7 @@ button.go:hover{background:color-mix(in srgb,var(--red) 85%,#000)}
 button.sm{min-height:36px;padding:0 14px;font-size:14px}
 button:disabled{opacity:.5;cursor:wait}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.mailrow input{flex:1 1 220px;width:auto;min-width:0}
 .mute{color:var(--mute);font-size:14px}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 label{font-size:13px;color:var(--mute);display:block;font-weight:500}
@@ -196,6 +197,9 @@ const today=()=>dayOf(Date.now());
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l').replace(/Ł/g,'L').toLowerCase();
 const flash=(id,t)=>{const el=$(id);if(el)el.textContent=t};
 let CAL=[],BYID={},UPDATED='',FIS=[],db=null,sample=null,me=null;
+/* The sender that emails the PDF to a typed address: the Web app URL of tools/send-entry.gs (Google Apps Script).
+   Empty: "Email PDF" opens the phone's share menu instead. */
+const MAILER_URL='';
 const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
 
 /* ---------- answers ---------- */
@@ -310,8 +314,8 @@ function reviewHtml(){
   <p><strong>${esc(E.comp||'—')}</strong> · ${esc(E.dates||'—')} · ${esc(catLabel(E.category)||'no category')} · ${[men&&'Men',women&&'Women'].filter(Boolean).join(' and ')||'—'}<br><span class="mute">Responsible: ${esc(String(E.resp||'').toUpperCase())} ${esc(E.phone)} · ${esc(E.nsa)}</span></p>
   <div class="scroll"><table><tr><th>FIS Code</th><th>Surname, First Name</th><th>YB</th>${DCOLS.map(c=>`<th>${c}</th>`).join('')}<th>Arrival</th><th>Departure</th></tr>
   ${ordered().slice(0,15).map(a=>{if(!a)return '<tr class="gap"><td colspan="11"></td></tr>';const d=discFor(a);return `<tr><td class="nowrap">${a.fis?esc(a.fis):'<span class="tag no">needed</span>'}</td><td>${esc((a.last+' '+a.first).toUpperCase())}</td><td>${esc(a.yb)}</td>${DCOLS.map(c=>`<td class="x" data-dx="${esc(a.key)}|${c}" role="button" tabindex="0" aria-label="${c} ${esc(a.last)}">${d[c]?'X':''}</td>`).join('')}<td class="nowrap">${esc(short(E.arr))}</td><td class="nowrap">${esc(short(E.dep))}</td></tr>`}).join('')||'<tr><td colspan="11" class="mute">No athletes yet.</td></tr>'}</table></div>
-  <div class="row"><button class="go" id="dlPdf">Download PDF</button><button class="go" id="mailPdf">Email PDF</button></div>
-  <p class="help">Email PDF opens your phone’s share menu with the PDF attached: choose Mail or Gmail, type the address and press Send.</p>
+  <div class="row"><button class="go" id="dlPdf">Download PDF</button></div>
+  ${mailBox('f')}
   <div class="msg" id="outMsg" role="status"></div>
   <div class="row"><button class="sm" id="newEntry">Start a new entry form</button></div>`;
 }
@@ -326,8 +330,8 @@ function renderQuick(){
   <h3>3. Coach</h3><p class="help">The coach is responsible for the entry and signs the form.</p>
   <div class="grid"><label>Coach name<input data-coach="1" value="${esc(E.resp)}" placeholder="e.g. Michael Johnson" autocomplete="name"></label><label>Coach phone<input data-e="phone" type="tel" value="${esc(E.phone)}" placeholder="e.g. +1 555 010 0199" autocomplete="tel"></label></div>
   <p class="help" style="margin-top:10px">Coach signature</p><canvas class="pad" id="kpad" aria-label="Coach signature"></canvas><div class="row"><button class="sm" id="kpadClear">Clear signature</button><span class="mute" id="ksigNote">${E.sig?'Signature saved.':'Not signed yet.'}</span></div>
-  <div class="row"><button class="go" id="kdl">Download PDF</button><button class="go" id="kmail">Email PDF</button><button class="sm" id="kclear">Clear all answers</button></div>
-  <p class="help">Email PDF opens your phone’s share menu with the PDF attached: choose Mail or Gmail, type the address and press Send.</p><div class="msg" id="kMsg" role="status"></div>`;
+  <div class="row"><button class="go" id="kdl">Download PDF</button><button class="sm" id="kclear">Clear all answers</button></div>
+  ${mailBox('k')}<div class="msg" id="kMsg" role="status"></div>`;
   initPad('kpad','ksigNote');
 }
 function renderProg(){$('prog').innerHTML=QS.map((x,i)=>`<button class="${i===qi?'on':x.ok()?'done':''}" data-go="${i}" title="${esc(x.t)}" aria-label="Question ${i+1}: ${esc(x.t)}">${i+1}</button>`).join('')}
@@ -394,10 +398,12 @@ for(const ID of ['q','quick'])$(ID).addEventListener('click',e=>{
   if(t.id==='delTr'){E.trainers.pop();renderQ()}
   if(t.id==='padClear'||t.id==='kpadClear'){E.sig='';renderQ()}
   if(t.id==='kdl')myPdf(t,'kMsg');
-  if(t.id==='kmail')myPdf(t,'kMsg','email');
+  if(t.id==='kShare')myPdf(t,'kMsg','email');
+  if(t.id==='kSend')myPdf(t,'kMsg','send');
   if(t.id==='kclear'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Clear everything?';return}E=blank();rq='';aq='';krq='';kaq='';qi=0;renderQ()}
   if(t.id==='dlPdf')myPdf(t);
-  if(t.id==='mailPdf')myPdf(t,'outMsg','email');
+  if(t.id==='fShare')myPdf(t,'outMsg','email');
+  if(t.id==='fSend')myPdf(t,'outMsg','send');
   if(t.id==='newEntry'){const keep={resp:E.resp,phone:E.phone,nsa:E.nsa,captain:E.captain,trainers:E.trainers,doctor:E.doctor,physio:E.physio,tech:E.tech,service:E.service,place:E.place,sig:E.sig,contact:E.contact};E={...blank(),...keep};rq='';aq='';krq='';kaq='';go(0)}
 });
 $('q').addEventListener('keydown',e=>{const x=e.target.closest('td[data-dx]');if(x&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleX(x)}});
@@ -501,6 +507,33 @@ document.addEventListener('click',e=>{
   const n=shareReady.files.length;navigator.share(shareReady).then(()=>{shareReady=null;flash(msg,sentMsg(n))})
     .catch(err=>{if(err&&err.name==='AbortError'){flash(msg,'Not sent.');return}flash(msg,'Could not open the share menu: '+(err&&err.message||err))});
 });
+/* Send the PDF to the address typed in the box: the sender (MAILER_URL) emails it. */
+const savedTo=()=>{try{return localStorage.getItem('fisEntry.to')||''}catch(e){return ''}};
+function mailBox(id,many){
+  if(MAILER_URL)return `<div class="row mailrow"><input type="email" id="${id}To" value="${esc(savedTo())}" placeholder="Email, e.g. name@example.com" autocomplete="email" inputmode="email" aria-label="Email address to send the PDF to"><button class="go" id="${id}Send">Send to email</button></div>
+  <p class="help">Type an email address and press Send: the PDF${many?'s arrive':' arrives'} in that inbox in a minute or two.</p>`;
+  return `<div class="row"><button class="go" id="${id}Share">${many?'Email all forms':'Email PDF'}</button></div>
+  <p class="help">Email opens your phone’s share menu with the PDF${many?'s':''} attached: choose Mail or Gmail, type the address and press Send.</p>`;
+}
+document.addEventListener('input',e=>{if(e.target.closest('.mailrow'))try{localStorage.setItem('fisEntry.to',e.target.value.trim())}catch(_){}});
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const MAIL_ERR={email:'That email address doesn’t look right.',limit:'This address already got 10 emails today. Try again tomorrow, or use Download PDF.',busy:'The email sender has reached its limit for today. Use Download PDF instead.',size:'The PDF is too big to email. Use Download PDF instead.',pdf:'Could not send this file.',nofile:'There is nothing to send.'};
+async function sendPdf(list,msgId,b){
+  const inp=b.closest('.mailrow')&&b.closest('.mailrow').querySelector('input'),to=(inp&&inp.value||'').trim();
+  if(!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[A-Za-z]{2,}$/.test(to)){flash(msgId,'Type the email address to send the PDF to.');if(inp)inp.focus();return}
+  try{localStorage.setItem('fisEntry.to',to)}catch(e){}
+  b.disabled=true;flash(msgId,'Filling the form…');
+  try{
+    const files=[];for(const S of list){const out=await pdfFor(S);files.push({name:pdfName(S),data:b64(out)})}
+    flash(msgId,'Sending to '+to+'…');
+    const S0=list[0],race=[S0.comp,S0.dates].filter(Boolean).join(' – ');
+    const r=await fetch(MAILER_URL,{method:'POST',body:JSON.stringify({to,race,files})}); // plain text body: no CORS preflight
+    const j=await r.json().catch(()=>({ok:false,error:'server'}));
+    if(j&&j.ok)flash(msgId,'Sent to '+to+'. It arrives in a minute or two; if not, look in the spam folder.');
+    else flash(msgId,MAIL_ERR[j&&j.error]||'Could not send the email. Try again, or use Download PDF.');
+  }catch(err){flash(msgId,'Could not send the email ('+(err&&err.message||err)+'). Check the internet connection, or use Download PDF.')}
+  finally{b.disabled=false}
+}
 async function myPdf(b,msg='outMsg',how='save'){
   if(msg==='kMsg'){
     const n=[!E.aths.length&&'athletes (question 1)',!E.raceIds.length&&'the race (question 2)',!E.resp&&'coach name',!E.phone&&'coach phone',!E.sig&&'coach signature'].filter(Boolean);
@@ -511,7 +544,7 @@ async function myPdf(b,msg='outMsg',how='save'){
   const m=missing().filter(x=>x[0]!==qIndex('done')&&!x[1].startsWith('FIS code missing'));
   if(m.length){flash(msg,'Please answer first: '+m.map(x=>x[1]).join('; ')+'.');return}
   const S=snapshot(await trimmedSigUrl());
-  if(how==='email')emailPdf([S],msg,b);else savePdf(S,msg,b);
+  if(how==='email')emailPdf([S],msg,b);else if(how==='send')sendPdf([S],msg,b);else savePdf(S,msg,b);
 }
 
 
@@ -567,7 +600,7 @@ Never invent FIS codes. Dates without a year are in the 2026/27 season. Europa C
 });
 
 /* ---------- shared with combine.js (Combine entries) ---------- */
-window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,CAL:()=>CAL,getLibs,savePdf,emailPdf,trimSig};
+window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,CAL:()=>CAL,getLibs,savePdf,emailPdf,sendPdf,mailBox,trimSig};
 
 /* ---------- start ---------- */
 load();renderQ();show(fromHash(),false);

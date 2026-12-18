@@ -193,12 +193,12 @@
       fileName: name.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf',
     };
   }
-  async function download(i, btn, email) {
+  async function download(i, btn, how) {
     const n = needed();
     if (n.length) { flash('cMsg', 'Still needed: ' + n.join(', ') + '.'); return; }
     if (!C.place.trim()) C.place = placeOf(C.comp);
     const F = forms(), m = mainCoach(), sig = await A.trimSig(C.sig), offs = officials().list;
-    if (email) A.emailPdf(F.map((_, j) => snap(j, F, m, sig, offs)), 'cMsg', btn); // every form in one email
+    if (how) A[how === 'send' ? 'sendPdf' : 'emailPdf'](F.map((_, j) => snap(j, F, m, sig, offs)), 'cMsg', btn); // every form in one email
     else A.savePdf(snap(i, F, m, sig, offs), 'cMsg', btn);
   }
 
@@ -263,9 +263,9 @@
       <p class="help" style="margin-top:12px">Main coach’s signature${m ? ' (' + esc(String(m.name).toUpperCase()) + ')' : ''}</p>
       <canvas class="pad" id="cpad" aria-label="Main coach signature"></canvas>
       <div class="row"><button class="sm" id="cpadClear">Clear signature</button><span class="mute" id="csigNote">${C.sig ? 'Signature saved.' : 'Not signed yet.'}</span></div>
-      <div class="row">${(F.length > 1 ? F : [F[0]]).map((f, i) => `<button class="go" data-cdl="${i}">${F.length > 1 ? `Download form ${i + 1} of ${F.length}` : 'Download PDF'}</button>`).join('')}<button class="go" data-cmail="1">${F.length > 1 ? 'Email all forms' : 'Email PDF'}</button>
+      <div class="row">${(F.length > 1 ? F : [F[0]]).map((f, i) => `<button class="go" data-cdl="${i}">${F.length > 1 ? `Download form ${i + 1} of ${F.length}` : 'Download PDF'}</button>`).join('')}
         <button class="sm" id="cReset">Start again</button></div>
-      <p class="help">Email opens your phone’s share menu with the PDF${F.length > 1 ? 's' : ''} attached: choose Mail or Gmail, type the address and press Send.</p>` : ''}
+      ${A.mailBox('c', F.length > 1)}` : ''}
       <div class="msg" id="cMsg" role="status"></div>`;
     if (people) pad();
   }
@@ -335,7 +335,8 @@
     if (t.dataset.cg) { const a = athOf(t.dataset.cg); if (a) { a.g = a.g === 'F' ? 'M' : 'F'; a.gUser = true; save(); render(); } return; }
     if (t.dataset.cdx) { const [k, c] = t.dataset.cdx.split('|'), a = athOf(k); if (a) { a.disc[c] = !a.disc[c]; a.discUser = true; t.setAttribute('aria-pressed', String(!!a.disc[c])); save(); } return; }
     if (t.dataset.cdl != null) { download(+t.dataset.cdl, t); return; }
-    if (t.dataset.cmail != null) { download(0, t, true); return; }
+    if (t.id === 'cShare') { download(0, t, 'email'); return; }
+    if (t.id === 'cSend') { download(0, t, 'send'); return; }
     if (t.dataset.ccat) { const cur = category().split(',').filter(Boolean), c = t.dataset.ccat; C.cats = cur.includes(c) ? cur.filter(x => x !== c) : [...cur, c]; C.catsUser = true; save(); render(); return; }
     if (t.id === 'cPasteOpen') { pasteOpen = !pasteOpen; render(); if (pasteOpen) { const ta = document.getElementById('cPaste'); if (ta) ta.focus(); } return; }
     if (t.id === 'cPasteClose') { pasteOpen = false; pasteDraft = ''; pasteHtml = ''; pasteText = ''; render(); return; }
