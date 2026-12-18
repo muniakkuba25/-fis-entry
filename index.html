@@ -199,7 +199,7 @@ const flash=(id,t)=>{const el=$(id);if(el)el.textContent=t};
 let CAL=[],BYID={},UPDATED='',FIS=[],db=null,sample=null,me=null;
 /* The sender that emails the PDF to a typed address: the Web app URL of tools/send-entry.gs (Google Apps Script).
    Empty: "Email PDF" opens the phone's share menu instead. */
-const MAILER_URL='';
+const MAILER_URL='https://script.google.com/macros/s/AKfycbzFNcqbkcB2GF-sQfPVcGFhao7KSQXsejWbrGkpY3_RAY146kKK7YSINSQmTRLeDVPNTg/exec';
 const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
 
 /* ---------- answers ---------- */
