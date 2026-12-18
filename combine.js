@@ -11,7 +11,7 @@
   const RC = {}; /* the FIS list index for readdoc.js, kept between reads */
   const docCtx = () => Object.assign(RC, { FIS: A.FIS(), CAL: A.CAL ? A.CAL() : [], today: today() });
   const loadJs = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('reload the page and try again')); document.head.appendChild(s); });
-  const loadReader = async () => { if (!window.readDoc) await loadJs('readdoc.js?v=1'); return window.readDoc; };
+  const loadReader = async () => { if (!window.readDoc) await loadJs('readdoc.js?v=' + (window.APPV || 1)); return window.readDoc; };
   const LS = 'fisCombine.v1';
   const ROLES = [['main', 'Main coach'], ['coach', 'Coach'], ['captain', 'Team captain'], ['doctor', 'Doctor'], ['physio', 'Physiotherapist'], ['technician', 'Technician'], ['service', 'Service']];
   const FORM_ROLE = { captain: 'captain', trainer: 'coach', doctor: 'doctor', physio: 'physio', technician: 'technician', service: 'service' };
@@ -107,7 +107,7 @@
     flash('cMsg', `Reading ${list.length} file${list.length === 1 ? '' : 's'}…`);
     try {
       await A.getLibs();
-      if (!window.readEntryPdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'fill.js?v=' + Date.now(); s.onload = res; s.onerror = () => rej(new Error('reload the page and try again')); document.head.appendChild(s); });
+      if (!window.readEntryPdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'fill.js?v=' + (window.APPV || Date.now()); s.onload = res; s.onerror = () => rej(new Error('reload the page and try again')); document.head.appendChild(s); });
     } catch (e) { flash('cMsg', 'Could not start reading: ' + (e && e.message || e)); return; }
     for (const f of list) {
       try {

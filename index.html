@@ -457,10 +457,13 @@ function formData(S,sigBytes){
 }
 const urlBytes=u=>{if(!u)return null;const b=atob(u.split(',')[1]||''),x=new Uint8Array(b.length);for(let i=0;i<b.length;i++)x[i]=b.charCodeAt(i);return x.length?x:null};
 let libs=null;
+/* Version of the page's own script files: change it whenever fill.js, combine.js or readdoc.js change,
+   so phones load the new files instead of an old saved copy. (Also in the combine.js script tag below.) */
+window.APPV='2026-12-18b';
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('could not load '+src));document.head.appendChild(s)});
 async function getLibs(){
   if(!libs)libs=(async()=>{
-    await loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js');await loadScript('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js');await loadScript('fill.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js');await loadScript('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js');await loadScript('fill.js?v='+window.APPV);
     const [font,form]=await Promise.all([fetch('font.ttf').then(r=>r.arrayBuffer()),fetch('blank-form.pdf').then(r=>{if(!r.ok)throw new Error('the blank form could not be loaded');return r.arrayBuffer()})]);
     return{font,form};
   })();
@@ -618,6 +621,6 @@ Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('
 })();
 }
 </script>
-<script src="combine.js"></script>
+<script src="combine.js?v=2026-12-18b"></script>
 </body>
 </html>
