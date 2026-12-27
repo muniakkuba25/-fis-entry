@@ -3,7 +3,12 @@ on:
   schedule:
     - cron: '47 4,17 * * *'   # full: every race and the FIS list, about 5:47 and 18:47 Polish time
     - cron: '17 * * * *'      # quick: the races of the next two weeks, every hour
-  workflow_dispatch:
+  workflow_dispatch:   # by hand, from the Actions tab
+    inputs:
+      quick:
+        description: 'Only the races of the next two weeks'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:          # one refresh at a time; a run that is late waits for the one before it
@@ -20,7 +25,7 @@ jobs:
           python-version: '3.12'
       - name: Download the FIS calendar (and, twice a day, the points list)
         run: |
-          if [ "${{ github.event.schedule }}" = "17 * * * *" ]; then
+          if [ "${{ github.event.schedule }}" = "17 * * * *" ] || [ "${{ inputs.quick }}" = "true" ]; then
             python3 -I tools/refresh.py . --quick
           else
             python3 -I tools/refresh.py .
