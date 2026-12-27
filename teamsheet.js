@@ -313,7 +313,7 @@
 
   async function loadTabs(force) {
     if (busy || !S.id) return;
-    if (!force && tabs && Date.now() - tabsAt < 5 * 60e3) return;
+    if (!force && tabs && Date.now() - tabsAt < 60e3) return;
     busy = true; tabsErr = ''; render();
     try {
       const L = parseTabList(await getText(`${base()}/htmlview`));
@@ -322,16 +322,16 @@
       if (!tabs.length) throw new Error('This sheet has no tabs named like a race (e.g. “2-4.01 Telfs”).');
       tabsAt = Date.now(); if (L.title) { S.title = L.title; saveS(); }
     } catch (e) { tabsErr = e.message || BAD; }
-    busy = false; render(); loadHeads();
+    busy = false; render(); loadHeads(force);
   }
   /* The list shows what each upcoming tab's head says (category, events, deadline, sent or not): read those few cells
      in the background, four tabs at a time, and redraw only the list, so typing in the search box isn't disturbed. */
   let hGen = 0, listTimer = 0;
   const relist = () => { if (listTimer) return; listTimer = setTimeout(() => { listTimer = 0; const L = !open && D.getElementById('tList'); if (L && A.CAL().length) L.innerHTML = listHtml(); }, 300); };
-  function loadHeads() {
+  function loadHeads(force) {
     const g = ++hGen, id = S.id, now = today();
     if (!tabs || !id) return;
-    const queue = tabs.filter(t => { const c = T[t.gid]; if (c && c.lh && c.lhAt >= tabsAt) return false; const ds = tabDates(t.n, c && (c.h || c.lh), y0(), A.CAL()); return !ds.length || ds[ds.length - 1] >= now; });
+    const queue = tabs.filter(t => { const c = T[t.gid]; if (c && c.lh && (force ? c.lhAt >= tabsAt : Date.now() - c.lhAt < 5 * 60e3)) return false; const ds = tabDates(t.n, c && (c.h || c.lh), y0(), A.CAL()); return !ds.length || ds[ds.length - 1] >= now; });
     const work = async () => {
       for (let t; g === hGen && S.id === id && (t = queue.shift());) {
         try {
@@ -345,7 +345,7 @@
   }
   async function loadTab(gid, force) {
     const c = T[gid] || (T[gid] = {});
-    if (c.busy || (!force && c.h && Date.now() - c.at < 5 * 60e3)) return;
+    if (c.busy || (!force && c.h && Date.now() - c.at < 60e3)) return;
     c.busy = true; c.err = ''; render();
     try {
       const [head, ppl] = await Promise.all([getText(gviz(gid, 'A1:M2')), getText(gviz(gid, 'A3:L400', 'select A,B,C,D,J,L'))]);
@@ -507,7 +507,7 @@
 @media(max-width:420px){.trow{gap:10px;padding:10px 12px}.trow .td{width:78px;font-size:14px}}`;
   D.head.appendChild(css);
 
-  /* the screen shows: read the sheet (again, if it was read more than 5 minutes ago) */
+  /* the screen shows, or the app comes back: read the sheet again if it was read more than a minute ago */
   const shown = () => { render(); if (S.id) { loadTabs(false); if (open) loadTab(open); } };
   D.addEventListener('entryscreen', e => { if (e.detail === 'team') shown(); });
   /* the FIS calendar and list load after this script */
@@ -515,4 +515,5 @@
   setTimeout(() => clearInterval(wait), 30000);
   const band = D.getElementById('teamBand');
   if (band && !band.hidden) shown(); else render(); /* opened straight on #team-races */
+  D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible' && band && !band.hidden) shown(); });
 })(typeof window !== 'undefined' ? window : globalThis);

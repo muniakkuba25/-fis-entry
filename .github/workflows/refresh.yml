@@ -1,24 +1,39 @@
 name: Refresh FIS calendar and FIS list
 on:
   schedule:
-    - cron: '47 4,17 * * *'   # about 5:47 and 18:47 Polish time
+    - cron: '47 4,17 * * *'   # full: every race and the FIS list, about 5:47 and 18:47 Polish time
+    - cron: '17 * * * *'      # quick: the races of the next two weeks, every hour
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:          # one refresh at a time; a run that is late waits for the one before it
+  group: refresh
+  cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Download the FIS calendar and points list
-        run: python3 -I tools/refresh.py .
+      - name: Download the FIS calendar (and, twice a day, the points list)
+        run: |
+          if [ "${{ github.event.schedule }}" = "17 * * * *" ]; then
+            python3 -I tools/refresh.py . --quick
+          else
+            python3 -I tools/refresh.py .
+          fi
       - name: Save the new data
         run: |
           git config user.name "fis-refresh-bot"
           git config user.email "actions@users.noreply.github.com"
           git add calendar.json athletes.json
-          git diff --cached --quiet || git commit -m "Update FIS calendar and FIS list"
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Update FIS calendar and FIS list"
+          for i in 1 2 3 4; do
+            git pull -q --rebase && git push -q && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

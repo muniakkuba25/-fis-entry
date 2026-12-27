@@ -475,7 +475,7 @@ const urlBytes=u=>{if(!u)return null;const b=atob(u.split(',')[1]||''),x=new Uin
 let libs=null;
 /* Version of the page's own script files: change it whenever fill.js, combine.js or readdoc.js change,
    so phones load the new files instead of an old saved copy. (Also in the combine.js script tag below.) */
-window.APPV='2026-12-27a';
+window.APPV='2026-12-27b';
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('could not load '+src));document.head.appendChild(s)});
 async function getLibs(){
   if(!libs)libs=(async()=>{
@@ -623,22 +623,38 @@ window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,f
 
 /* ---------- start ---------- */
 load();renderQ();show(fromHash(),false);
-Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('athletes.json',{cache:'no-cache'}).then(r=>r.json())]).then(([c,a])=>{
+let dataAt=0,verAt=0;
+const getData=()=>Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('athletes.json',{cache:'no-cache'}).then(r=>r.json())]);
+function useData(c,a){
   const all=Array.isArray(c)?c:c.races;UPDATED=c.updated||'';
-  all.forEach(r=>BYID[r.id]=r);const t=today();CAL=all.filter(r=>r.date>=t);FIS=a;
+  BYID={};all.forEach(r=>BYID[r.id]=r);const t=today();CAL=all.filter(r=>r.date>=t);FIS=a;dataAt=Date.now();
   catFromRaces();save(); /* also fixes answers saved when one form held one category only */
   if(!E.raceSnap&&E.raceIds.length)E.raceSnap=E.raceIds.map(id=>BYID[id]).filter(Boolean).map(r=>({id:r.id,date:r.date,codex:r.codex,disc:r.disc,g:r.g,place:r.place}));
-  if(UPDATED)$('foot').textContent='FIS calendar and FIS codes from fis-ski.com, last updated '+new Date(UPDATED).toLocaleString([],{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'. Updated every day; cancelled and moved races are flagged. Check the filled form against the official invitation before you send it.';
-  renderQ();
-}).catch(()=>flash('fillMsg','Could not load the FIS calendar and list. Reload the page.'));
+  if(UPDATED)$('foot').textContent='FIS calendar and FIS codes from fis-ski.com, last checked '+new Date(UPDATED).toLocaleString([],{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'. Races in the next two weeks are checked every hour, all races twice a day; cancelled and moved races are flagged. Check the filled form against the official invitation before you send it.';
+}
+getData().then(([c,a])=>{useData(c,a);renderQ()}).catch(()=>flash('fillMsg','Could not load the FIS calendar and list. Reload the page.'));
+/* When the page opens or comes back (a Home Screen app stays open in the background): load a newer version of the
+   page if there is one (the answers are kept on this phone), and newer FIS data. */
+async function freshen(){
+  if(Date.now()-verAt<60e3)return;verAt=Date.now();
+  try{
+    const t=await(await fetch(location.href.split('#')[0],{cache:'reload'})).text(),m=t.match(/window\.APPV='([^']+)'/);
+    if(m&&m[1]!==window.APPV){let tried='';try{tried=sessionStorage.getItem('appvTried')||''}catch(e){}
+      if(tried!==m[1]){try{sessionStorage.setItem('appvTried',m[1])}catch(e){}location.reload();return}}
+  }catch(e){/* offline: try next time */}
+  if(dataAt&&Date.now()-dataAt>10*60e3)getData().then(([c,a])=>{const was=UPDATED;useData(c,a);if(UPDATED!==was){if(screen==='quick'||screen==='full')renderQ();document.dispatchEvent(new CustomEvent('entryscreen',{detail:screen}))}}).catch(()=>{});
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
+window.addEventListener('pageshow',e=>{if(e.persisted)freshen()});
+setTimeout(freshen,1500);
 (async()=>{
   if(!window.claude||!window.claude.use){$('aiNote').textContent='Claude is not available here: answer the questions above.';return}
   claude.use('sample').then(s=>{sample=s;if(!s){$('aiNote').textContent='Claude is not available in this view: answer the questions above.';$('fill').disabled=true}});
 })();
 }
 </script>
-<script src="combine.js?v=2026-12-27a"></script>
-<script src="teamsheet.js?v=2026-12-27a"></script>
+<script src="combine.js?v=2026-12-27b"></script>
+<script src="teamsheet.js?v=2026-12-27b"></script>
 <script src="home-guide.js?v=2026-12-18c" data-key="entry" data-lang="en" data-again="You can open this guide again from the menu: “Add it to your Home Screen”." defer></script>
 </body>
 </html>
