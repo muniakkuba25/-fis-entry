@@ -148,6 +148,7 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
     <button class="tile" data-screen="combine"><span class="num">3</span><span><strong>Combine entries</strong><small>Several coaches’ forms for the same place become one.</small></span><span class="arrow" aria-hidden="true">→</span></button>
     <a class="tile" href="compare/"><span class="num">4</span><span><strong>Compare your runs</strong><small>Two videos of the same course on top of each other: who is ahead, and where.</small></span><span class="arrow" aria-hidden="true">→</span></a>
     <a class="tile" href="diary/"><span class="num">5</span><span><strong>Training diary</strong><small>RaceDiary: your training days, races, videos, snow and equipment in one private diary.</small></span><span class="arrow" aria-hidden="true">→</span></a>
+    <button class="tile" data-screen="team"><span class="num">6</span><span><strong>Team races</strong><small>Pick a race from your team’s Google Sheet: its athletes and coaches go on the entry form.</small></span><span class="arrow" aria-hidden="true">→</span></button>
   </nav>
   <p class="hgline" data-home-guide hidden><button type="button" data-home-guide-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg><span><b>Add it to your Home Screen</b><small>Then it opens like an app: full screen, with its own icon.</small></span></button></p>
 </div></section>
@@ -181,6 +182,12 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
   <div class="step"><span class="num">3</span><h2>Combine entries</h2></div>
   <p class="mute">Several coaches made entry forms for the same place? Put them into one form: choose the PDFs, tick who goes, pick the main coach and the ski association, sign and download.</p>
   <div id="comb"><p class="mute">Loading…</p></div>
+</div></section>
+
+<section class="band" id="teamBand" hidden><div class="wrap card">
+  <div class="step"><span class="num">6</span><h2>Team races</h2></div>
+  <p class="mute">The races in your team’s Google Sheet. Pick one: its athletes, its coaches and the race from the FIS calendar go on the entry form.</p>
+  <div id="team"><p class="mute">Loading…</p></div>
 </div></section>
 
 <footer class="band mute"><div class="wrap" id="foot">FIS calendar and FIS codes as copied from fis-ski.com on 11.12.2026. Check the filled form against the official invitation before you send it.</div></footer>
@@ -353,8 +360,8 @@ function renderQ(){
   renderQuick();
   save();
 }
-/* ---------- screens: the menu, 1 quick entry, 2 full entry, 3 combine entries ---------- */
-const SCREENS={home:'homeBand',quick:'quickBand',full:'wizBand',combine:'combBand'},HASH={quick:'quick-entry',full:'full-entry',combine:'combine'};
+/* ---------- screens: the menu, 1 quick entry, 2 full entry, 3 combine entries, 6 team races ---------- */
+const SCREENS={home:'homeBand',quick:'quickBand',full:'wizBand',combine:'combBand',team:'teamBand'},HASH={quick:'quick-entry',full:'full-entry',combine:'combine',team:'team-races'};
 let screen='home';
 function show(s,push){
   if(!SCREENS[s])s='home';screen=s;
@@ -468,7 +475,7 @@ const urlBytes=u=>{if(!u)return null;const b=atob(u.split(',')[1]||''),x=new Uin
 let libs=null;
 /* Version of the page's own script files: change it whenever fill.js, combine.js or readdoc.js change,
    so phones load the new files instead of an old saved copy. (Also in the combine.js script tag below.) */
-window.APPV='2026-12-18b';
+window.APPV='2026-12-27a';
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('could not load '+src));document.head.appendChild(s)});
 async function getLibs(){
   if(!libs)libs=(async()=>{
@@ -612,7 +619,7 @@ Never invent FIS codes. Dates without a year are in the 2026/27 season. Europa C
 });
 
 /* ---------- shared with combine.js (Combine entries) ---------- */
-window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,CAL:()=>CAL,getLibs,savePdf,emailPdf,sendPdf,mailBox,trimSig};
+window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,CAL:()=>CAL,getLibs,savePdf,emailPdf,sendPdf,mailBox,trimSig,show};
 
 /* ---------- start ---------- */
 load();renderQ();show(fromHash(),false);
@@ -630,7 +637,8 @@ Promise.all([fetch('calendar.json',{cache:'no-cache'}).then(r=>r.json()),fetch('
 })();
 }
 </script>
-<script src="combine.js?v=2026-12-18b"></script>
+<script src="combine.js?v=2026-12-27a"></script>
+<script src="teamsheet.js?v=2026-12-27a"></script>
 <script src="home-guide.js?v=2026-12-18c" data-key="entry" data-lang="en" data-again="You can open this guide again from the menu: “Add it to your Home Screen”." defer></script>
 </body>
 </html>

@@ -12,7 +12,11 @@
   const docCtx = () => Object.assign(RC, { FIS: A.FIS(), CAL: A.CAL ? A.CAL() : [], today: today() });
   const loadJs = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('reload the page and try again')); document.head.appendChild(s); });
   const loadReader = async () => { if (!window.readDoc) await loadJs('readdoc.js?v=' + (window.APPV || 1)); return window.readDoc; };
-  const LS = 'fisCombine.v1';
+  const LS = 'fisCombine.v1', PH = 'fisPhones.v1';
+  /* coaches' phones, remembered on this phone for the next entry (also used by 6 · Team races) */
+  const book = () => { try { return JSON.parse(localStorage.getItem(PH) || '{}') || {}; } catch (e) { return {}; } };
+  const keepPhone = (k, v) => { if (!k) return; const b = book(); v = String(v || '').trim(); if (v) b[k] = v; else delete b[k]; try { localStorage.setItem(PH, JSON.stringify(b)); } catch (e) {} };
+  let topMsg = ''; /* what 6 · Team races just put here (not saved) */
   const ROLES = [['main', 'Main coach'], ['coach', 'Coach'], ['captain', 'Team captain'], ['doctor', 'Doctor'], ['physio', 'Physiotherapist'], ['technician', 'Technician'], ['service', 'Service']];
   const FORM_ROLE = { captain: 'captain', trainer: 'coach', doctor: 'doctor', physio: 'physio', technician: 'technician', service: 'service' };
   const SLOTS = { trainer: 6, captain: 1, doctor: 2, physio: 2, technician: 1, service: 8 }; /* rows on page 2 of the form */
@@ -31,7 +35,7 @@
 .notes{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.notes .tag{white-space:normal}`;
   document.head.appendChild(css);
 
-  const blank = () => ({ files: [], aths: [], offs: [], nsaMode: '', nsa: '', nsaOther: '', comp: '', dates: '', place: '', sig: '', compUser: false, datesUser: false, placeUser: false, cats: [], catsUser: false });
+  const blank = () => ({ files: [], aths: [], offs: [], nsaMode: '', nsa: '', nsaOther: '', comp: '', dates: '', place: '', sig: '', compUser: false, datesUser: false, placeUser: false, cats: [], catsUser: false, sigK: '' });
   let C = blank();
   try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && Array.isArray(d.files)) C = { ...blank(), ...d }; } catch (e) {}
   const save = () => { try { localStorage.setItem(LS, JSON.stringify(C)); } catch (e) {} };
@@ -75,9 +79,10 @@
         const key = row.fis ? 'f' + row.fis : 'n' + nameKey(row.name) + '|' + row.yb;
         let a = C.aths.find(x => x.key === key);
         if (!a) {
-          a = { key, fis: row.fis, last: hit ? hit[1] : row.name, first: hit ? hit[2] : '', yb: row.yb || (hit ? hit[4] : ''), g, disc: {}, arr: row.arr, dep: row.dep, go: true, from: [] };
+          a = { key, fis: row.fis, last: hit ? hit[1] : row.name, first: hit ? hit[2] : '', yb: row.yb || (hit ? hit[4] : ''), g, disc: {}, arr: row.arr, dep: row.dep, go: true, from: [], coach: row.coach || '', note: row.note || '' };
           C.aths.push(a);
         }
+        if (!a.coach && row.coach) a.coach = row.coach; if (!a.note && row.note) a.note = row.note;
         row.disc.forEach(c => a.disc[c] = true);
         if (!a.from.includes(ix)) a.from.push(ix);
         if (!a.arr) a.arr = row.arr; if (!a.dep) a.dep = row.dep;
@@ -89,6 +94,7 @@
     C.aths.forEach(a => { const o = oldA.get(a.key); if (!o) return; a.go = o.go; if (o.gUser) { a.g = o.g; a.gUser = true; } if (o.discUser) { a.disc = o.disc; a.discUser = true; } });
     C.offs.forEach(o => { const p = oldO.get(o.k); if (p) { o.key = p.key; o.go = p.go; o.role = p.role; if (p.phone) o.phone = p.phone; } });
     for (const o of oldO.values()) if (o.manual && !C.offs.some(x => x.k === o.k)) C.offs.push(o);
+    const B = book(); C.offs.forEach(o => { if (!o.phone && B[o.k]) o.phone = B[o.k]; });
     const mains = C.offs.filter(o => o.role === 'main');
     mains.slice(1).forEach(o => o.role = 'coach');
     if (!mains.length) { const m = C.offs.find(o => o.resp) || C.offs.find(o => o.role === 'coach'); if (m) m.role = 'main'; }
@@ -204,26 +210,30 @@
 
   /* ---------- page ---------- */
   function render() {
+    const m0 = mainCoach();
+    if (C.sig && m0) { if (!C.sigK) C.sigK = m0.k; else if (C.sigK !== m0.k) { C.sig = ''; C.sigK = ''; save(); } } /* a new main coach signs again */
     const fs = files(), places = [...new Set(fs.map(f => placeOf(f.data.competition)).filter(Boolean))];
     const L = lines(), F = forms(), goN = C.aths.filter(a => a.go).length, m = mainCoach(), off = officials();
     const nsas = [...new Set(fs.map(f => f.data.nsa).filter(Boolean))], dateList = [...new Set(fs.map(f => f.data.dates).filter(Boolean))];
-    const kindOf = f => f.kind === 'paste' ? 'pasted' : f.kind === 'docx' ? 'Word file' : 'PDF';
+    const kindOf = f => f.kind === 'sheet' ? 'Team sheet' : f.kind === 'paste' ? 'pasted' : f.kind === 'docx' ? 'Word file' : 'PDF';
     const fileLine = (f, i) => `<div class="hit"><span><strong>${esc(f.name)}</strong><br><small>${f.bad ? `<span class="tag no" style="white-space:normal">${esc(f.bad)}</span>`
       : `${kindOf(f)} · ${esc(f.data.competition || 'no competition written')}${f.data.dates ? ' · ' + esc(f.data.dates) : ''} · ${f.data.rows.filter(Boolean).length} athletes${f.data.respName ? ' · ' + esc(f.data.respName) : f.data.officials.length ? ' · ' + esc(f.data.officials[0].name) : ''}`}</small>
       ${!f.bad && (f.data.notes || []).length ? `<span class="notes">${f.data.notes.map(n => `<span class="tag no">${esc(n)}</span>`).join('')}</span>` : ''}</span><button class="sm" data-cfile="${i}">Remove</button></div>`;
     const who = ix => { const d = C.files[ix] && C.files[ix].data; return d ? d.respName || (d.officials[0] && d.officials[0].name) || C.files[ix].name : ''; };
     const from = a => [...new Set(a.from.map(who).filter(Boolean))].join(', ');
     const athLine = a => `<div class="hit${a.go ? '' : ' out'}"><label class="ck"><input type="checkbox" data-cgo="${esc(a.key)}"${a.go ? ' checked' : ''}><span><strong>${esc(String(a.last).toUpperCase())} ${esc(a.first)}</strong><br>
-      <small>${esc(a.yb || '—')} · ${a.fis ? 'FIS ' + esc(a.fis) : '<span class="tag no">no FIS code</span>'}${from(a) ? ' · from ' + esc(from(a)) : ''}</small></span></label>
+      <small>${esc(a.yb || '—')} · ${a.fis ? 'FIS ' + esc(a.fis) : '<span class="tag no">no FIS code</span>'}${a.coach ? ' · coach ' + esc(a.coach) : from(a) ? ' · from ' + esc(from(a)) : ''}</small>${a.note ? `<br><small>Note: ${esc(a.note)}</small>` : ''}</span></label>
       <span class="row" style="margin:0;gap:6px"><button class="gbtn" data-cg="${esc(a.key)}" aria-label="Gender of ${esc(a.last)}: ${a.g === 'F' ? 'women' : 'men'}, tap to change">${a.g === 'F' ? 'Women' : 'Men'}</button>
       <span class="chips">${DCOLS.map(c => `<button class="chip" aria-pressed="${!!a.disc[c]}" data-cdx="${esc(a.key)}|${c}" aria-label="${c} for ${esc(a.last)}">${c}</button>`).join('')}</span></span></div>`;
     const offLine = o => `<div class="hit${o.go ? '' : ' out'}"><label class="ck"><input type="checkbox" data-ogo="${esc(o.key)}"${o.go ? ' checked' : ''}><span><strong>${esc(String(o.name).toUpperCase())}</strong><br>
       <small>${o.go ? 'goes' : 'doesn’t go'}${o.phone ? ' · ' + esc(o.phone) : ''}</small></span></label>
       <select data-orole="${esc(o.key)}" aria-label="Role of ${esc(o.name)}">${ROLES.map(([v, t]) => `<option value="${v}"${o.role === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`;
     const people = C.aths.length || C.offs.length;
+    const groups = []; for (const a of C.aths) { if (!a.coach) continue; const k = nameKey(a.coach), g = groups.find(x => x.k === k); if (g) g.n++; else groups.push({ k, name: a.coach, n: 1 }); }
     el.innerHTML = `
       <h3>1. Entries</h3>
       <p class="help">Add the entries for the same place: filled entry form PDFs (made on this page, or the FIS form filled in on a computer), Word files, or an entry copied from Google Docs. You can add more later.</p>
+      ${topMsg ? `<div class="msg" style="margin:0 0 12px">${esc(topMsg)}</div>` : ''}
       <div class="row" style="margin-top:0"><label class="filebtn"><input type="file" id="cFile" accept="application/pdf,.pdf,.docx,${DOCX}" multiple aria-label="Choose files (PDF or Word)">Choose files (PDF or Word)</label>
         <button id="cPasteOpen" aria-expanded="${pasteOpen}">Paste from Google Docs</button></div>
       ${pasteOpen ? `<div class="pastebox"><p class="help" style="margin-top:0">In Google Docs, select everything (Select all), copy, and paste it here. A list from Google Sheets, an email or WhatsApp works too. The athletes are found in the FIS list and the race in the FIS calendar.</p>
@@ -235,7 +245,7 @@
       ${people ? `
       <h3>2. Who goes?</h3>
       <p class="help">Untick the athletes who don’t go. Men go first on the form, then an empty line, then women. Tap Men / Women or a discipline to change it.</p>
-      <div class="row" style="margin:0 0 8px"><button class="sm" data-call="1">Everyone goes</button><button class="sm" data-call="0">Nobody goes</button>
+      <div class="row" style="margin:0 0 8px"><button class="sm" data-call="1">Everyone goes</button><button class="sm" data-call="0">Nobody goes</button>${groups.length > 1 ? groups.map(g => `<button class="sm" data-cby="${esc(g.k)}">Only ${esc(g.name)}’s athletes (${g.n})</button>`).join('') : ''}
         <span class="mute">${goN} of ${C.aths.length} go · ${L.length} line${L.length === 1 ? '' : 's'}${F.length > 1 ? ` · ${F.length} forms (a form has 15 lines)` : ''}</span></div>
       <div class="list" style="max-height:none">${C.aths.length ? [...C.aths.filter(a => a.g !== 'F'), ...C.aths.filter(a => a.g === 'F')].map(athLine).join('') : '<p class="mute">No athletes in these forms.</p>'}</div>
 
@@ -280,7 +290,7 @@
     const pt = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
     c.addEventListener('pointerdown', e => { drawing = true; last = pt(e); try { c.setPointerCapture(e.pointerId); } catch (_) {} g.beginPath(); g.arc(last[0], last[1], g.lineWidth / 2, 0, 7); g.fill(); });
     c.addEventListener('pointermove', e => { if (!drawing) return; const p = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; });
-    const end = () => { if (!drawing) return; drawing = false; C.sig = c.toDataURL('image/png'); save(); flash('csigNote', 'Signature saved.'); };
+    const end = () => { if (!drawing) return; drawing = false; C.sig = c.toDataURL('image/png'); C.sigK = (mainCoach() || {}).k || ''; save(); flash('csigNote', 'Signature saved.'); };
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
   }
 
@@ -323,7 +333,7 @@
     const t = e.target;
     if (t.id === 'cPaste') { pasteDraft = t.value; return; }
     if (t.dataset.cf) { C[t.dataset.cf] = t.value; C[t.dataset.cf + 'User'] = true; }
-    else if (t.dataset.cphone) { const m = mainCoach(); if (m) m.phone = t.value; }
+    else if (t.dataset.cphone) { const m = mainCoach(); if (m) { m.phone = t.value; keepPhone(m.k, t.value); } }
     else if (t.dataset.cnsa) C.nsaOther = t.value;
     else return;
     save();
@@ -332,6 +342,11 @@
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.cfile != null) { C.files.splice(+t.dataset.cfile, 1); rebuild(); save(); render(); return; }
     if (t.dataset.call != null) { C.aths.forEach(a => a.go = t.dataset.call === '1'); save(); render(); return; }
+    if (t.dataset.cby != null) { /* only one coach's athletes: that coach is the main coach */
+      const k = t.dataset.cby; C.aths.forEach(a => a.go = !!a.coach && nameKey(a.coach) === k);
+      const o = C.offs.find(x => x.k === k); if (o) { C.offs.forEach(x => { if (x.role === 'main') x.role = 'coach'; }); o.role = 'main'; o.go = true; }
+      save(); render(); return;
+    }
     if (t.dataset.cg) { const a = athOf(t.dataset.cg); if (a) { a.g = a.g === 'F' ? 'M' : 'F'; a.gUser = true; save(); render(); } return; }
     if (t.dataset.cdx) { const [k, c] = t.dataset.cdx.split('|'), a = athOf(k); if (a) { a.disc[c] = !a.disc[c]; a.discUser = true; t.setAttribute('aria-pressed', String(!!a.disc[c])); save(); } return; }
     if (t.dataset.cdl != null) { download(+t.dataset.cdl, t); return; }
@@ -342,9 +357,20 @@
     if (t.id === 'cPasteClose') { pasteOpen = false; pasteDraft = ''; pasteHtml = ''; pasteText = ''; render(); return; }
     if (t.id === 'cPasteAdd') { t.disabled = true; addPaste().finally(() => { t.disabled = false; }); return; }
     if (t.id === 'cAddCoach') { addCoach(); return; }
-    if (t.id === 'cpadClear') { C.sig = ''; save(); render(); return; }
-    if (t.id === 'cReset') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Clear everything?'; return; } C = blank(); save(); render(); }
+    if (t.id === 'cpadClear') { C.sig = ''; C.sigK = ''; save(); render(); return; }
+    if (t.id === 'cReset') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Clear everything?'; return; } C = blank(); topMsg = ''; save(); render(); }
   });
+
+  /* 6 · Team races (teamsheet.js) puts a race from the team sheet here: as the only entry, or next to the others */
+  window.combineApp = {
+    count: () => files().length,
+    put(src, mode, msg) {
+      if (mode === 'replace') { const keep = { nsaMode: C.nsaMode === 'other' ? 'other' : '', nsaOther: C.nsaOther, sig: C.sigK ? C.sig : '', sigK: C.sigK }; /* the signature stays only for the same main coach (render) */ C = { ...blank(), ...keep }; C.files = [src]; }
+      else { C.files = C.files.filter(f => !(f.kind === 'sheet' && f.sheetTab === src.sheetTab)); C.files.push(src); }
+      pasteOpen = false; topMsg = msg || '';
+      rebuild(); save(); render();
+    },
+  };
 
   /* the signature box gets its real size only once this screen shows */
   document.addEventListener('entryscreen', e => { if (e.detail === 'combine') render(); });
