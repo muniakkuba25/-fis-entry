@@ -295,11 +295,11 @@
   let tabs = null, tabsAt = 0, tabsErr = null, busy = false, q = '', past = false, open = '', draft = '', note = '';
   const T = {};   /* gid -> { at, h, people, err, busy } */
   const pick = {}; /* gid -> Map(race id -> ticked), what you changed */
-  const isOn = (gid, r, dflt) => { const m = pick[gid]; return !r.x && (m && m.has(r.id) ? m.get(r.id) : dflt); };
+  const isOn = (gid, r, dflt, m) => { m = m || pick[gid]; return !r.x && (m && m.has(r.id) ? m.get(r.id) : dflt); };
   /* the races of an open tab with whether each is ticked: the matching ones are, the others only when you tick them */
-  function chosen(t, c) {
+  function chosen(t, c, m) {
     const R = racesFor(t.n, c.h, c.people, A.CAL(), y0());
-    const list = [...R.races.map(r => ({ r, on: isOn(t.gid, r, true) })), ...R.others.map(r => ({ r, on: isOn(t.gid, r, false) }))];
+    const list = [...R.races.map(r => ({ r, on: isOn(t.gid, r, true, m) })), ...R.others.map(r => ({ r, on: isOn(t.gid, r, false, m) }))];
     return { ...R, list, sel: list.filter(x => x.on).map(x => x.r).sort((a, b) => (a.date + a.g + a.codex).localeCompare(b.date + b.g + b.codex)) };
   }
   const y0 = () => seasonYear(today());
@@ -320,18 +320,24 @@
   const errOf = e => ({ msg: (e && e.message) || BAD, code: (e && e.code) || '' });
   const gviz = (gid, range, tq) => `${base()}/gviz/tq?tqx=out:csv&headers=1&gid=${encodeURIComponent(gid)}&range=${range}${tq ? '&tq=' + encodeURIComponent(tq) : ''}`;
 
-  async function loadTabs(force) {
+  /* bg: a re-read nobody asked for (every 5 minutes, or coming back to the app). The screen changes only if the sheet
+     did, and if Google can't be reached then, what is on the screen stays. */
+  async function loadTabs(force, bg) {
     if (busy || !S.id) return;
     if (!force && tabs && Date.now() - tabsAt < 60e3) return;
-    busy = true; tabsErr = null; render();
+    bg = !!(bg && tabs && !tabsErr);
+    const before = bg ? JSON.stringify([tabs, S.title]) : '';
+    busy = true; if (!bg) { tabsErr = null; render(); }
     try {
       const L = parseTabList(await getText(`${base()}/htmlview`));
       if (!L.tabs.length) throw new Error('No race tabs were found in this sheet. Is it the right link?');
-      tabs = L.tabs.map(x => ({ ...x, n: parseName(x.name, y0()) })).filter(x => x.n);
-      if (!tabs.length) throw new Error('This sheet has no tabs named like a race (e.g. “2-4.01 Telfs”).');
-      tabsAt = Date.now(); if (L.title) { S.title = L.title; saveS(); }
-    } catch (e) { tabsErr = errOf(e); }
-    busy = false; render(); loadHeads(force);
+      const nt = L.tabs.map(x => ({ ...x, n: parseName(x.name, y0()) })).filter(x => x.n);
+      if (!nt.length) throw new Error('This sheet has no tabs named like a race (e.g. “2-4.01 Telfs”).');
+      tabs = nt; tabsAt = Date.now(); if (L.title) { S.title = L.title; saveS(); }
+    } catch (e) { if (!bg) tabsErr = errOf(e); }
+    busy = false;
+    if (!bg || JSON.stringify([tabs, S.title]) !== before) render(); else stamp();
+    loadHeads(force);
   }
   /* The list shows what each upcoming tab's head says (category, events, deadline, sent or not): read those few cells
      in the background, four tabs at a time, and redraw only the list, so typing in the search box isn't disturbed. */
@@ -346,23 +352,33 @@
         try {
           const v = await getText(gviz(t.gid, 'A1:M2'));
           if (g !== hGen || S.id !== id) return;
-          if (!/^\s*</.test(v)) { const c = T[t.gid] || (T[t.gid] = {}); c.lh = parseHead(parseCsv(v)); c.lhAt = Date.now(); relist(); }
+          if (!/^\s*</.test(v)) { const c = T[t.gid] || (T[t.gid] = {}), nh = parseHead(parseCsv(v)), was = JSON.stringify(c.lh); c.lh = nh; c.lhAt = Date.now(); if (JSON.stringify(nh) !== was) relist(); }
         } catch (e) { /* the row keeps what the tab's name and the FIS calendar say */ }
       }
     };
     for (let i = 0; i < 4; i++) work();
   }
-  async function loadTab(gid, force) {
+  async function loadTab(gid, force, bg) {
     const c = T[gid] || (T[gid] = {});
     if (c.busy || (!force && c.h && Date.now() - c.at < 60e3)) return;
-    c.busy = true; c.err = null; render();
+    bg = !!(bg && c.h);
+    const before = bg ? JSON.stringify([c.h, c.people]) : '';
+    c.busy = true; c.err = null; if (!bg) render();
     try {
       const [head, ppl] = await Promise.all([getText(gviz(gid, 'A1:M2')), getText(gviz(gid, 'A3:L400', 'select A,B,C,D,J,L'))]);
       if (/^\s*</.test(head) || /^\s*</.test(ppl)) throw new Error('This tab couldn’t be read.');
       const fisMap = new Map(A.FIS().map(a => [a[0], a]));
       c.h = parseHead(parseCsv(head)); c.people = parsePeople(parseCsv(ppl), fisMap); c.at = Date.now(); c.lh = c.h; c.lhAt = c.at;
     } catch (e) { c.err = errOf(e); }
-    c.busy = false; render();
+    c.busy = false;
+    if (!bg || (!c.err && JSON.stringify([c.h, c.people]) !== before)) render(); else stamp();
+    if (!c.err) syncEntry(gid);
+  }
+  /* only the time it was read changes on the screen */
+  const hhmm = t => new Date(t).toTimeString().slice(0, 5);
+  function stamp() {
+    const a = D.getElementById('tAt'), c = open && T[open]; if (!a) return;
+    a.textContent = open ? (c && c.at ? tr('Read from the sheet at {0}', hhmm(c.at)) : '') : tabsAt ? tr('read at {0}', hhmm(tabsAt)) : '';
   }
 
   /* what a tab looks like in the list: its head (read in the background), its name and the FIS calendar */
@@ -441,7 +457,7 @@
       <div class="row" style="margin-top:20px"><button class="go" id="tMake"${P.length ? '' : ' disabled'}>${esc(tr('Make the entry form'))}</button>${n ? `<button id="tAdd"${P.length ? '' : ' disabled'}>${esc(n === 1 ? tr('Add to the form already started') : tr('Add to the form already started ({0} entries)', n))}</button>` : ''}</div>
       <p class="mute" style="margin-top:10px">${esc(tr('Next: check who goes, add the main coach’s phone, sign, and download or send the PDF.'))}</p>
       <div class="msg" id="tMsg" role="status"${note ? '' : ' hidden'}>${note ? esc(tr(note)) : ''}</div>
-      <p class="mute" style="margin-top:18px">${esc(tr('Read from the sheet at {0}', new Date(c.at).toTimeString().slice(0, 5)))} · <button class="linkbtn" id="tReread">${esc(tr('Read again'))}</button></p>`;
+      <p class="mute" style="margin-top:18px"><span id="tAt">${esc(tr('Read from the sheet at {0}', hhmm(c.at)))}</span> · <button class="linkbtn" id="tReread">${esc(tr('Read again'))}</button></p><p class="mute" style="margin-top:6px">${esc(tr('The sheet is read again every 5 minutes while the app is open, and when you come back to it. An entry you’ve started follows the changes.'))}</p>`;
   }
 
   function render() {
@@ -457,7 +473,7 @@
     }
     if (tab) { el.innerHTML = detailHtml(tab); return; }
     const head = `<div class="row" style="margin-top:0"><input id="tQ" type="search" autocomplete="off" placeholder="${esc(tr('Search: country, place or date, e.g. {0}', natName('AUT')))}" value="${esc(q)}" aria-label="${esc(tr('Search the team races'))}" style="flex:1 1 240px;width:auto"></div>`;
-    const foot = `<p class="mute" style="margin-top:22px">${S.title ? trh('Sheet: {0}', `<strong>${esc(S.title)}</strong>`) : esc(tr('Your team sheet'))}${tabsAt ? ' · ' + esc(tr('read at {0}', new Date(tabsAt).toTimeString().slice(0, 5))) : ''} · <button class="linkbtn" id="tReload">${esc(tr('Read again'))}</button> · <button class="linkbtn" id="tForget">${esc(tr('Use another sheet'))}</button></p>`;
+    const foot = `<p class="mute" style="margin-top:22px">${S.title ? trh('Sheet: {0}', `<strong>${esc(S.title)}</strong>`) : esc(tr('Your team sheet'))}${tabsAt ? ' · <span id="tAt">' + esc(tr('read at {0}', hhmm(tabsAt))) + '</span>' : ''} · <button class="linkbtn" id="tReload">${esc(tr('Read again'))}</button> · <button class="linkbtn" id="tForget">${esc(tr('Use another sheet'))}</button></p><p class="mute" style="margin-top:6px">${esc(tr('The sheet is read again every 5 minutes while the app is open, and when you come back to it. An entry you’ve started follows the changes.'))}</p>`;
     if (tabsErr) { el.innerHTML = `<div class="msg">${esc(errText(tabsErr))}</div><div class="row"><button class="go" id="tReload">${esc(tr('Try again'))}</button><button class="sm" id="tForget">${esc(tr('Use another sheet'))}</button></div>`; return; }
     if (!tabs) { el.innerHTML = `<p class="mute">${busy ? esc(tr('Reading the team sheet…')) : ''}</p>${foot}`; return; }
     el.innerHTML = `${head}<div id="tList">${A.CAL().length ? listHtml() : `<p class="mute">${esc(tr('Loading the FIS calendar…'))}</p>`}</div>${foot}`;
@@ -468,7 +484,7 @@
     if (!t || !c || !c.h || !W.combineApp) return;
     const { dates, sel } = chosen(t, c);
     const data = entryFrom(t.n, c.h, c.people, sel, { y0: y0(), phones: phones(), dates });
-    const src = { name: `Team sheet: ${t.name}`, kind: 'sheet', sheetTab: t.gid, data };
+    const src = { name: `Team sheet: ${t.name}`, kind: 'sheet', sheetTab: t.gid, sheetId: S.id, sheetName: t.name, sheetPick: pick[t.gid] ? [...pick[t.gid]] : [], data };
     const nA = data.rows.length, parts = [nA === 1 ? tr('1 athlete') : tr('{0} athletes', nA)];
     if (data.respName) parts.push(tr('main coach {0}', data.respName.toUpperCase()));
     if (sel.length) parts.push(sel.length === 1 ? tr('1 race from the FIS calendar') : tr('{0} races from the FIS calendar', sel.length));
@@ -480,7 +496,7 @@
 
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.tab) { open = b.dataset.tab; note = ''; render(); W.scrollTo(0, 0); loadTab(open); return; }
+    if (b.dataset.tab) { open = b.dataset.tab; note = ''; restorePick(open); render(); W.scrollTo(0, 0); loadTab(open); return; }
     if (b.id === 'tBack') { open = ''; render(); return; }
     if (b.id === 'tConnect') {
       const f = D.getElementById('tLink'), id = idOf(f ? f.value : '');
@@ -521,15 +537,59 @@
 @media(max-width:420px){.trow{gap:10px;padding:10px 12px}.trow .td{width:78px;font-size:14px}}`;
   D.head.appendChild(css);
 
+  /* ------------------------------------- the sheet changes all the time: keep reading it, and keep a started entry in step ------------------------------------- */
+  const entries = () => (W.combineApp && W.combineApp.sheetFiles ? W.combineApp.sheetFiles() : []).filter(f => Array.isArray(f.sheetPick) && (!f.sheetId || f.sheetId === S.id));
+  /* after the app restarts, a race shows the races ticked as in the entry made from it */
+  function restorePick(gid) { if (pick[gid]) return; const f = entries().find(x => x.sheetTab === gid); if (f && f.sheetPick.length) pick[gid] = new Map(f.sheetPick); }
+  /* someone typing or signing isn't disturbed: the change waits a moment */
+  const busyNow = () => { const a = D.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|button)$/.test(a.type)) || !!(W.combineApp && W.combineApp.signing && W.combineApp.signing()); };
+  const syncWait = {};
+  /* The tab of an entry already started was read again: when the athletes, coaches, races or notes changed, the entry
+     changes with them (with the races ticked when it was made) and says what changed. Your own changes stay. */
+  function syncEntry(gid) {
+    const f = entries().find(x => x.sheetTab === gid), c = T[gid];
+    if (!f || !c || !c.h || !c.people || !A.FIS().length || !A.CAL().length) return;
+    if (busyNow()) { clearTimeout(syncWait[gid]); syncWait[gid] = setTimeout(() => syncEntry(gid), 15000); return; }
+    const tab = tabs && tabs.find(x => x.gid === gid), name = tab ? tab.name : f.sheetName, n = tab ? tab.n : parseName(name || '', y0());
+    if (!n) return;
+    const { dates, sel } = chosen({ gid, name, n }, c, new Map(f.sheetPick));
+    const data = entryFrom(n, c.h, c.people, sel, { y0: y0(), phones: phones(), dates });
+    /* phones are left out: the ones you typed are kept by the entry anyway */
+    const key = d => JSON.stringify([(d.rows || []).map(r => [r.fis, r.name, r.yb, r.g, r.disc, r.coach, r.note]), d.respName, (d.officials || []).map(o => [o.name, o.role]), d.competition, d.dates, d.categories]);
+    if (key(data) === key(f.data)) return;
+    const who = r => r.fis ? 'f' + r.fis : 'n' + nameKey(r.name), was = new Set(f.data.rows.map(who)), now = new Set(data.rows.map(who));
+    const list = L => L.slice(0, 6).map(r => r.name.toUpperCase()).join(', ') + (L.length > 6 ? ` +${L.length - 6}` : '');
+    const added = data.rows.filter(r => !was.has(who(r))), gone = f.data.rows.filter(r => !now.has(who(r)));
+    const msg = [tr('Updated from the team sheet at {0}.', new Date(c.at).toTimeString().slice(0, 5))];
+    if (added.length) msg.push(tr('Added: {0}.', list(added)));
+    if (gone.length) msg.push(tr('Removed: {0}.', list(gone)));
+    if (!added.length && !gone.length) msg.push(tr('Coaches, races or notes changed.'));
+    msg.push(tr('Check who goes before you sign or send it.'));
+    W.combineApp.update({ ...f, name: `Team sheet: ${name}`, sheetName: name, data }, msg.join(' '));
+  }
+  const syncAll = () => { for (const f of entries()) syncEntry(f.sheetTab); };
+  /* every 5 minutes while you look at the team races or at an entry made from them (an iPhone pauses a closed app;
+     coming back to it reads the sheet at once, below) */
+  const EVERY = 5 * 60e3;
+  function refresh(age) {
+    if (!S.id || D.visibilityState === 'hidden' || !A.screen) return;
+    const scr = A.screen(), now = Date.now();
+    if ((scr !== 'team' && scr !== 'combine') || busyNow()) return;
+    if (scr === 'team' && !open && (!tabs || now - tabsAt >= age)) loadTabs(true, true);
+    const gids = new Set(scr === 'combine' ? entries().map(f => f.sheetTab) : open ? [open] : []);
+    for (const g of gids) { const c = T[g]; if (!c || !c.at || now - c.at >= age) loadTab(g, true, true); }
+  }
+  setInterval(() => refresh(EVERY), 60e3);
+
   /* the screen shows, or the app comes back: read the sheet again if it was read more than a minute ago */
-  const shown = () => { render(); if (S.id) { loadTabs(false); if (open) loadTab(open); } };
-  D.addEventListener('entryscreen', e => { if (e.detail === 'team') shown(); });
+  const shown = () => { render(); if (S.id) { loadTabs(false, true); if (open) loadTab(open, false, true); } };
+  D.addEventListener('entryscreen', e => { if (e.detail === 'team') shown(); else if (e.detail === 'combine') refresh(60e3); });
   /* another language: drawn again (a hidden screen is drawn again when it shows) */
   W.addEventListener('applang', () => { if (A.screen && A.screen() === 'team') render(); });
   /* the FIS calendar and list load after this script */
-  const wait = setInterval(() => { if (A.CAL().length && A.FIS().length) { clearInterval(wait); render(); } }, 300);
+  const wait = setInterval(() => { if (A.CAL().length && A.FIS().length) { clearInterval(wait); render(); syncAll(); refresh(60e3); } }, 300);
   setTimeout(() => clearInterval(wait), 30000);
   const band = D.getElementById('teamBand');
   if (band && !band.hidden) shown(); else render(); /* opened straight on #team-races */
-  D.addEventListener('visibilitychange', () => { if (D.visibilityState === 'visible' && band && !band.hidden) shown(); });
+  D.addEventListener('visibilitychange', () => { if (D.visibilityState !== 'visible') return; if (band && !band.hidden) shown(); else refresh(60e3); });
 })(typeof window !== 'undefined' ? window : globalThis);

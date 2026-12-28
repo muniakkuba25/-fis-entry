@@ -20,6 +20,7 @@
   const book = () => { try { return JSON.parse(localStorage.getItem(PH) || '{}') || {}; } catch (e) { return {}; } };
   const keepPhone = (k, v) => { if (!k) return; const b = book(); v = String(v || '').trim(); if (v) b[k] = v; else delete b[k]; try { localStorage.setItem(PH, JSON.stringify(b)); } catch (e) {} };
   let topMsg = ''; /* what 6 · Team races just put here (not saved) */
+  let signing = false; /* the main coach is drawing the signature right now: the team sheet waits */
   const ROLES = [['main', 'Main coach'], ['coach', 'Coach'], ['captain', 'Team captain'], ['doctor', 'Doctor'], ['physio', 'Physiotherapist'], ['technician', 'Technician'], ['service', 'Service']];
   const FORM_ROLE = { captain: 'captain', trainer: 'coach', doctor: 'doctor', physio: 'physio', technician: 'technician', service: 'service' };
   const SLOTS = { trainer: 6, captain: 1, doctor: 2, physio: 2, technician: 1, service: 8 }; /* rows on page 2 of the form */
@@ -293,9 +294,9 @@
     if (C.sig) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, c.width, c.height); im.src = C.sig; }
     let drawing = false, last = null;
     const pt = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
-    c.addEventListener('pointerdown', e => { drawing = true; last = pt(e); try { c.setPointerCapture(e.pointerId); } catch (_) {} g.beginPath(); g.arc(last[0], last[1], g.lineWidth / 2, 0, 7); g.fill(); });
+    c.addEventListener('pointerdown', e => { drawing = signing = true; last = pt(e); try { c.setPointerCapture(e.pointerId); } catch (_) {} g.beginPath(); g.arc(last[0], last[1], g.lineWidth / 2, 0, 7); g.fill(); });
     c.addEventListener('pointermove', e => { if (!drawing) return; const p = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; });
-    const end = () => { if (!drawing) return; drawing = false; C.sig = c.toDataURL('image/png'); C.sigK = (mainCoach() || {}).k || ''; save(); flash('csigNote', tr('Signature saved.')); };
+    const end = () => { if (!drawing) return; drawing = signing = false; C.sig = c.toDataURL('image/png'); C.sigK = (mainCoach() || {}).k || ''; save(); flash('csigNote', tr('Signature saved.')); };
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
   }
 
@@ -346,9 +347,9 @@
   el.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.cfile != null) { C.files.splice(+t.dataset.cfile, 1); rebuild(); save(); render(); return; }
-    if (t.dataset.call != null) { C.aths.forEach(a => a.go = t.dataset.call === '1'); save(); render(); return; }
+    if (t.dataset.call != null) { C.aths.forEach(a => a.go = t.dataset.call === '1'); C.onlyBy = ''; save(); render(); return; }
     if (t.dataset.cby != null) { /* only one coach's athletes: that coach is the main coach */
-      const k = t.dataset.cby; C.aths.forEach(a => a.go = !!a.coach && nameKey(a.coach) === k);
+      const k = t.dataset.cby; C.aths.forEach(a => a.go = !!a.coach && nameKey(a.coach) === k); C.onlyBy = k;
       const o = C.offs.find(x => x.k === k); if (o) { C.offs.forEach(x => { if (x.role === 'main') x.role = 'coach'; }); o.role = 'main'; o.go = true; }
       save(); render(); return;
     }
@@ -375,6 +376,18 @@
       pasteOpen = false; topMsg = msg || '';
       rebuild(); save(); render();
     },
+    /* the team sheet changed: the entry from that tab is swapped in place. Who goes, phones, the signature (same main
+       coach) and your changes stay; someone new goes, unless you picked only one coach's athletes. */
+    sheetFiles: () => C.files.filter(f => f.kind === 'sheet' && f.data),
+    update(src, msg) {
+      const i = C.files.findIndex(f => f.kind === 'sheet' && f.sheetTab === src.sheetTab); if (i < 0) return false;
+      const had = new Set(C.aths.map(a => a.key));
+      C.files[i] = src; if (msg) topMsg = msg;
+      rebuild();
+      if (C.onlyBy) C.aths.forEach(a => { if (!had.has(a.key)) a.go = !!a.coach && nameKey(a.coach) === C.onlyBy; });
+      save(); render(); return true;
+    },
+    signing: () => signing,
   };
 
   /* the signature box gets its real size only once this screen shows */
