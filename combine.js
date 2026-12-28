@@ -5,12 +5,15 @@
 (function () {
   const A = window.entryApp, el = document.getElementById('comb');
   if (!A || !el) return;
-  const { esc, norm, uid, flash, DCOLS, CATS, catOrder, catLabel, fmtDate, today } = A;
+  const { esc, norm, uid, flash, DCOLS, CATS, catOrder, catLabel, fmtDate, today, tr, trh } = A;
+  /* what the readers note about an entry (kept in English, shown in the chosen language) */
+  const trNote = n => { const m = String(n).match(/^Not in the FIS list: (.+)$/); return m ? tr('Not in the FIS list: {0}', m[1]) : tr(n); };
+  const badText = f => tr(f.bad) + (f.badInfo ? ': ' + tr(f.badInfo) : '');
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   let pasteOpen = false, pasteDraft = '', pasteHtml = '', pasteText = ''; /* the Google Docs box (not saved) */
   const RC = {}; /* the FIS list index for readdoc.js, kept between reads */
   const docCtx = () => Object.assign(RC, { FIS: A.FIS(), CAL: A.CAL ? A.CAL() : [], today: today() });
-  const loadJs = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('reload the page and try again')); document.head.appendChild(s); });
+  const loadJs = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error(tr('reload the page and try again'))); document.head.appendChild(s); });
   const loadReader = async () => { if (!window.readDoc) await loadJs('readdoc.js?v=' + (window.APPV || 1)); return window.readDoc; };
   const LS = 'fisCombine.v1', PH = 'fisPhones.v1';
   /* coaches' phones, remembered on this phone for the next entry (also used by 6 · Team races) */
@@ -110,11 +113,11 @@
 
   async function readFiles(list) {
     if (!list.length) return;
-    flash('cMsg', `Reading ${list.length} file${list.length === 1 ? '' : 's'}…`);
+    flash('cMsg', list.length === 1 ? tr('Reading 1 file…') : tr('Reading {0} files…', list.length));
     try {
       await A.getLibs();
-      if (!window.readEntryPdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'fill.js?v=' + (window.APPV || Date.now()); s.onload = res; s.onerror = () => rej(new Error('reload the page and try again')); document.head.appendChild(s); });
-    } catch (e) { flash('cMsg', 'Could not start reading: ' + (e && e.message || e)); return; }
+      if (!window.readEntryPdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'fill.js?v=' + (window.APPV || Date.now()); s.onload = res; s.onerror = () => rej(new Error(tr('reload the page and try again'))); document.head.appendChild(s); });
+    } catch (e) { flash('cMsg', tr('Could not start reading: {0}', e && e.message || e)); return; }
     for (const f of list) {
       try {
         if (/\.docx$/i.test(f.name) || f.type === DOCX) {
@@ -131,12 +134,12 @@
         else if (!n && !r.respName && !r.officials.length) C.files.push({ name: f.name, bad: 'Nothing filled in was found in this form.' });
         else C.files.push({ name: f.name, kind: 'pdf', data: r });
       } catch (e) {
-        C.files.push({ name: f.name, bad: 'This file could not be read' + (e && e.message ? ': ' + e.message : '') });
+        C.files.push({ name: f.name, bad: 'This file could not be read', badInfo: e && e.message ? String(e.message) : '' });
       }
     }
     rebuild(); save(); render();
     const ok = files().length;
-    flash('cMsg', ok ? `${ok} entr${ok === 1 ? 'y' : 'ies'} read. Check who goes below.` : 'No entry could be read.');
+    flash('cMsg', ok ? (ok === 1 ? tr('1 entry read. Check who goes below.') : tr('{0} entries read. Check who goes below.', ok)) : tr('No entry could be read.'));
   }
   function addDoc(f, r) {
     if (!r.rows.filter(Boolean).length && !r.respName && !r.officials.length) C.files.push({ name: f.name, bad: 'No athletes or coaches were found in it.' });
@@ -145,12 +148,12 @@
   /* text copied from Google Docs (or Sheets, an email, a message) */
   async function addPaste() {
     const ta = document.getElementById('cPaste'), text = ta ? ta.value : pasteDraft;
-    if (!text.trim()) { flash('cMsg', 'Paste the entry into the box first.'); return; }
-    if (!A.FIS().length) { flash('cMsg', 'Still loading the FIS list. Try again in a moment.'); return; }
+    if (!text.trim()) { flash('cMsg', tr('Paste the entry into the box first.')); return; }
+    if (!A.FIS().length) { flash('cMsg', tr('Still loading the FIS list. Try again in a moment.')); return; }
     let R;
-    try { R = await loadReader(); } catch (e) { flash('cMsg', 'Could not start reading: ' + (e && e.message || e)); return; }
+    try { R = await loadReader(); } catch (e) { flash('cMsg', tr('Could not start reading: {0}', e && e.message || e)); return; }
     const ctx = docCtx(), score = r => r.rows.filter(Boolean).length * 2 + r.officials.length + (r.respName ? 1 : 0) + (r.races ? 1 : 0);
-    let r = R.readEntryBlocks(R.blocksFromText(text), ctx), title = text.split('\n').map(x => x.trim()).find(Boolean) || 'Pasted entry';
+    let r = R.readEntryBlocks(R.blocksFromText(text), ctx), title = text.split('\n').map(x => x.trim()).find(Boolean) || tr('Pasted entry');
     if (pasteHtml && text.trim() === pasteText.trim()) { /* the copy from Google Docs keeps its tables: use it when it reads better */
       try { const hb = R.blocksFromHtml(pasteHtml), h = R.readEntryBlocks(hb, ctx); if (score(h) >= score(r)) { r = h; const p0 = hb.find(x => x.t === 'p'); if (p0) title = p0.text; } } catch (e) {}
     }
@@ -158,7 +161,8 @@
     pasteOpen = false; pasteDraft = ''; pasteHtml = ''; pasteText = '';
     rebuild(); save(); render();
     const last = C.files[C.files.length - 1];
-    flash('cMsg', last.bad ? last.bad : `Added: ${last.data.rows.filter(Boolean).length} athletes${last.data.officials.length ? ', ' + last.data.officials.length + ' coach' + (last.data.officials.length > 1 ? 'es' : '') : ''}. Check who goes below.`);
+    const na = last.bad ? 0 : last.data.rows.filter(Boolean).length, nc = last.bad ? 0 : last.data.officials.length;
+    flash('cMsg', last.bad ? badText(last) : nc ? tr('Added: {0} athletes, {1} coaches. Check who goes below.', na, nc) : tr('Added: {0} athletes. Check who goes below.', na));
   }
 
   /* ---------- the combined form(s) ---------- */
@@ -187,7 +191,7 @@
     if (!m || !m.go) n.push('the main coach'); else if (!String(m.phone || '').trim()) n.push('the main coach’s phone');
     if (!C.comp.trim()) n.push('the competition');
     if (!C.sig) n.push('the main coach’s signature');
-    return n;
+    return n.map(x => tr(x));
   }
   function snap(i, F, m, sig, offs) {
     const rows = F[i] || [];
@@ -201,7 +205,7 @@
   }
   async function download(i, btn, how) {
     const n = needed();
-    if (n.length) { flash('cMsg', 'Still needed: ' + n.join(', ') + '.'); return; }
+    if (n.length) { flash('cMsg', tr('Still needed: {0}.', n.join(', '))); return; }
     if (!C.place.trim()) C.place = placeOf(C.comp);
     const F = forms(), m = mainCoach(), sig = await A.trimSig(C.sig), offs = officials().list;
     if (how) A[how === 'send' ? 'sendPdf' : 'emailPdf'](F.map((_, j) => snap(j, F, m, sig, offs)), 'cMsg', btn); // every form in one email
@@ -215,66 +219,67 @@
     const fs = files(), places = [...new Set(fs.map(f => placeOf(f.data.competition)).filter(Boolean))];
     const L = lines(), F = forms(), goN = C.aths.filter(a => a.go).length, m = mainCoach(), off = officials();
     const nsas = [...new Set(fs.map(f => f.data.nsa).filter(Boolean))], dateList = [...new Set(fs.map(f => f.data.dates).filter(Boolean))];
-    const kindOf = f => f.kind === 'sheet' ? 'Team sheet' : f.kind === 'paste' ? 'pasted' : f.kind === 'docx' ? 'Word file' : 'PDF';
-    const fileLine = (f, i) => `<div class="hit"><span><strong>${esc(f.name)}</strong><br><small>${f.bad ? `<span class="tag no" style="white-space:normal">${esc(f.bad)}</span>`
-      : `${kindOf(f)} · ${esc(f.data.competition || 'no competition written')}${f.data.dates ? ' · ' + esc(f.data.dates) : ''} · ${f.data.rows.filter(Boolean).length} athletes${f.data.respName ? ' · ' + esc(f.data.respName) : f.data.officials.length ? ' · ' + esc(f.data.officials[0].name) : ''}`}</small>
-      ${!f.bad && (f.data.notes || []).length ? `<span class="notes">${f.data.notes.map(n => `<span class="tag no">${esc(n)}</span>`).join('')}</span>` : ''}</span><button class="sm" data-cfile="${i}">Remove</button></div>`;
+    const kindOf = f => tr(f.kind === 'sheet' ? 'Team sheet' : f.kind === 'paste' ? 'pasted' : f.kind === 'docx' ? 'Word file' : 'PDF');
+    const fileName = f => f.kind === 'sheet' ? String(f.name).replace(/^Team sheet: /, '') : f.name;
+    const fileLine = (f, i) => `<div class="hit"><span><strong>${esc(fileName(f))}</strong><br><small>${f.bad ? `<span class="tag no" style="white-space:normal">${esc(badText(f))}</span>`
+      : `${esc(kindOf(f))} · ${esc(f.data.competition || tr('no competition written'))}${f.data.dates ? ' · ' + esc(f.data.dates) : ''} · ${esc((n => n === 1 ? tr('1 athlete') : tr('{0} athletes', n))(f.data.rows.filter(Boolean).length))}${f.data.respName ? ' · ' + esc(f.data.respName) : f.data.officials.length ? ' · ' + esc(f.data.officials[0].name) : ''}`}</small>
+      ${!f.bad && (f.data.notes || []).length ? `<span class="notes">${f.data.notes.map(n => `<span class="tag no">${esc(trNote(n))}</span>`).join('')}</span>` : ''}</span><button class="sm" data-cfile="${i}">${esc(tr('Remove'))}</button></div>`;
     const who = ix => { const d = C.files[ix] && C.files[ix].data; return d ? d.respName || (d.officials[0] && d.officials[0].name) || C.files[ix].name : ''; };
     const from = a => [...new Set(a.from.map(who).filter(Boolean))].join(', ');
     const athLine = a => `<div class="hit${a.go ? '' : ' out'}"><label class="ck"><input type="checkbox" data-cgo="${esc(a.key)}"${a.go ? ' checked' : ''}><span><strong>${esc(String(a.last).toUpperCase())} ${esc(a.first)}</strong><br>
-      <small>${esc(a.yb || '—')} · ${a.fis ? 'FIS ' + esc(a.fis) : '<span class="tag no">no FIS code</span>'}${a.coach ? ' · coach ' + esc(a.coach) : from(a) ? ' · from ' + esc(from(a)) : ''}</small>${a.note ? `<br><small>Note: ${esc(a.note)}</small>` : ''}</span></label>
-      <span class="row" style="margin:0;gap:6px"><button class="gbtn" data-cg="${esc(a.key)}" aria-label="Gender of ${esc(a.last)}: ${a.g === 'F' ? 'women' : 'men'}, tap to change">${a.g === 'F' ? 'Women' : 'Men'}</button>
-      <span class="chips">${DCOLS.map(c => `<button class="chip" aria-pressed="${!!a.disc[c]}" data-cdx="${esc(a.key)}|${c}" aria-label="${c} for ${esc(a.last)}">${c}</button>`).join('')}</span></span></div>`;
+      <small>${esc(a.yb || '—')} · ${a.fis ? 'FIS ' + esc(a.fis) : `<span class="tag no">${esc(tr('no FIS code'))}</span>`}${a.coach ? ' · ' + esc(tr('coach {0}', a.coach)) : from(a) ? ' · ' + esc(tr('from {0}', from(a))) : ''}</small>${a.note ? `<br><small>${esc(tr('Note: {0}', a.note))}</small>` : ''}</span></label>
+      <span class="row" style="margin:0;gap:6px"><button class="gbtn" data-cg="${esc(a.key)}" aria-label="${esc(tr('Gender of {0}: {1}, tap to change', a.last, tr(a.g === 'F' ? 'women' : 'men')))}">${esc(tr(a.g === 'F' ? 'Women' : 'Men'))}</button>
+      <span class="chips">${DCOLS.map(c => `<button class="chip" aria-pressed="${!!a.disc[c]}" data-cdx="${esc(a.key)}|${c}" aria-label="${esc(tr('{0} for {1}', c, a.last))}">${c}</button>`).join('')}</span></span></div>`;
     const offLine = o => `<div class="hit${o.go ? '' : ' out'}"><label class="ck"><input type="checkbox" data-ogo="${esc(o.key)}"${o.go ? ' checked' : ''}><span><strong>${esc(String(o.name).toUpperCase())}</strong><br>
-      <small>${o.go ? 'goes' : 'doesn’t go'}${o.phone ? ' · ' + esc(o.phone) : ''}</small></span></label>
-      <select data-orole="${esc(o.key)}" aria-label="Role of ${esc(o.name)}">${ROLES.map(([v, t]) => `<option value="${v}"${o.role === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`;
+      <small>${esc(tr(o.go ? 'goes' : 'doesn’t go'))}${o.phone ? ' · ' + esc(o.phone) : ''}</small></span></label>
+      <select data-orole="${esc(o.key)}" aria-label="${esc(tr('Role of {0}', o.name))}">${ROLES.map(([v, t]) => `<option value="${v}"${o.role === v ? ' selected' : ''}>${esc(tr(t))}</option>`).join('')}</select></div>`;
     const people = C.aths.length || C.offs.length;
     const groups = []; for (const a of C.aths) { if (!a.coach) continue; const k = nameKey(a.coach), g = groups.find(x => x.k === k); if (g) g.n++; else groups.push({ k, name: a.coach, n: 1 }); }
     el.innerHTML = `
-      <h3>1. Entries</h3>
-      <p class="help">Add the entries for the same place: filled entry form PDFs (made on this page, or the FIS form filled in on a computer), Word files, or an entry copied from Google Docs. You can add more later.</p>
+      <h3>${esc(tr('1. Entries'))}</h3>
+      <p class="help">${esc(tr('Add the entries for the same place: filled entry form PDFs (made on this page, or the FIS form filled in on a computer), Word files, or an entry copied from Google Docs. You can add more later.'))}</p>
       ${topMsg ? `<div class="msg" style="margin:0 0 12px">${esc(topMsg)}</div>` : ''}
-      <div class="row" style="margin-top:0"><label class="filebtn"><input type="file" id="cFile" accept="application/pdf,.pdf,.docx,${DOCX}" multiple aria-label="Choose files (PDF or Word)">Choose files (PDF or Word)</label>
-        <button id="cPasteOpen" aria-expanded="${pasteOpen}">Paste from Google Docs</button></div>
-      ${pasteOpen ? `<div class="pastebox"><p class="help" style="margin-top:0">In Google Docs, select everything (Select all), copy, and paste it here. A list from Google Sheets, an email or WhatsApp works too. The athletes are found in the FIS list and the race in the FIS calendar.</p>
-        <textarea id="cPaste" placeholder="Paste the entry here" aria-label="Entry copied from Google Docs">${esc(pasteDraft)}</textarea>
-        <div class="row"><button class="go" id="cPasteAdd">Add this entry</button><button class="sm" id="cPasteClose">Cancel</button></div></div>` : ''}
-      <div class="list" style="margin-top:10px;max-height:none">${C.files.length ? C.files.map(fileLine).join('') : '<p class="mute">No entries yet.</p>'}</div>
-      ${dateList.length > 1 ? `<div class="msg">These entries have different dates: ${esc(dateList.join(', '))}. Check the Date of race in step 5.</div>` : ''}
-      ${places.length > 1 ? `<div class="msg">These entries are for different places: ${esc(places.join(', '))}. One form is for one place: remove the ones that don’t belong.</div>` : ''}
+      <div class="row" style="margin-top:0"><label class="filebtn"><input type="file" id="cFile" accept="application/pdf,.pdf,.docx,${DOCX}" multiple aria-label="${esc(tr('Choose files (PDF or Word)'))}">${esc(tr('Choose files (PDF or Word)'))}</label>
+        <button id="cPasteOpen" aria-expanded="${pasteOpen}">${esc(tr('Paste from Google Docs'))}</button></div>
+      ${pasteOpen ? `<div class="pastebox"><p class="help" style="margin-top:0">${esc(tr('In Google Docs, select everything (Select all), copy, and paste it here. A list from Google Sheets, an email or WhatsApp works too. The athletes are found in the FIS list and the race in the FIS calendar.'))}</p>
+        <textarea id="cPaste" placeholder="${esc(tr('Paste the entry here'))}" aria-label="${esc(tr('Entry copied from Google Docs'))}">${esc(pasteDraft)}</textarea>
+        <div class="row"><button class="go" id="cPasteAdd">${esc(tr('Add this entry'))}</button><button class="sm" id="cPasteClose">${esc(tr('Cancel'))}</button></div></div>` : ''}
+      <div class="list" style="margin-top:10px;max-height:none">${C.files.length ? C.files.map(fileLine).join('') : `<p class="mute">${esc(tr('No entries yet.'))}</p>`}</div>
+      ${dateList.length > 1 ? `<div class="msg">${esc(tr('These entries have different dates: {0}. Check the Date of race in step 5.', dateList.join(', ')))}</div>` : ''}
+      ${places.length > 1 ? `<div class="msg">${esc(tr('These entries are for different places: {0}. One form is for one place: remove the ones that don’t belong.', places.join(', ')))}</div>` : ''}
       ${people ? `
-      <h3>2. Who goes?</h3>
-      <p class="help">Untick the athletes who don’t go. Men go first on the form, then an empty line, then women. Tap Men / Women or a discipline to change it.</p>
-      <div class="row" style="margin:0 0 8px"><button class="sm" data-call="1">Everyone goes</button><button class="sm" data-call="0">Nobody goes</button>${groups.length > 1 ? groups.map(g => `<button class="sm" data-cby="${esc(g.k)}">Only ${esc(g.name)}’s athletes (${g.n})</button>`).join('') : ''}
-        <span class="mute">${goN} of ${C.aths.length} go · ${L.length} line${L.length === 1 ? '' : 's'}${F.length > 1 ? ` · ${F.length} forms (a form has 15 lines)` : ''}</span></div>
-      <div class="list" style="max-height:none">${C.aths.length ? [...C.aths.filter(a => a.g !== 'F'), ...C.aths.filter(a => a.g === 'F')].map(athLine).join('') : '<p class="mute">No athletes in these forms.</p>'}</div>
+      <h3>${esc(tr('2. Who goes?'))}</h3>
+      <p class="help">${esc(tr('Untick the athletes who don’t go. Men go first on the form, then an empty line, then women. Tap Men / Women or a discipline to change it.'))}</p>
+      <div class="row" style="margin:0 0 8px"><button class="sm" data-call="1">${esc(tr('Everyone goes'))}</button><button class="sm" data-call="0">${esc(tr('Nobody goes'))}</button>${groups.length > 1 ? groups.map(g => `<button class="sm" data-cby="${esc(g.k)}">${esc(tr('Only {0}’s athletes ({1})', g.name, g.n))}</button>`).join('') : ''}
+        <span class="mute">${esc(tr('{0} of {1} go', goN, C.aths.length))} · ${esc(L.length === 1 ? tr('1 line') : tr('{0} lines', L.length))}${F.length > 1 ? ' · ' + esc(tr('{0} forms (a form has 15 lines)', F.length)) : ''}</span></div>
+      <div class="list" style="max-height:none">${C.aths.length ? [...C.aths.filter(a => a.g !== 'F'), ...C.aths.filter(a => a.g === 'F')].map(athLine).join('') : `<p class="mute">${esc(tr('No athletes in these forms.'))}</p>`}</div>
 
-      <h3>3. Coaches</h3>
-      <p class="help">Pick the main coach: they are responsible for the entry and sign it. The other coaches who go are listed as trainers on page 2.</p>
-      <div class="list" style="max-height:none">${C.offs.length ? C.offs.map(offLine).join('') : '<p class="mute">No coaches in these entries yet: add the main coach below.</p>'}</div>
-      <div class="row"><input id="cNewCoach" placeholder="Add a coach: first name and surname" aria-label="Add a coach" style="flex:1 1 220px;width:auto"><button class="sm" id="cAddCoach">Add coach</button></div>
-      ${m ? `<div class="grid" style="margin-top:10px"><label>Main coach’s phone<input data-cphone="1" type="tel" value="${esc(m.phone)}" placeholder="e.g. +1 555 010 0199" autocomplete="tel"></label></div>` : ''}
-      ${off.left.length ? `<div class="msg">No room on the form for ${esc(off.left.join(', '))}: it has 6 trainer lines, 1 team captain, 2 doctors, 2 physiotherapists, 1 technician and 8 service lines.</div>` : ''}
+      <h3>${esc(tr('3. Coaches'))}</h3>
+      <p class="help">${esc(tr('Pick the main coach: they are responsible for the entry and sign it. The other coaches who go are listed as trainers on page 2.'))}</p>
+      <div class="list" style="max-height:none">${C.offs.length ? C.offs.map(offLine).join('') : `<p class="mute">${esc(tr('No coaches in these entries yet: add the main coach below.'))}</p>`}</div>
+      <div class="row"><input id="cNewCoach" placeholder="${esc(tr('Add a coach: first name and surname'))}" aria-label="${esc(tr('Add a coach'))}" style="flex:1 1 220px;width:auto"><button class="sm" id="cAddCoach">${esc(tr('Add coach'))}</button></div>
+      ${m ? `<div class="grid" style="margin-top:10px"><label>${esc(tr('Main coach’s phone'))}<input data-cphone="1" type="tel" value="${esc(m.phone)}" placeholder="${esc(tr('e.g. {0}', '+1 555 010 0199'))}" autocomplete="tel"></label></div>` : ''}
+      ${off.left.length ? `<div class="msg">${esc(tr('No room on the form for {0}: it has 6 trainer lines, 1 team captain, 2 doctors, 2 physiotherapists, 1 technician and 8 service lines.', off.left.join(', ')))}</div>` : ''}
 
-      <h3>4. Ski association</h3>
-      <p class="help">Which National Ski Association goes on the form.</p>
+      <h3>${esc(tr('4. Ski association'))}</h3>
+      <p class="help">${esc(tr('Which National Ski Association goes on the form.'))}</p>
       <div class="choices">${nsas.map(n => `<label class="choice"><input type="radio" name="cnsa" value="found" data-nsa="${esc(n)}"${C.nsaMode === 'found' && C.nsa === n ? ' checked' : ''}><span><strong>${esc(n)}</strong></span></label>`).join('')}
-        <label class="choice"><input type="radio" name="cnsa" value="other"${C.nsaMode === 'other' ? ' checked' : ''}><span><strong>Another one</strong><small>type it below</small></span></label>
-        <label class="choice"><input type="radio" name="cnsa" value="none"${C.nsaMode === 'none' ? ' checked' : ''}><span><strong>None</strong><small>leave the box empty</small></span></label></div>
-      ${C.nsaMode === 'other' ? `<input data-cnsa="1" value="${esc(C.nsaOther)}" placeholder="e.g. Polski Związek Narciarski" style="margin-top:8px">` : ''}
+        <label class="choice"><input type="radio" name="cnsa" value="other"${C.nsaMode === 'other' ? ' checked' : ''}><span><strong>${esc(tr('Another one'))}</strong><small>${esc(tr('type it below'))}</small></span></label>
+        <label class="choice"><input type="radio" name="cnsa" value="none"${C.nsaMode === 'none' ? ' checked' : ''}><span><strong>${esc(tr('None'))}</strong><small>${esc(tr('leave the box empty'))}</small></span></label></div>
+      ${C.nsaMode === 'other' ? `<input data-cnsa="1" value="${esc(C.nsaOther)}" placeholder="${esc(tr('e.g. {0}', 'Polski Związek Narciarski'))}" style="margin-top:8px">` : ''}
 
-      <h3>5. Check, sign and download</h3>
-      <div class="grid"><label>Competition (name / place)<input data-cf="comp" value="${esc(C.comp)}"></label><label>Date of race<input data-cf="dates" value="${esc(C.dates)}"></label><label>Place where you sign<input data-cf="place" value="${esc(C.place)}"></label></div>
-      <p style="margin:14px 0 6px">Category: <strong>${esc(catLabel(category()) || 'none yet')}</strong> <span class="mute">${C.catsUser ? '(changed by you)' : '(from the entries and the FIS calendar; tap to change)'}</span></p>
-      <div class="chips">${CATS.map(([c, t]) => `<button class="chip" data-ccat="${c}" aria-pressed="${category().split(',').includes(c)}" title="${esc(t)}">${c}</button>`).join('')}</div>
-      <p style="margin-top:10px">${[L.some(a => a && a.g !== 'F') && 'Men', L.some(a => a && a.g === 'F') && 'Women'].filter(Boolean).join(' and ') || 'No athletes'} · signed ${esc(fmtDate(today()))}</p>
-      ${C.aths.some(a => a.go && !a.fis) ? `<p><span class="tag no" style="white-space:normal">FIS code missing for ${esc(C.aths.filter(a => a.go && !a.fis).map(a => a.last).join(', '))}</span></p>` : ''}
-      ${C.aths.some(a => a.go && !DCOLS.some(c => a.disc[c])) ? `<p><span class="tag no" style="white-space:normal">No discipline for ${esc(C.aths.filter(a => a.go && !DCOLS.some(c => a.disc[c])).map(a => a.last).join(', '))}</span></p>` : ''}
-      <p class="help" style="margin-top:12px">Main coach’s signature${m ? ' (' + esc(String(m.name).toUpperCase()) + ')' : ''}</p>
-      <canvas class="pad" id="cpad" aria-label="Main coach signature"></canvas>
-      <div class="row"><button class="sm" id="cpadClear">Clear signature</button><span class="mute" id="csigNote">${C.sig ? 'Signature saved.' : 'Not signed yet.'}</span></div>
-      <div class="row">${(F.length > 1 ? F : [F[0]]).map((f, i) => `<button class="go" data-cdl="${i}">${F.length > 1 ? `Download form ${i + 1} of ${F.length}` : 'Download PDF'}</button>`).join('')}
-        <button class="sm" id="cReset">Start again</button></div>
+      <h3>${esc(tr('5. Check, sign and download'))}</h3>
+      <div class="grid"><label>${esc(tr('Competition (name / place)'))}<input data-cf="comp" value="${esc(C.comp)}"></label><label>${esc(tr('Date of race'))}<input data-cf="dates" value="${esc(C.dates)}"></label><label>${esc(tr('Place where you sign'))}<input data-cf="place" value="${esc(C.place)}"></label></div>
+      <p style="margin:14px 0 6px">${trh('Category: {0}', `<strong>${esc(catLabel(category()) || tr('none yet'))}</strong>`)} <span class="mute">${esc(tr(C.catsUser ? '(changed by you)' : '(from the entries and the FIS calendar; tap to change)'))}</span></p>
+      <div class="chips">${CATS.map(([c, t]) => `<button class="chip" data-ccat="${c}" aria-pressed="${category().split(',').includes(c)}" title="${esc(tr(t))}">${c}</button>`).join('')}</div>
+      <p style="margin-top:10px">${esc((() => { const mm = L.some(a => a && a.g !== 'F'), ww = L.some(a => a && a.g === 'F'); return tr(mm && ww ? 'Men and women' : mm ? 'Men' : ww ? 'Women' : 'No athletes'); })())} · ${esc(tr('signed {0}', fmtDate(today())))}</p>
+      ${C.aths.some(a => a.go && !a.fis) ? `<p><span class="tag no" style="white-space:normal">${esc(tr('FIS code missing for {0}', C.aths.filter(a => a.go && !a.fis).map(a => a.last).join(', ')))}</span></p>` : ''}
+      ${C.aths.some(a => a.go && !DCOLS.some(c => a.disc[c])) ? `<p><span class="tag no" style="white-space:normal">${esc(tr('No discipline for {0}', C.aths.filter(a => a.go && !DCOLS.some(c => a.disc[c])).map(a => a.last).join(', ')))}</span></p>` : ''}
+      <p class="help" style="margin-top:12px">${esc(tr('Main coach’s signature'))}${m ? ' (' + esc(String(m.name).toUpperCase()) + ')' : ''}</p>
+      <canvas class="pad" id="cpad" aria-label="${esc(tr('Main coach signature'))}"></canvas>
+      <div class="row"><button class="sm" id="cpadClear">${esc(tr('Clear signature'))}</button><span class="mute" id="csigNote">${esc(tr(C.sig ? 'Signature saved.' : 'Not signed yet.'))}</span></div>
+      <div class="row">${(F.length > 1 ? F : [F[0]]).map((f, i) => `<button class="go" data-cdl="${i}">${esc(F.length > 1 ? tr('Download form {0} of {1}', i + 1, F.length) : tr('Download PDF'))}</button>`).join('')}
+        <button class="sm" id="cReset">${esc(tr('Start again'))}</button></div>
       ${A.mailBox('c', F.length > 1)}` : ''}
       <div class="msg" id="cMsg" role="status"></div>`;
     if (people) pad();
@@ -290,7 +295,7 @@
     const pt = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
     c.addEventListener('pointerdown', e => { drawing = true; last = pt(e); try { c.setPointerCapture(e.pointerId); } catch (_) {} g.beginPath(); g.arc(last[0], last[1], g.lineWidth / 2, 0, 7); g.fill(); });
     c.addEventListener('pointermove', e => { if (!drawing) return; const p = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; });
-    const end = () => { if (!drawing) return; drawing = false; C.sig = c.toDataURL('image/png'); C.sigK = (mainCoach() || {}).k || ''; save(); flash('csigNote', 'Signature saved.'); };
+    const end = () => { if (!drawing) return; drawing = false; C.sig = c.toDataURL('image/png'); C.sigK = (mainCoach() || {}).k || ''; save(); flash('csigNote', tr('Signature saved.')); };
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
   }
 
@@ -324,7 +329,7 @@
   el.addEventListener('keydown', e => { if (e.target.id === 'cNewCoach' && e.key === 'Enter') { e.preventDefault(); addCoach(); } });
   function addCoach() {
     const f = document.getElementById('cNewCoach'), name = (f && f.value || '').replace(/\s+/g, ' ').trim();
-    if (!name) { flash('cMsg', 'Write the coach’s name first.'); return; }
+    if (!name) { flash('cMsg', tr('Write the coach’s name first.')); return; }
     const k = nameKey(name);
     if (!C.offs.some(o => o.k === k)) C.offs.push({ key: uid(), k, name, role: C.offs.some(o => o.role === 'main') ? 'coach' : 'main', phone: '', arr: '', dep: '', go: true, resp: false, from: [], manual: true });
     save(); render();
@@ -358,7 +363,7 @@
     if (t.id === 'cPasteAdd') { t.disabled = true; addPaste().finally(() => { t.disabled = false; }); return; }
     if (t.id === 'cAddCoach') { addCoach(); return; }
     if (t.id === 'cpadClear') { C.sig = ''; C.sigK = ''; save(); render(); return; }
-    if (t.id === 'cReset') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Clear everything?'; return; } C = blank(); topMsg = ''; save(); render(); }
+    if (t.id === 'cReset') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = tr('Clear everything?'); return; } C = blank(); topMsg = ''; save(); render(); }
   });
 
   /* 6 · Team races (teamsheet.js) puts a race from the team sheet here: as the only entry, or next to the others */
@@ -374,6 +379,8 @@
 
   /* the signature box gets its real size only once this screen shows */
   document.addEventListener('entryscreen', e => { if (e.detail === 'combine') render(); });
+  /* another language: drawn again (a hidden screen is drawn again when it shows) */
+  window.addEventListener('applang', () => { if (A.screen && A.screen() === 'combine') render(); });
 
   /* the FIS list (for genders and names) loads after this script: tidy up once it is there */
   const wait = setInterval(() => { if (A.FIS().length) { clearInterval(wait); if (C.files.length) { rebuild(); save(); } render(); } }, 300);

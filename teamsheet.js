@@ -263,7 +263,11 @@
   const D = W.document, el = D && D.getElementById('team'), A = W.entryApp;
   if (!el || !A) return;
   const { esc, flash, fmtDate, today } = A;
+  const tr = A.tr || (s => s), trh = A.trh || tr, L = () => (W.appLang ? W.appLang.locale : 'en-GB');
   const DISC = { SL: 'Slalom', GS: 'Giant slalom', SG: 'Super-G', DH: 'Downhill', AC: 'Alpine combined', PAR: 'Parallel' };
+  const dName = d => (DISC[d] ? tr(DISC[d]) : d || '');
+  /* why no FIS race fits the sheet (kept in English by racesFor, shown in the chosen language) */
+  const trNote = n => { const m = String(n).match(/^Not in the FIS list: (.+)$/); return m ? tr('Not in the FIS list: {0}', m[1]) : tr(n); };
   const LS = 'fisTeamSheet.v1', PH = 'fisPhones.v1';
   const NAT = {
     AUT: ['AT', 'Austria', 'austria'], ITA: ['IT', 'Italy', 'wlochy italia'], SUI: ['CH', 'Switzerland', 'szwajcaria schweiz'], FRA: ['FR', 'France', 'francja'], GER: ['DE', 'Germany', 'niemcy deutschland'],
@@ -278,7 +282,9 @@
     LIB: ['LB', 'Lebanon', 'liban'], IRI: ['IR', 'Iran', 'iran'], IND: ['IN', 'India', 'indie'],
   };
   const flag = n => { const a = NAT[n]; return a ? String.fromCodePoint(...[...a[0]].map(c => 0x1f1a5 + c.charCodeAt(0))) : ''; };
-  const natName = n => (NAT[n] ? NAT[n][1] : n || '');
+  /* the country's name in the chosen language (Intl), else in English */
+  const natName = n => { const a = NAT[n]; if (!a) return n || ''; try { return new Intl.DisplayNames([L()], { type: 'region' }).of(a[0]) || a[1]; } catch (e) { return a[1]; } };
+  const monName = (y, m) => { try { const s = new Date(Date.UTC(+y, +m - 1, 15)).toLocaleDateString(L(), { month: 'long', year: 'numeric', timeZone: 'UTC' }); return s.charAt(0).toUpperCase() + s.slice(1); } catch (e) { return `${MON[+m - 1]} ${y}`; } };
   const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const MON_PL = ['styczen stycznia', 'luty lutego', 'marzec marca', 'kwiecien kwietnia', 'maj maja', 'czerwiec czerwca', 'lipiec lipca', 'sierpien sierpnia', 'wrzesien wrzesnia', 'pazdziernik pazdziernika', 'listopad listopada', 'grudzien grudnia'];
 
@@ -286,7 +292,7 @@
   try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && d.id) S = { id: String(d.id), title: String(d.title || '') }; } catch (e) {}
   const saveS = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
   const phones = () => { try { return JSON.parse(localStorage.getItem(PH) || '{}') || {}; } catch (e) { return {}; } };
-  let tabs = null, tabsAt = 0, tabsErr = '', busy = false, q = '', past = false, open = '', draft = '', note = '';
+  let tabs = null, tabsAt = 0, tabsErr = null, busy = false, q = '', past = false, open = '', draft = '', note = '';
   const T = {};   /* gid -> { at, h, people, err, busy } */
   const pick = {}; /* gid -> Map(race id -> ticked), what you changed */
   const isOn = (gid, r, dflt) => { const m = pick[gid]; return !r.x && (m && m.has(r.id) ? m.get(r.id) : dflt); };
@@ -300,28 +306,31 @@
   const idOf = s => { s = String(s || '').trim(); const m = s.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/(?:e\/)?([A-Za-z0-9_-]{20,})/) || s.match(/^([A-Za-z0-9_-]{30,})$/); return m ? m[1] : ''; };
   const base = () => 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(S.id);
   const BAD = 'Couldn’t read the sheet. Check that you’re online and that the sheet is shared as “Anyone with the link can view”.';
+  /* errors keep the English text; they are shown with tr() */
   async function getText(url) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
     try {
       const r = await fetch(url, { signal: ctl.signal, credentials: 'omit', cache: 'no-store' });
-      if (!r.ok) throw new Error(BAD + ' (' + r.status + ')');
+      if (!r.ok) { const e = new Error(BAD); e.code = r.status; e.mine = true; throw e; }
       return await r.text();
-    } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'Google took too long to answer. Try again.' : e && /Couldn/.test(e.message) ? e.message : BAD); }
+    } catch (e) { if (e && e.mine) throw e; throw new Error(e && e.name === 'AbortError' ? 'Google took too long to answer. Try again.' : BAD); }
     finally { clearTimeout(t); }
   }
+  const errText = e => (e ? tr(e.msg) + (e.code ? ' (' + e.code + ')' : '') : '');
+  const errOf = e => ({ msg: (e && e.message) || BAD, code: (e && e.code) || '' });
   const gviz = (gid, range, tq) => `${base()}/gviz/tq?tqx=out:csv&headers=1&gid=${encodeURIComponent(gid)}&range=${range}${tq ? '&tq=' + encodeURIComponent(tq) : ''}`;
 
   async function loadTabs(force) {
     if (busy || !S.id) return;
     if (!force && tabs && Date.now() - tabsAt < 60e3) return;
-    busy = true; tabsErr = ''; render();
+    busy = true; tabsErr = null; render();
     try {
       const L = parseTabList(await getText(`${base()}/htmlview`));
       if (!L.tabs.length) throw new Error('No race tabs were found in this sheet. Is it the right link?');
       tabs = L.tabs.map(x => ({ ...x, n: parseName(x.name, y0()) })).filter(x => x.n);
       if (!tabs.length) throw new Error('This sheet has no tabs named like a race (e.g. “2-4.01 Telfs”).');
       tabsAt = Date.now(); if (L.title) { S.title = L.title; saveS(); }
-    } catch (e) { tabsErr = e.message || BAD; }
+    } catch (e) { tabsErr = errOf(e); }
     busy = false; render(); loadHeads(force);
   }
   /* The list shows what each upcoming tab's head says (category, events, deadline, sent or not): read those few cells
@@ -346,13 +355,13 @@
   async function loadTab(gid, force) {
     const c = T[gid] || (T[gid] = {});
     if (c.busy || (!force && c.h && Date.now() - c.at < 60e3)) return;
-    c.busy = true; c.err = ''; render();
+    c.busy = true; c.err = null; render();
     try {
       const [head, ppl] = await Promise.all([getText(gviz(gid, 'A1:M2')), getText(gviz(gid, 'A3:L400', 'select A,B,C,D,J,L'))]);
       if (/^\s*</.test(head) || /^\s*</.test(ppl)) throw new Error('This tab couldn’t be read.');
       const fisMap = new Map(A.FIS().map(a => [a[0], a]));
       c.h = parseHead(parseCsv(head)); c.people = parsePeople(parseCsv(ppl), fisMap); c.at = Date.now(); c.lh = c.h; c.lhAt = c.at;
-    } catch (e) { c.err = e.message || BAD; }
+    } catch (e) { c.err = errOf(e); }
     c.busy = false; render();
   }
 
@@ -378,79 +387,80 @@
     if (!tabs) return '';
     const now = today(), toks = NORM(q).split(/\s+/).filter(Boolean);
     const all = tabs.map(t => ({ t, i: rowInfo(t) }));
-    const hay = ({ t, i }) => NORM([t.name, t.n.place, t.n.tag, i.nat, NAT[i.nat] ? NAT[i.nat][1] + ' ' + NAT[i.nat][2] : '', i.cats.join(' '), i.discs.map(d => d + ' ' + DISC[d]).join(' '),
-      i.dates.map(d => `${d.slice(8)}.${d.slice(5, 7)} ${+d.slice(8)}.${d.slice(5, 7)} ${+d.slice(8)}.${+d.slice(5, 7)} ${MON[+d.slice(5, 7) - 1]} ${MON_PL[+d.slice(5, 7) - 1]}`).join(' '), i.races.map(r => r.codex).join(' ')].join(' '));
+    const hay = ({ t, i }) => NORM([t.name, t.n.place, t.n.tag, i.nat, NAT[i.nat] ? NAT[i.nat][1] + ' ' + NAT[i.nat][2] + ' ' + natName(i.nat) : '', i.cats.join(' '), i.discs.map(d => d + ' ' + DISC[d] + ' ' + dName(d)).join(' '),
+      i.dates.map(d => `${d.slice(8)}.${d.slice(5, 7)} ${+d.slice(8)}.${d.slice(5, 7)} ${+d.slice(8)}.${+d.slice(5, 7)} ${MON[+d.slice(5, 7) - 1]} ${MON_PL[+d.slice(5, 7) - 1]} ${monName(d.slice(0, 4), d.slice(5, 7))}`).join(' '), i.races.map(r => r.codex).join(' ')].join(' '));
     const hits = all.filter(x => toks.every(k => hay(x).includes(k)));
     const up = hits.filter(x => !x.i.dates.length || x.i.dates[x.i.dates.length - 1] >= now).sort((a, b) => (a.i.dates[0] || '9999').localeCompare(b.i.dates[0] || '9999') || a.t.name.localeCompare(b.t.name));
     const gone = hits.filter(x => x.i.dates.length && x.i.dates[x.i.dates.length - 1] < now).sort((a, b) => b.i.dates[0].localeCompare(a.i.dates[0]));
     const line = ({ t, i }) => `<button class="trow" data-tab="${esc(t.gid)}"><span class="td">${esc(span(i.dates) || '—')}</span><span class="tm"><strong>${esc(t.n.place)}</strong>`
-      + `<small>${[i.nat && `${flag(i.nat)} ${esc(natName(i.nat))}`, i.cats.length && esc(i.cats.join(', ')), i.discs.length && esc(i.discs.join(', '))].filter(Boolean).join(' · ') || 'Open to read the race'}</small>`
-      + `${i.sent === true ? '<small><span class="tag ok">Entry sent</span></small>' : i.due && i.due >= now ? `<small>Deadline ${i.due === now ? '<strong>today</strong>' : i.due === addDays(now, 1) ? 'tomorrow' : esc(i.due.slice(8) + '.' + i.due.slice(5, 7))}${i.sent === false ? ' · not sent yet' : ''}</small>` : ''}</span><span class="arrow" aria-hidden="true">→</span></button>`;
-    const group = L => { let out = '', cur = ''; for (const x of L) { const d = x.i.dates[0], m = d ? `${MON[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : 'Date not clear'; if (m !== cur) { out += `${cur ? '</div>' : ''}<p class="tmon">${esc(m)}</p><div class="tl">`; cur = m; } out += line(x); } return out + (cur ? '</div>' : ''); };
-    return `${up.length ? group(up) : `<p class="mute" style="margin-top:14px">${toks.length ? 'No upcoming race matches “' + esc(q) + '”.' : 'No upcoming races in the sheet.'}</p>`}
-      ${gone.length ? `<div class="row" style="margin-top:18px"><button class="sm" id="tPast" aria-expanded="${past}">${past ? 'Hide past races' : `Show past races (${gone.length})`}</button></div>${past ? group(gone) : ''}` : ''}`;
+      + `<small>${[i.nat && `${flag(i.nat)} ${esc(natName(i.nat))}`, i.cats.length && esc(i.cats.join(', ')), i.discs.length && esc(i.discs.join(', '))].filter(Boolean).join(' · ') || esc(tr('Open to read the race'))}</small>`
+      + `${i.sent === true ? `<small><span class="tag ok">${esc(tr('Entry sent'))}</span></small>` : i.due && i.due >= now ? `<small>${trh('Deadline {0}', i.due === now ? `<strong>${esc(tr('today'))}</strong>` : i.due === addDays(now, 1) ? esc(tr('tomorrow')) : esc(i.due.slice(8) + '.' + i.due.slice(5, 7)))}${i.sent === false ? ' · ' + esc(tr('not sent yet')) : ''}</small>` : ''}</span><span class="arrow" aria-hidden="true">→</span></button>`;
+    const group = L => { let out = '', cur = ''; for (const x of L) { const d = x.i.dates[0], m = d ? monName(d.slice(0, 4), d.slice(5, 7)) : tr('Date not clear'); if (m !== cur) { out += `${cur ? '</div>' : ''}<p class="tmon">${esc(m)}</p><div class="tl">`; cur = m; } out += line(x); } return out + (cur ? '</div>' : ''); };
+    return `${up.length ? group(up) : `<p class="mute" style="margin-top:14px">${esc(toks.length ? tr('No upcoming race matches “{0}”.', q) : tr('No upcoming races in the sheet.'))}</p>`}
+      ${gone.length ? `<div class="row" style="margin-top:18px"><button class="sm" id="tPast" aria-expanded="${past}">${esc(past ? tr('Hide past races') : tr('Show past races ({0})', gone.length))}</button></div>${past ? group(gone) : ''}` : ''}`;
   }
 
   function detailHtml(t) {
-    const c = T[t.gid] || {}, back = `<p style="margin:0"><button class="linkbtn" id="tBack">← All team races</button></p>`;
-    if (!c.h) return back + (c.err ? `<div class="msg">${esc(c.err)}</div><div class="row"><button class="go" id="tReread">Try again</button></div>` : `<p class="mute" style="margin-top:14px">Reading ${esc(t.name)} from the sheet…</p>`);
-    if (!A.FIS().length || !A.CAL().length) return back + '<p class="mute" style="margin-top:14px">Loading the FIS calendar and list…</p>';
+    const c = T[t.gid] || {}, back = `<p style="margin:0"><button class="linkbtn" id="tBack">${esc(tr('← All team races'))}</button></p>`;
+    if (!c.h) return back + (c.err ? `<div class="msg">${esc(errText(c.err))}</div><div class="row"><button class="go" id="tReread">${esc(tr('Try again'))}</button></div>` : `<p class="mute" style="margin-top:14px">${esc(tr('Reading {0} from the sheet…', t.name))}</p>`);
+    if (!A.FIS().length || !A.CAL().length) return back + `<p class="mute" style="margin-top:14px">${esc(tr('Loading the FIS calendar and list…'))}</p>`;
     const h = c.h, P = c.people, { races, others, dates, notes, list, sel } = chosen(t, c), nat = h.nat || (races[0] && races[0].nat) || '';
-    const yes = (v, a, b) => v === true ? `<span class="tag ok">${a}</span>` : v === false ? `<span class="tag no">${b}</span>` : '';
+    const yes = (v, a, b) => v === true ? `<span class="tag ok">${esc(tr(a))}</span>` : v === false ? `<span class="tag no">${esc(tr(b))}</span>` : '';
+    const fact = (k, v) => `<span>${esc(tr(k))} <strong>${esc(v)}</strong>`;
     const facts = [
-      h.category && `<span>Category <strong>${esc(h.category)}</strong></span>`, h.events && `<span>Events <strong>${esc(h.events)}</strong></span>`,
-      h.quota && !/^#|^\?$/.test(h.quota) && `<span>Quota <strong>${esc(h.quota)}</strong></span>`, h.deadline && `<span>Deadline <strong>${esc(fmtDate(h.deadline))}</strong></span>`,
-      h.preEntry && `<span>Pre-entry <strong>${esc(fmtDate(h.preEntry))}</strong> ${yes(h.preSent, 'sent', 'not sent')}</span>`, h.entry && `<span>Entry <strong>${esc(fmtDate(h.entry))}</strong> ${yes(h.entrySent, 'sent', 'not sent')}</span>`,
+      h.category && fact('Category', h.category) + '</span>', h.events && fact('Events', h.events) + '</span>',
+      h.quota && !/^#|^\?$/.test(h.quota) && fact('Quota', h.quota) + '</span>', h.deadline && fact('Deadline', fmtDate(h.deadline)) + '</span>',
+      h.preEntry && `${fact('Pre-entry', fmtDate(h.preEntry))} ${yes(h.preSent, 'sent', 'not sent')}</span>`, h.entry && `${fact('Entry', fmtDate(h.entry))} ${yes(h.entrySent, 'sent', 'not sent')}</span>`,
       h.template === 'fis' ? yes(h.sent, 'Entry sent', 'Entry not sent yet') : '',
     ].filter(Boolean);
     const C = coachesOf(P), ent = entryFrom(t.n, h, P, sel, { y0: y0(), phones: phones(), dates });
     const discOf = new Map(P.map((p, i) => [p, ent.rows.find(r => r.fis === p.fis && r.name === `${p.last} ${p.first}`.trim())]));
     const n = W.combineApp ? W.combineApp.count() : 0;
     const box = x => `<label class="choice"${x.r.x ? ' style="opacity:.7"' : ''}><input type="checkbox" data-trace="${esc(x.r.id)}"${x.on ? ' checked' : ''}${x.r.x ? ' disabled' : ''}>`
-      + `<span><strong>${esc(fmtDate(x.r.date))} · ${esc(DISC[x.r.disc] || x.r.disc)} · ${x.r.g === 'F' ? 'women' : x.r.g === 'M' ? 'men' : 'men and women'}</strong>${x.r.x ? ' <span class="tag no">Cancelled</span>' : ''}<small>${esc(x.r.place)} (${esc(x.r.nat)}) · ${esc(x.r.cat)} · codex ${esc(x.r.codex)}</small></span></label>`;
+      + `<span><strong>${esc(fmtDate(x.r.date))} · ${esc(dName(x.r.disc))} · ${esc(tr(x.r.g === 'F' ? 'women' : x.r.g === 'M' ? 'men' : 'men and women'))}</strong>${x.r.x ? ` <span class="tag no">${esc(tr('Cancelled'))}</span>` : ''}<small>${esc(x.r.place)} (${esc(x.r.nat)}) · ${esc(x.r.cat)} · codex ${esc(x.r.codex)}</small></span></label>`;
     const raceHtml = races.length ? `<div class="choices tchoices">${list.map(box).join('')}</div>`
-      : others.length ? `<div class="msg">No race in the FIS calendar fits the sheet exactly (${esc(notes.filter(x => x !== 'dates differ by a day').join(', ') || 'other dates')}). These are at the same place and time: tick only the ones the team enters.</div><div class="choices tchoices" style="margin-top:10px">${list.map(box).join('')}</div>`
-      : `<div class="msg">No race found in the FIS calendar for ${esc(t.n.place)} on ${esc(span(dates) || 'these dates')}. You can still make the form: write the codex numbers in step 5 of Combine.</div>`;
+      : others.length ? `<div class="msg">${esc(tr('No race in the FIS calendar fits the sheet exactly ({0}). These are at the same place and time: tick only the ones the team enters.', notes.filter(x => x !== 'dates differ by a day').map(x => tr(x)).join(', ') || tr('other dates')))}</div><div class="choices tchoices" style="margin-top:10px">${list.map(box).join('')}</div>`
+      : `<div class="msg">${esc(tr('No race found in the FIS calendar for {0} on {1}. You can still make the form: write the codex numbers in step 5 of Combine.', t.n.place, span(dates) || tr('these dates')))}</div>`;
     const ppl = P.length ? P.map(p => { const r = discOf.get(p);
-      return `<div class="hit"><span><strong>${esc(String(p.last).toUpperCase())} ${esc(p.first)}</strong><br><small>${[p.g === 'F' ? 'Women' : p.g === 'M' ? 'Men' : '', esc(p.yb), p.fis ? 'FIS ' + esc(p.fis) : '', p.coach && 'coach ' + esc(p.coach)].filter(Boolean).join(' · ')}</small>`
-        + `${!p.found ? ` <span class="tag no">${p.fis ? 'Not in the FIS list: check the code' : 'No FIS code'}</span>` : ''}${p.note ? `<br><small>Note: ${esc(p.note)}</small>` : ''}</span>`
-        + `<span class="mute">${r && r.disc.length ? esc(r.disc.join(', ')) : '<span class="tag no">no race</span>'}</span></div>`; }).join('') : '<p class="mute">No athletes in this tab yet.</p>';
+      return `<div class="hit"><span><strong>${esc(String(p.last).toUpperCase())} ${esc(p.first)}</strong><br><small>${[p.g === 'F' ? esc(tr('Women')) : p.g === 'M' ? esc(tr('Men')) : '', esc(p.yb), p.fis ? 'FIS ' + esc(p.fis) : '', p.coach && esc(tr('coach {0}', p.coach))].filter(Boolean).join(' · ')}</small>`
+        + `${!p.found ? ` <span class="tag no">${esc(tr(p.fis ? 'Not in the FIS list: check the code' : 'No FIS code'))}</span>` : ''}${p.note ? `<br><small>${esc(tr('Note: {0}', p.note))}</small>` : ''}</span>`
+        + `<span class="mute">${r && r.disc.length ? esc(r.disc.join(', ')) : `<span class="tag no">${esc(tr('no race'))}</span>`}</span></div>`; }).join('') : `<p class="mute">${esc(tr('No athletes in this tab yet.'))}</p>`;
     return `${back}
       <h3 class="thead">${nat ? flag(nat) + ' ' : ''}${esc(h.competition || t.n.place)}</h3>
-      <p style="margin:4px 0 0">${dates.length ? esc(span(dates)) + '.' + esc(dates[0].slice(0, 4)) : 'Tab: ' + esc(t.name)}</p>
+      <p style="margin:4px 0 0">${dates.length ? esc(span(dates)) + '.' + esc(dates[0].slice(0, 4)) : esc(tr('Tab: {0}', t.name))}</p>
       ${facts.length ? `<div class="tinfo">${facts.join('')}</div>` : ''}
-      <h3>Races in the FIS calendar</h3>
-      <p class="help">${races.length ? 'Untick a race the team doesn’t enter. The codex numbers, dates and category on the form come from these.' : ''}${notes.includes('dates differ by a day') ? ' The dates in the FIS calendar differ by a day from the sheet: check them.' : ''}</p>
+      <h3>${esc(tr('Races in the FIS calendar'))}</h3>
+      <p class="help">${races.length ? esc(tr('Untick a race the team doesn’t enter. The codex numbers, dates and category on the form come from these.')) : ''}${notes.includes('dates differ by a day') ? ' ' + esc(tr('The dates in the FIS calendar differ by a day from the sheet: check them.')) : ''}</p>
       ${raceHtml}
-      <h3>Athletes (${P.length})</h3>
-      <p class="help">Each athlete’s disciplines come from the races above for their gender${P.some(p => p.note) ? ', and from the note when it says which ones' : ''}. In Combine you can still untick athletes or change a discipline.</p>
+      <h3>${esc(tr('Athletes ({0})', P.length))}</h3>
+      <p class="help">${esc(tr(P.some(p => p.note) ? 'Each athlete’s disciplines come from the races above for their gender, and from the note when it says which ones. In Combine you can still untick athletes or change a discipline.' : 'Each athlete’s disciplines come from the races above for their gender. In Combine you can still untick athletes or change a discipline.'))}</p>
       <div class="list" style="max-height:none">${ppl}</div>
-      <h3>Coaches</h3>
-      <p class="help">${C.length ? 'The coach with the most athletes is the main coach: responsible for the entry, and the one who signs. The others go on page 2 as trainers. You can change this in Combine.' : 'No coach is written in the sheet for this race: add the main coach in Combine.'}</p>
-      ${C.length ? `<div class="list" style="max-height:none">${C.map((x, i) => `<div class="hit"><span><strong>${esc(x.name.toUpperCase())}</strong><br><small>${x.n} athlete${x.n === 1 ? '' : 's'}${i ? ' · trainer' : ' · main coach'}</small></span></div>`).join('')}</div>` : ''}
-      <div class="row" style="margin-top:20px"><button class="go" id="tMake"${P.length ? '' : ' disabled'}>Make the entry form</button>${n ? `<button id="tAdd"${P.length ? '' : ' disabled'}>Add to the ${n === 1 ? 'entry' : n + ' entries'} already in Combine</button>` : ''}</div>
-      <p class="mute" style="margin-top:10px">Next, in <strong>3 · Combine entries</strong>: check who goes, add the main coach’s phone, sign, and download or send the PDF.</p>
-      <div class="msg" id="tMsg" role="status"${note ? '' : ' hidden'}>${esc(note)}</div>
-      <p class="mute" style="margin-top:18px">Read from the sheet at ${esc(new Date(c.at).toTimeString().slice(0, 5))} · <button class="linkbtn" id="tReread">Read again</button></p>`;
+      <h3>${esc(tr('Coaches'))}</h3>
+      <p class="help">${esc(tr(C.length ? 'The coach with the most athletes is the main coach: responsible for the entry, and the one who signs. The others go on page 2 as trainers. You can change this in Combine.' : 'No coach is written in the sheet for this race: add the main coach in Combine.'))}</p>
+      ${C.length ? `<div class="list" style="max-height:none">${C.map((x, i) => `<div class="hit"><span><strong>${esc(x.name.toUpperCase())}</strong><br><small>${esc(x.n === 1 ? tr('1 athlete') : tr('{0} athletes', x.n))} · ${esc(tr(i ? 'trainer' : 'main coach'))}</small></span></div>`).join('')}</div>` : ''}
+      <div class="row" style="margin-top:20px"><button class="go" id="tMake"${P.length ? '' : ' disabled'}>${esc(tr('Make the entry form'))}</button>${n ? `<button id="tAdd"${P.length ? '' : ' disabled'}>${esc(n === 1 ? tr('Add to the entry already in Combine') : tr('Add to the {0} entries already in Combine', n))}</button>` : ''}</div>
+      <p class="mute" style="margin-top:10px">${trh('Next, in {0}: check who goes, add the main coach’s phone, sign, and download or send the PDF.', `<strong>${esc(tr('3 · Combine entries'))}</strong>`)}</p>
+      <div class="msg" id="tMsg" role="status"${note ? '' : ' hidden'}>${note ? esc(tr(note)) : ''}</div>
+      <p class="mute" style="margin-top:18px">${esc(tr('Read from the sheet at {0}', new Date(c.at).toTimeString().slice(0, 5)))} · <button class="linkbtn" id="tReread">${esc(tr('Read again'))}</button></p>`;
   }
 
   function render() {
     const tab = open && tabs && tabs.find(x => x.gid === open);
     if (!S.id) {
-      el.innerHTML = `<h3 class="thead">Connect your team sheet</h3>
-        <p class="help">Paste the link of your team’s Google Sheet, the one with a tab for every race (for example “2-4.01 Telfs”) and the athletes with their FIS codes. You do this once. The link stays on this phone: the website doesn’t keep it.</p>
+      el.innerHTML = `<h3 class="thead">${esc(tr('Connect your team sheet'))}</h3>
+        <p class="help">${esc(tr('Paste the link of your team’s Google Sheet, the one with a tab for every race (for example “2-4.01 Telfs”) and the athletes with their FIS codes. You do this once. The link stays on this phone: the website doesn’t keep it.'))}</p>
         <input id="tLink" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…" value="${esc(draft)}">
-        <div class="row"><button class="go" id="tConnect">Connect</button></div>
-        <p class="mute" style="margin-top:12px">The sheet must be shared as “Anyone with the link can view”. Only its races, athletes, notes and coaches are read; never its e-mail addresses.</p>
-        <div class="msg" id="tMsg" role="status"${note ? '' : ' hidden'}>${esc(note)}</div>`;
+        <div class="row"><button class="go" id="tConnect">${esc(tr('Connect'))}</button></div>
+        <p class="mute" style="margin-top:12px">${esc(tr('The sheet must be shared as “Anyone with the link can view”. Only its races, athletes, notes and coaches are read; never its e-mail addresses.'))}</p>
+        <div class="msg" id="tMsg" role="status"${note ? '' : ' hidden'}>${note ? esc(tr(note)) : ''}</div>`;
       return;
     }
     if (tab) { el.innerHTML = detailHtml(tab); return; }
-    const head = `<div class="row" style="margin-top:0"><input id="tQ" type="search" autocomplete="off" placeholder="Search: country, place or date, e.g. Austria" value="${esc(q)}" aria-label="Search the team races" style="flex:1 1 240px;width:auto"></div>`;
-    const foot = `<p class="mute" style="margin-top:22px">${S.title ? `Sheet: <strong>${esc(S.title)}</strong>` : 'Your team sheet'}${tabsAt ? ` · read at ${esc(new Date(tabsAt).toTimeString().slice(0, 5))}` : ''} · <button class="linkbtn" id="tReload">Read again</button> · <button class="linkbtn" id="tForget">Use another sheet</button></p>`;
-    if (tabsErr) { el.innerHTML = `<div class="msg">${esc(tabsErr)}</div><div class="row"><button class="go" id="tReload">Try again</button><button class="sm" id="tForget">Use another sheet</button></div>`; return; }
-    if (!tabs) { el.innerHTML = `<p class="mute">${busy ? 'Reading the team sheet…' : ''}</p>${foot}`; return; }
-    el.innerHTML = `${head}<div id="tList">${A.CAL().length ? listHtml() : '<p class="mute">Loading the FIS calendar…</p>'}</div>${foot}`;
+    const head = `<div class="row" style="margin-top:0"><input id="tQ" type="search" autocomplete="off" placeholder="${esc(tr('Search: country, place or date, e.g. {0}', natName('AUT')))}" value="${esc(q)}" aria-label="${esc(tr('Search the team races'))}" style="flex:1 1 240px;width:auto"></div>`;
+    const foot = `<p class="mute" style="margin-top:22px">${S.title ? trh('Sheet: {0}', `<strong>${esc(S.title)}</strong>`) : esc(tr('Your team sheet'))}${tabsAt ? ' · ' + esc(tr('read at {0}', new Date(tabsAt).toTimeString().slice(0, 5))) : ''} · <button class="linkbtn" id="tReload">${esc(tr('Read again'))}</button> · <button class="linkbtn" id="tForget">${esc(tr('Use another sheet'))}</button></p>`;
+    if (tabsErr) { el.innerHTML = `<div class="msg">${esc(errText(tabsErr))}</div><div class="row"><button class="go" id="tReload">${esc(tr('Try again'))}</button><button class="sm" id="tForget">${esc(tr('Use another sheet'))}</button></div>`; return; }
+    if (!tabs) { el.innerHTML = `<p class="mute">${busy ? esc(tr('Reading the team sheet…')) : ''}</p>${foot}`; return; }
+    el.innerHTML = `${head}<div id="tList">${A.CAL().length ? listHtml() : `<p class="mute">${esc(tr('Loading the FIS calendar…'))}</p>`}</div>${foot}`;
   }
 
   function make(mode) {
@@ -459,7 +469,11 @@
     const { dates, sel } = chosen(t, c);
     const data = entryFrom(t.n, c.h, c.people, sel, { y0: y0(), phones: phones(), dates });
     const src = { name: `Team sheet: ${t.name}`, kind: 'sheet', sheetTab: t.gid, data };
-    W.combineApp.put(src, mode, `From the team sheet: ${t.name}. ${data.rows.length} athlete${data.rows.length === 1 ? '' : 's'}${data.respName ? ', main coach ' + data.respName.toUpperCase() : ''}${sel.length ? `, ${sel.length} race${sel.length === 1 ? '' : 's'} from the FIS calendar` : ''}. Check who goes, add the phone and sign.`);
+    const nA = data.rows.length, parts = [nA === 1 ? tr('1 athlete') : tr('{0} athletes', nA)];
+    if (data.respName) parts.push(tr('main coach {0}', data.respName.toUpperCase()));
+    if (sel.length) parts.push(sel.length === 1 ? tr('1 race from the FIS calendar') : tr('{0} races from the FIS calendar', sel.length));
+    const said = parts.join(', ');
+    W.combineApp.put(src, mode, tr('From the team sheet: {0}. {1}. Check who goes, add the phone and sign.', t.name, said.charAt(0).toUpperCase() + said.slice(1)));
     note = '';
     A.show('combine', true);
   }
@@ -471,14 +485,14 @@
     if (b.id === 'tConnect') {
       const f = D.getElementById('tLink'), id = idOf(f ? f.value : '');
       draft = f ? f.value : '';
-      if (!id) { note = 'That isn’t a Google Sheets link. It looks like https://docs.google.com/spreadsheets/d/…'; render(); return; }
+      if (!id) { note = 'That isn’t a Google Sheets link. It looks like https://docs.google.com/spreadsheets/d/…'; render(); return; } /* kept in English, shown with tr() */
       S = { id, title: '' }; saveS(); draft = ''; note = ''; tabs = null; loadTabs(true); return;
     }
     if (b.id === 'tReload') { loadTabs(true); return; }
     if (b.id === 'tReread') { if (open) loadTab(open, true); return; }
     if (b.id === 'tForget') {
-      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Forget this sheet?'; return; }
-      S = { id: '', title: '' }; saveS(); tabs = null; tabsErr = ''; open = ''; q = ''; for (const k in T) delete T[k]; render(); return;
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = tr('Forget this sheet?'); return; }
+      S = { id: '', title: '' }; saveS(); tabs = null; tabsErr = null; open = ''; q = ''; for (const k in T) delete T[k]; render(); return;
     }
     if (b.id === 'tPast') { past = !past; const L = D.getElementById('tList'); if (L) L.innerHTML = listHtml(); return; }
     if (b.id === 'tMake') { make('replace'); return; }
@@ -510,6 +524,8 @@
   /* the screen shows, or the app comes back: read the sheet again if it was read more than a minute ago */
   const shown = () => { render(); if (S.id) { loadTabs(false); if (open) loadTab(open); } };
   D.addEventListener('entryscreen', e => { if (e.detail === 'team') shown(); });
+  /* another language: drawn again (a hidden screen is drawn again when it shows) */
+  W.addEventListener('applang', () => { if (A.screen && A.screen() === 'team') render(); });
   /* the FIS calendar and list load after this script */
   const wait = setInterval(() => { if (A.CAL().length && A.FIS().length) { clearInterval(wait); render(); } }, 300);
   setTimeout(() => clearInterval(wait), 30000);

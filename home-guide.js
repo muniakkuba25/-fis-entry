@@ -7,8 +7,10 @@
      the page yet, or a browser that offers to install it); a click on [data-home-guide-open] opens it.
    - window.homeGuide.open() opens it from code.
    Settings on the script tag (all optional): data-key (remembers "seen", one key per app), data-lang
-   ("en", "pl" or "auto"), data-lang-store (localStorage key holding the page's language for "auto"),
-   data-again and data-again-pl (a line telling people where to find the guide again).
+   ("en", "pl", "de", "it", "fr", "auto", or "app": the language chosen in the app, window.appLang, read each time
+   the guide opens), data-lang-store (localStorage key holding the page's language for "auto"),
+   data-again and data-again-pl (a line telling people where to find the guide again; with "app", data-again is
+   translated with appLang.tr).
    The name under the icon and the icon come from the page's apple-mobile-web-app-title and apple-touch-icon. */
 (() => {
   'use strict';
@@ -38,12 +40,15 @@
   const browser = ios ? (/CriOS/.test(ua) ? 'chrome' : /FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|YaBrowser/.test(ua) ? 'other' : 'safari')
     : android ? (/SamsungBrowser/.test(ua) ? 'samsung' : /Firefox\/|EdgA\/|OPR\/|YaBrowser|UCBrowser/.test(ua) ? 'other' : 'chrome') : 'desktop';
 
-  const lang = (() => {
+  const LANGS = ['en', 'pl', 'de', 'it', 'fr'];
+  const curLang = () => {
     const l = (D.lang || 'en').toLowerCase();
-    if (l === 'en' || l === 'pl') return l;
-    try { const s = D.langStore && localStorage.getItem(D.langStore); if (s === 'en' || s === 'pl') return s; } catch (e) { /* no storage */ }
-    return (navigator.language || '').toLowerCase().startsWith('pl') ? 'pl' : 'en';
-  })();
+    if (l === 'app') { const a = window.appLang && window.appLang.lang; return LANGS.includes(a) ? a : 'en'; }
+    if (LANGS.includes(l)) return l;
+    try { const s = D.langStore && localStorage.getItem(D.langStore); if (LANGS.includes(s)) return s; } catch (e) { /* no storage */ }
+    const n = (navigator.language || '').slice(0, 2).toLowerCase();
+    return LANGS.includes(n) ? n : 'en';
+  };
 
   /* ---------- pictures of the buttons people have to find ---------- */
   const svg = (body, fill) => `<svg viewBox="0 0 24 24" aria-hidden="true" ${fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'}>${body}</svg>`;
@@ -117,9 +122,100 @@
         aOther: [[`Otwórz menu przeglądarki ${chip(I.kebab)}.`], ['Stuknij <b>Dodaj do ekranu głównego</b> albo <b>Zainstaluj</b>.'], ['Stuknij <b>Dodaj</b>.', 'Nie możesz znaleźć? Otwórz tę stronę w Chrome.']],
       },
     },
+    de: {
+      kick: 'Wie eine App nutzen',
+      title: a => `${a} zum Home-Bildschirm hinzufügen`,
+      lead: `Dann öffnet es sich im Vollbild mit eigenem Symbol, wie eine App. Kostenlos, ohne ${android ? 'Play Store' : 'App Store'}.`,
+      inTitle: ios ? 'Zuerst in Safari öffnen' : 'Zuerst in Chrome öffnen',
+      inLead: n => `Du hast diesen Link in ${n === '*' ? 'einer App' : n === 'Google' ? 'der Google-App' : n} geöffnet. Nur ${ios ? 'Safari oder Chrome' : 'Chrome'} kann ihn zum Home-Bildschirm hinzufügen.`,
+      open: ios ? 'In Safari öffnen' : 'In Chrome öffnen',
+      inHint: ios
+        ? `Nichts passiert? Tippe oben oder unten auf ${chip(I.dots)} und wähle <b>Im Browser öffnen</b> (vielleicht steht dort <b>In Safari öffnen</b>).`
+        : `Nichts passiert? Tippe oben rechts auf ${chip(I.kebab)} und wähle <b>In Chrome öffnen</b> oder <b>Im Browser öffnen</b>.`,
+      copy: 'Link kopieren',
+      copied: `Link kopiert. Füge ihn in ${ios ? 'Safari' : 'Chrome'} ein, dort zeigt dir diese Anleitung den Rest.`,
+      skip: 'Überspringen', done: 'Fertig', install: 'App installieren', close: 'Schließen',
+      installHint: `Tippe auf <b>App installieren</b>, dann auf <b>Installieren</b>. Oder im Browsermenü: ${chip(I.kebab)}, dann <b>App installieren</b>.`,
+      desk: 'Öffne diese Seite auf deinem Handy und füge sie zum Home-Bildschirm hinzu. Dann funktioniert sie wie eine App.',
+      steps: {
+        safari: iPad
+          ? [[`Tippe oben rechts auf ${chip(I.share, 'Teilen')}.`]]
+          : [[`Tippe neben der Adressleiste auf ${chip(I.dots)}, dann auf ${chip(I.share, 'Teilen')}.`, `Auf älteren iPhones tippe unten auf dem Bildschirm auf ${chip(I.share)}.`]],
+        chrome: [[`Tippe in der Adressleiste auf ${chip(I.share, 'Teilen')}.`, `Nicht zu sehen? Tippe auf ${chip(I.dots)}, dann auf <b>Teilen</b>.`]],
+        iosOther: [[`Öffne das Browsermenü und tippe auf ${chip(I.share, 'Teilen')}.`]],
+        iosAdd: [`Scrolle nach unten und tippe auf ${chip(I.add, 'Zum Home-Bildschirm')}.`, browser === 'chrome' ? 'Nicht in der Liste? Tippe unten auf <b>Aktionen bearbeiten</b> und füge es hinzu.' : ''],
+        iosEnd: ['Tippe auf <b>Hinzufügen</b>.', 'Wenn du <b>Als Web-App öffnen</b> siehst, lass es eingeschaltet.'],
+        iosOtherEnd: ['Tippe auf <b>Hinzufügen</b>.', 'Nicht zu finden? Öffne diese Seite in Safari und versuche es dort.'],
+        aChrome: [[`Tippe oben rechts auf ${chip(I.kebab)}.`], [`Tippe auf ${chip(I.add, 'Zum Startbildschirm hinzufügen')} oder <b>App installieren</b>.`], ['Tippe auf <b>Installieren</b> oder <b>Hinzufügen</b>.']],
+        aSamsung: [[`Tippe unten rechts auf ${chip(I.menu)}.`], ['Tippe auf <b>Seite hinzufügen zu</b>, dann auf <b>Startbildschirm</b>.'], ['Tippe auf <b>Hinzufügen</b>.']],
+        aOther: [[`Öffne das Browsermenü ${chip(I.kebab)}.`], ['Tippe auf <b>Zum Startbildschirm hinzufügen</b> oder <b>Installieren</b>.'], ['Tippe auf <b>Hinzufügen</b>.', 'Nicht zu finden? Öffne diese Seite in Chrome und versuche es dort.']],
+      },
+    },
+    it: {
+      kick: 'Usala come un’app',
+      title: a => `Aggiungi ${a} alla schermata Home`,
+      lead: `Poi si apre a tutto schermo con la sua icona, come un’app. Gratis, senza ${android ? 'Play Store' : 'App Store'}.`,
+      inTitle: ios ? 'Prima aprila in Safari' : 'Prima aprila in Chrome',
+      inLead: n => `Hai aperto questo link dentro ${n === '*' ? 'un’app' : n === 'Google' ? 'l’app Google' : n}. Solo ${ios ? 'Safari o Chrome può' : 'Chrome può'} aggiungerlo alla schermata Home.`,
+      open: ios ? 'Apri in Safari' : 'Apri in Chrome',
+      inHint: ios
+        ? `Non è successo niente? Tocca ${chip(I.dots)} in alto o in basso e scegli <b>Apri nel browser</b> (oppure <b>Apri in Safari</b>).`
+        : `Non è successo niente? Tocca ${chip(I.kebab)} in alto a destra e scegli <b>Apri in Chrome</b> o <b>Apri nel browser</b>.`,
+      copy: 'Copia il link',
+      copied: `Link copiato. Incollalo in ${ios ? 'Safari' : 'Chrome'}: lì questa guida ti mostra il resto.`,
+      skip: 'Salta', done: 'Fatto', install: 'Installa l’app', close: 'Chiudi',
+      installHint: `Tocca <b>Installa l’app</b>, poi <b>Installa</b>. Oppure dal menu del browser: ${chip(I.kebab)}, poi <b>Installa app</b>.`,
+      desk: 'Apri questa pagina sul telefono e aggiungila alla schermata Home. Così funziona come un’app.',
+      steps: {
+        safari: iPad
+          ? [[`Tocca ${chip(I.share, 'Condividi')} in alto a destra.`]]
+          : [[`Tocca ${chip(I.dots)} accanto alla barra degli indirizzi, poi ${chip(I.share, 'Condividi')}.`, `Sugli iPhone meno recenti tocca ${chip(I.share)} in fondo allo schermo.`]],
+        chrome: [[`Tocca ${chip(I.share, 'Condividi')} nella barra degli indirizzi.`, `Non lo vedi? Tocca ${chip(I.dots)}, poi <b>Condividi</b>.`]],
+        iosOther: [[`Apri il menu del browser e tocca ${chip(I.share, 'Condividi')}.`]],
+        iosAdd: [`Scorri verso il basso e tocca ${chip(I.add, 'Aggiungi alla schermata Home')}.`, browser === 'chrome' ? 'Non è nell’elenco? Tocca <b>Modifica azioni</b> in fondo e aggiungilo.' : ''],
+        iosEnd: ['Tocca <b>Aggiungi</b>.', 'Se vedi <b>Apri come app web</b>, lascialo attivo.'],
+        iosOtherEnd: ['Tocca <b>Aggiungi</b>.', 'Non lo trovi? Apri questa pagina in Safari e riprova lì.'],
+        aChrome: [[`Tocca ${chip(I.kebab)} in alto a destra.`], [`Tocca ${chip(I.add, 'Aggiungi a schermata Home')} o <b>Installa app</b>.`], ['Tocca <b>Installa</b> o <b>Aggiungi</b>.']],
+        aSamsung: [[`Tocca ${chip(I.menu)} in basso a destra.`], ['Tocca <b>Aggiungi pagina a</b>, poi <b>Schermata Home</b>.'], ['Tocca <b>Aggiungi</b>.']],
+        aOther: [[`Apri il menu del browser ${chip(I.kebab)}.`], ['Tocca <b>Aggiungi a schermata Home</b> o <b>Installa</b>.'], ['Tocca <b>Aggiungi</b>.', 'Non lo trovi? Apri questa pagina in Chrome e riprova lì.']],
+      },
+    },
+    fr: {
+      kick: 'Utilise-la comme une app',
+      title: a => `Ajoute ${a} à ton écran d’accueil`,
+      lead: `Elle s’ouvre alors en plein écran avec sa propre icône, comme une app. Gratuit, sans ${android ? 'Play Store' : 'App Store'}.`,
+      inTitle: ios ? 'D’abord, ouvre-la dans Safari' : 'D’abord, ouvre-la dans Chrome',
+      inLead: n => `Tu as ouvert ce lien dans ${n === '*' ? 'une app' : n === 'Google' ? 'l’app Google' : n}. Seul ${ios ? 'Safari ou Chrome peut' : 'Chrome peut'} l’ajouter à l’écran d’accueil.`,
+      open: ios ? 'Ouvrir dans Safari' : 'Ouvrir dans Chrome',
+      inHint: ios
+        ? `Rien ne s’est passé ? Touche ${chip(I.dots)} en haut ou en bas et choisis <b>Ouvrir dans le navigateur</b> (ou <b>Ouvrir dans Safari</b>).`
+        : `Rien ne s’est passé ? Touche ${chip(I.kebab)} en haut à droite et choisis <b>Ouvrir dans Chrome</b> ou <b>Ouvrir dans le navigateur</b>.`,
+      copy: 'Copier le lien',
+      copied: `Lien copié. Colle-le dans ${ios ? 'Safari' : 'Chrome'} : ce guide t’y montre la suite.`,
+      skip: 'Passer', done: 'Terminé', install: 'Installer l’app', close: 'Fermer',
+      installHint: `Touche <b>Installer l’app</b>, puis <b>Installer</b>. Ou dans le menu du navigateur : ${chip(I.kebab)}, puis <b>Installer l’application</b>.`,
+      desk: 'Sur ton téléphone, ouvre cette page et ajoute-la à l’écran d’accueil. Elle fonctionne alors comme une app.',
+      steps: {
+        safari: iPad
+          ? [[`Touche ${chip(I.share, 'Partager')} en haut à droite.`]]
+          : [[`Touche ${chip(I.dots)} à côté de la barre d’adresse, puis ${chip(I.share, 'Partager')}.`, `Sur les iPhone plus anciens, touche ${chip(I.share)} en bas de l’écran.`]],
+        chrome: [[`Touche ${chip(I.share, 'Partager')} dans la barre d’adresse.`, `Tu ne le vois pas ? Touche ${chip(I.dots)}, puis <b>Partager</b>.`]],
+        iosOther: [[`Ouvre le menu du navigateur et touche ${chip(I.share, 'Partager')}.`]],
+        iosAdd: [`Fais défiler vers le bas et touche ${chip(I.add, 'Sur l’écran d’accueil')}.`, browser === 'chrome' ? 'Pas dans la liste ? Touche <b>Modifier les actions</b> en bas et ajoute-le.' : ''],
+        iosEnd: ['Touche <b>Ajouter</b>.', 'Si tu vois <b>Ouvrir en tant qu’app web</b>, laisse-le activé.'],
+        iosOtherEnd: ['Touche <b>Ajouter</b>.', 'Introuvable ? Ouvre cette page dans Safari et réessaie.'],
+        aChrome: [[`Touche ${chip(I.kebab)} en haut à droite.`], [`Touche ${chip(I.add, 'Ajouter à l’écran d’accueil')} ou <b>Installer l’application</b>.`], ['Touche <b>Installer</b> ou <b>Ajouter</b>.']],
+        aSamsung: [[`Touche ${chip(I.menu)} en bas à droite.`], ['Touche <b>Ajouter la page à</b>, puis <b>Écran d’accueil</b>.'], ['Touche <b>Ajouter</b>.']],
+        aOther: [[`Ouvre le menu du navigateur ${chip(I.kebab)}.`], ['Touche <b>Ajouter à l’écran d’accueil</b> ou <b>Installer</b>.'], ['Touche <b>Ajouter</b>.', 'Introuvable ? Ouvre cette page dans Chrome et réessaie.']],
+      },
+    },
   };
-  const t = T[lang];
-  const AGAIN = (lang === 'pl' && D.againPl) || D.again || '';
+  /* the words of the language in use: chosen again each time the guide is drawn */
+  let t = T.en;
+  const again = () => {
+    if ((D.lang || '').toLowerCase() === 'app' && window.appLang) return D.again ? window.appLang.tr(D.again) : '';
+    return (curLang() === 'pl' && D.againPl) || D.again || '';
+  };
 
   function steps() {
     const s = t.steps;
@@ -190,7 +286,10 @@
   }
 
   function render() {
+    t = T[curLang()] || T.en;
+    const AGAIN = again();
     const sheet = root.querySelector('.hg-sheet');
+    sheet.lang = curLang();
     const main = inApp ? `<button type="button" class="hg-main hg-open">${t.open}</button>`
       : deferred ? `<button type="button" class="hg-main hg-install">${t.install}</button>`
       : `<button type="button" class="hg-main hg-done">${mobile ? t.done : t.close}</button>`;
@@ -311,6 +410,7 @@
     if (root && !inApp) render();
   });
   window.addEventListener('appinstalled', () => { remember(); close(); });
+  window.addEventListener('applang', () => { if (root) render(); });
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-home-guide-open]');
     if (b) { e.preventDefault(); open(); }
