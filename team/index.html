@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Team Races">
 <meta name="theme-color" content="#111418">
 <!-- Team races is the entry form page in its team mode: this short link leads there -->
-<script>location.replace('../?app=team'+location.hash)</script>
+<script>location.replace('../?app=team'+(location.search?'&'+location.search.slice(1):'')+location.hash)</script>
 <meta http-equiv="refresh" content="0; url=../?app=team">
 </head>
 <body style="font:16px/1.6 system-ui,sans-serif;padding:24px"><p><a href="../?app=team">Team races</a></p></body>

@@ -303,7 +303,7 @@
     return { ...R, list, sel: list.filter(x => x.on).map(x => x.r).sort((a, b) => (a.date + a.g + a.codex).localeCompare(b.date + b.g + b.codex)) };
   }
   const y0 = () => seasonYear(today());
-  const idOf = s => { s = String(s || '').trim(); const m = s.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/(?:e\/)?([A-Za-z0-9_-]{20,})/) || s.match(/^([A-Za-z0-9_-]{30,})$/); return m ? m[1] : ''; };
+  const idOf = s => { s = String(s || '').trim(); const m = s.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/(?:e\/)?([A-Za-z0-9_-]{20,})/) || s.match(/[?&#]join=([A-Za-z0-9_-]{20,})/) || s.match(/^([A-Za-z0-9_-]{30,})$/); return m ? m[1] : ''; };
   const base = () => 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(S.id);
   const BAD = 'Couldn’t read the sheet. Check that you’re online and that the sheet is shared as “Anyone with the link can view”.';
   /* errors keep the English text; they are shown with tr() */
@@ -465,6 +465,7 @@
     if (!S.id) {
       el.innerHTML = `<h3 class="thead">${esc(tr('Connect your team sheet'))}</h3>
         <p class="help">${esc(tr('Paste the link of your team’s Google Sheet, the one with a tab for every race (for example “2-4.01 Telfs”) and the athletes with their FIS codes. You do this once. The link stays on this phone: the website doesn’t keep it.'))}</p>
+        <p class="help">${esc(tr('Got a share link from your team? Just open it, or paste it here.'))}</p>
         <input id="tLink" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…" value="${esc(draft)}">
         <div class="row"><button class="go" id="tConnect">${esc(tr('Connect'))}</button></div>
         <p class="mute" style="margin-top:12px">${esc(tr('The sheet must be shared as “Anyone with the link can view”. Only its races, athletes, notes and coaches are read; never its e-mail addresses.'))}</p>
@@ -473,7 +474,9 @@
     }
     if (tab) { el.innerHTML = detailHtml(tab); return; }
     const head = `<div class="row" style="margin-top:0"><input id="tQ" type="search" autocomplete="off" placeholder="${esc(tr('Search: country, place or date, e.g. {0}', natName('AUT')))}" value="${esc(q)}" aria-label="${esc(tr('Search the team races'))}" style="flex:1 1 240px;width:auto"></div>`;
-    const foot = `<p class="mute" style="margin-top:22px">${S.title ? trh('Sheet: {0}', `<strong>${esc(S.title)}</strong>`) : esc(tr('Your team sheet'))}${tabsAt ? ' · <span id="tAt">' + esc(tr('read at {0}', hhmm(tabsAt))) + '</span>' : ''} · <button class="linkbtn" id="tReload">${esc(tr('Read again'))}</button> · <button class="linkbtn" id="tForget">${esc(tr('Use another sheet'))}</button></p><p class="mute" style="margin-top:6px">${esc(tr('The sheet is read again every 5 minutes while the app is open, and when you come back to it. An entry you’ve started follows the changes.'))}</p>`;
+    const foot = `<p class="mute" style="margin-top:22px">${S.title ? trh('Sheet: {0}', `<strong>${esc(S.title)}</strong>`) : esc(tr('Your team sheet'))}${tabsAt ? ' · <span id="tAt">' + esc(tr('read at {0}', hhmm(tabsAt))) + '</span>' : ''} · <button class="linkbtn" id="tReload">${esc(tr('Read again'))}</button> · <button class="linkbtn" id="tForget">${esc(tr('Use another sheet'))}</button></p>`
+      + `<div class="row" style="margin-top:16px"><button class="sm" id="tInvite">${esc(tr('Share with your team'))}</button></div><p class="mute" style="margin-top:6px">${esc(tr('The link opens Team races with this sheet already connected, so nobody pastes anything. Anyone with the link can see the team races, as with the sheet itself: send it only to your team.'))}</p><div id="tInviteOut" hidden></div>`
+      + `<p class="mute" style="margin-top:6px">${esc(tr('The sheet is read again every 5 minutes while the app is open, and when you come back to it. An entry you’ve started follows the changes.'))}</p>`;
     if (tabsErr) { el.innerHTML = `<div class="msg">${esc(errText(tabsErr))}</div><div class="row"><button class="go" id="tReload">${esc(tr('Try again'))}</button><button class="sm" id="tForget">${esc(tr('Use another sheet'))}</button></div>`; return; }
     if (!tabs) { el.innerHTML = `<p class="mute">${busy ? esc(tr('Reading the team sheet…')) : ''}</p>${foot}`; return; }
     el.innerHTML = `${head}<div id="tList">${A.CAL().length ? listHtml() : `<p class="mute">${esc(tr('Loading the FIS calendar…'))}</p>`}</div>${foot}`;
@@ -505,6 +508,7 @@
       S = { id, title: '' }; saveS(); draft = ''; note = ''; tabs = null; loadTabs(true); return;
     }
     if (b.id === 'tReload') { loadTabs(true); return; }
+    if (b.id === 'tInvite') { invite(); return; }
     if (b.id === 'tReread') { if (open) loadTab(open, true); return; }
     if (b.id === 'tForget') {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = tr('Forget this sheet?'); return; }
@@ -536,6 +540,23 @@
 .tchoices{grid-template-columns:1fr}
 @media(max-width:420px){.trow{gap:10px;padding:10px 12px}.trow .td{width:78px;font-size:14px}}`;
   D.head.appendChild(css);
+
+  /* ----------------------------- the share link: Team races (team/) with this sheet in it, for the team chat ----------------------------- */
+  const inviteUrl = () => new URL('team/?join=' + encodeURIComponent(S.id), location.href).href;
+  async function invite() {
+    const url = inviteUrl(), out = D.getElementById('tInviteOut');
+    const say = (t, show) => {
+      if (!out) return; out.hidden = false;
+      out.innerHTML = `<div class="msg" role="status" style="margin-top:10px">${esc(t)}</div>` + (show ? `<input type="url" readonly value="${esc(url)}" aria-label="${esc(tr('Share link'))}" style="margin-top:8px">` : '');
+      const i = show && out.querySelector('input'); if (i) { i.focus(); i.select(); }
+    };
+    if (navigator.share) { /* the phone's share sheet: WhatsApp, Messages, … */
+      try { await navigator.share({ title: tr('Team races'), text: tr('Team races: open this link and the team sheet is already connected.'), url }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); say(tr('Link copied. Paste it in your team chat.')); }
+    catch (e) { say(tr('Copy this link and send it to your team:'), true); }
+  }
 
   /* ------------------------------------- the sheet changes all the time: keep reading it, and keep a started entry in step ------------------------------------- */
   const entries = () => (W.combineApp && W.combineApp.sheetFiles ? W.combineApp.sheetFiles() : []).filter(f => Array.isArray(f.sheetPick) && (!f.sheetId || f.sheetId === S.id));
