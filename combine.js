@@ -237,11 +237,11 @@
     const groups = []; for (const a of C.aths) { if (!a.coach) continue; const k = nameKey(a.coach), g = groups.find(x => x.k === k); if (g) g.n++; else groups.push({ k, name: a.coach, n: 1 }); }
     el.innerHTML = `
       <h3>${esc(tr('1. Entries'))}</h3>
-      <p class="help">${esc(tr('Add the entries for the same place: filled entry form PDFs (made on this page, or the FIS form filled in on a computer), Word files, or an entry copied from Google Docs. You can add more later.'))}</p>
+      <p class="help only-entry">${esc(tr('Add the entries for the same place: filled entry form PDFs (made on this page, or the FIS form filled in on a computer), Word files, or an entry copied from Google Docs. You can add more later.'))}</p>
       ${topMsg ? `<div class="msg" style="margin:0 0 12px">${esc(topMsg)}</div>` : ''}
-      <div class="row" style="margin-top:0"><label class="filebtn"><input type="file" id="cFile" accept="application/pdf,.pdf,.docx,${DOCX}" multiple aria-label="${esc(tr('Choose files (PDF or Word)'))}">${esc(tr('Choose files (PDF or Word)'))}</label>
+      <div class="row only-entry" style="margin-top:0"><label class="filebtn"><input type="file" id="cFile" accept="application/pdf,.pdf,.docx,${DOCX}" multiple aria-label="${esc(tr('Choose files (PDF or Word)'))}">${esc(tr('Choose files (PDF or Word)'))}</label>
         <button id="cPasteOpen" aria-expanded="${pasteOpen}">${esc(tr('Paste from Google Docs'))}</button></div>
-      ${pasteOpen ? `<div class="pastebox"><p class="help" style="margin-top:0">${esc(tr('In Google Docs, select everything (Select all), copy, and paste it here. A list from Google Sheets, an email or WhatsApp works too. The athletes are found in the FIS list and the race in the FIS calendar.'))}</p>
+      ${pasteOpen ? `<div class="pastebox only-entry"><p class="help" style="margin-top:0">${esc(tr('In Google Docs, select everything (Select all), copy, and paste it here. A list from Google Sheets, an email or WhatsApp works too. The athletes are found in the FIS list and the race in the FIS calendar.'))}</p>
         <textarea id="cPaste" placeholder="${esc(tr('Paste the entry here'))}" aria-label="${esc(tr('Entry copied from Google Docs'))}">${esc(pasteDraft)}</textarea>
         <div class="row"><button class="go" id="cPasteAdd">${esc(tr('Add this entry'))}</button><button class="sm" id="cPasteClose">${esc(tr('Cancel'))}</button></div></div>` : ''}
       <div class="list" style="margin-top:10px;max-height:none">${C.files.length ? C.files.map(fileLine).join('') : `<p class="mute">${esc(tr('No entries yet.'))}</p>`}</div>

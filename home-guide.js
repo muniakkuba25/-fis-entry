@@ -11,12 +11,14 @@
    the guide opens), data-lang-store (localStorage key holding the page's language for "auto"),
    data-again and data-again-pl (a line telling people where to find the guide again; with "app", data-again is
    translated with appLang.tr).
+   The same settings can be given in window.homeGuideSettings ({ key, lang, again, ... }), which wins.
    The name under the icon and the icon come from the page's apple-mobile-web-app-title and apple-touch-icon. */
 (() => {
   'use strict';
   if (window.homeGuide) return;
   const tag = document.currentScript || {};
-  const D = tag.dataset || {};
+  /* the page can also set them in window.homeGuideSettings, e.g. when one page is two apps */
+  const D = Object.assign({}, tag.dataset || {}, window.homeGuideSettings || {});
   const KEY = 'homeGuide:' + (D.key || location.pathname);
   const APP = document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || document.title;
   const ICON = document.querySelector('link[rel="apple-touch-icon"]')?.href || '';

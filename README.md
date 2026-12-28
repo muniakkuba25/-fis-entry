@@ -7,6 +7,7 @@ A free website that fills in the FIS alpine entry form PDF.
 - Combine entries: several coaches' forms for the same place become one.
 - Compare your runs (`compare/`): two videos of the same course on top of each other, with who is ahead and where.
 - Race dates, codex and category come from the FIS calendar; FIS codes from the FIS points list.
+- Team races as its own app (`team/`, which opens this page at `?app=team`): the races in the team's Google Sheet, then check, sign and download or email the PDF; its own name and icon on the Home Screen (`team.webmanifest`).
 - Live FIS points (`live/`): the FIS races from yesterday to the day after tomorrow, with every racer's FIS points, official or worked out with the FIS rules.
 - In English, Polish, German, Italian and French: the buttons on the menu switch the whole app (`lang.js`, `i18n.js`, `compare/i18n.js`). The PDF stays in English, like the official form; the training diary is in English and Polish.
 - The FIS calendar for the entry form is checked every hour for the next two weeks, and in full with the FIS list twice a day (`.github/workflows/refresh.yml`, `tools/refresh.py`).
