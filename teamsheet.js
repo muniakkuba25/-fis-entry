@@ -290,7 +290,18 @@
 
   let S = { id: '', title: '' };
   try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && d.id) S = { id: String(d.id), title: String(d.title || '') }; } catch (e) {}
-  const saveS = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+  const saveS = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} urlJoin(); };
+  /* Team races: the connected sheet is in the page's address too (…/team/?join=<id>). A Home Screen app starts at the
+     address it was added from and has its own storage, so it opens connected; without a sheet, the address has none. */
+  function urlJoin() {
+    if (W.APP !== 'team') return;
+    try {
+      const u = new URL(location.href);
+      if (S.id) u.searchParams.set('join', S.id); else u.searchParams.delete('join');
+      if (u.href !== location.href) history.replaceState(history.state, '', u.href);
+      if (S.id) localStorage.setItem('fisTeamSheet.join', S.id); /* that link is this sheet already: opening it again changes nothing */
+    } catch (e) {}
+  }
   const phones = () => { try { return JSON.parse(localStorage.getItem(PH) || '{}') || {}; } catch (e) { return {}; } };
   let tabs = null, tabsAt = 0, tabsErr = null, busy = false, q = '', past = false, open = '', draft = '', note = '';
   const T = {};   /* gid -> { at, h, people, err, busy } */
@@ -455,7 +466,7 @@
       <p class="help">${esc(tr(C.length ? 'The coach with the most athletes is the main coach: responsible for the entry, and the one who signs. The others go on page 2 as trainers. You can change this on the next screen.' : 'No coach is written in the sheet for this race: add the main coach on the next screen.'))}</p>
       ${C.length ? `<div class="list" style="max-height:none">${C.map((x, i) => `<div class="hit"><span><strong>${esc(x.name.toUpperCase())}</strong><br><small>${esc(x.n === 1 ? tr('1 athlete') : tr('{0} athletes', x.n))} · ${esc(tr(i ? 'trainer' : 'main coach'))}</small></span></div>`).join('')}</div>` : ''}
       <div class="row" style="margin-top:20px"><button class="go" id="tMake"${P.length ? '' : ' disabled'}>${esc(tr('Make the entry form'))}</button>${n ? `<button id="tAdd"${P.length ? '' : ' disabled'}>${esc(n === 1 ? tr('Add to the form already started') : tr('Add to the form already started ({0} entries)', n))}</button>` : ''}</div>
-      <p class="mute" style="margin-top:10px">${esc(tr('Next: check who goes, add the main coach’s phone, sign, and download or send the PDF.'))}</p>
+      <p class="mute" style="margin-top:10px">${esc(tr('Next: check who goes, add the main coach’s phone and sign. Then download the PDF or send it by email.'))}</p>
       <div class="msg" id="tMsg" role="status"${note ? '' : ' hidden'}>${note ? esc(tr(note)) : ''}</div>
       <p class="mute" style="margin-top:18px"><span id="tAt">${esc(tr('Read from the sheet at {0}', hhmm(c.at)))}</span> · <button class="linkbtn" id="tReread">${esc(tr('Read again'))}</button></p><p class="mute" style="margin-top:6px">${esc(tr('The sheet is read again every 5 minutes while the app is open, and when you come back to it. An entry you’ve started follows the changes.'))}</p>`;
   }
@@ -542,7 +553,7 @@
   D.head.appendChild(css);
 
   /* ----------------------------- the share link: Team races (team/) with this sheet in it, for the team chat ----------------------------- */
-  const inviteUrl = () => new URL('team/?join=' + encodeURIComponent(S.id), location.href).href;
+  const inviteUrl = () => new URL('team/?join=' + encodeURIComponent(S.id), D.baseURI).href; /* the site's root, also from team/ */
   async function invite() {
     const url = inviteUrl(), out = D.getElementById('tInviteOut');
     const say = (t, show) => {

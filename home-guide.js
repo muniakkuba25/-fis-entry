@@ -22,7 +22,8 @@
   const KEY = 'homeGuide:' + (D.key || location.pathname);
   const APP = document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || document.title;
   const ICON = document.querySelector('link[rel="apple-touch-icon"]')?.href || '';
-  const PAGE = location.origin + location.pathname;
+  /* this page's address, for "Copy link" and "Open in Safari": with Team races' sheet (?join=…) when it has one */
+  const page = () => { const j = new URLSearchParams(location.search).get('join'); return location.origin + location.pathname + (j ? '?join=' + encodeURIComponent(j) : ''); };
 
   /* ---------- where are we? ---------- */
   const ua = navigator.userAgent || '';
@@ -344,6 +345,7 @@
   }
 
   async function copyLink(btn) {
+    const PAGE = page();
     let ok = false;
     try { await navigator.clipboard.writeText(PAGE); ok = true; } catch (e) {
       const ta = document.createElement('textarea');
@@ -362,9 +364,10 @@
 
   function openInBrowser() {
     /* iPhone apps hand "x-safari-https://" links to Safari; Android apps hand intent links to Chrome */
+    const PAGE = page();
     if (ios) { location.href = 'x-safari-' + PAGE; return; }
     const u = new URL(PAGE);
-    location.href = `intent://${u.host}${u.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(PAGE)};end`;
+    location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(PAGE)};end`;
   }
 
   async function install() {

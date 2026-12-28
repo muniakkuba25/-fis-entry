@@ -269,7 +269,7 @@
         <label class="choice"><input type="radio" name="cnsa" value="none"${C.nsaMode === 'none' ? ' checked' : ''}><span><strong>${esc(tr('None'))}</strong><small>${esc(tr('leave the box empty'))}</small></span></label></div>
       ${C.nsaMode === 'other' ? `<input data-cnsa="1" value="${esc(C.nsaOther)}" placeholder="${esc(tr('e.g. {0}', 'Polski Związek Narciarski'))}" style="margin-top:8px">` : ''}
 
-      <h3>${esc(tr('5. Check, sign and download'))}</h3>
+      <h3>${esc(tr('5. Check, sign, then download or send by email'))}</h3>
       <div class="grid"><label>${esc(tr('Competition (name / place)'))}<input data-cf="comp" value="${esc(C.comp)}"></label><label>${esc(tr('Date of race'))}<input data-cf="dates" value="${esc(C.dates)}"></label><label>${esc(tr('Place where you sign'))}<input data-cf="place" value="${esc(C.place)}"></label></div>
       <p style="margin:14px 0 6px">${trh('Category: {0}', `<strong>${esc(catLabel(category()) || tr('none yet'))}</strong>`)} <span class="mute">${esc(tr(C.catsUser ? '(changed by you)' : '(from the entries and the FIS calendar; tap to change)'))}</span></p>
       <div class="chips">${CATS.map(([c, t]) => `<button class="chip" data-ccat="${c}" aria-pressed="${category().split(',').includes(c)}" title="${esc(tr(t))}">${c}</button>`).join('')}</div>
@@ -279,10 +279,11 @@
       <p class="help" style="margin-top:12px">${esc(tr('Main coach’s signature'))}${m ? ' (' + esc(String(m.name).toUpperCase()) + ')' : ''}</p>
       <canvas class="pad" id="cpad" aria-label="${esc(tr('Main coach signature'))}"></canvas>
       <div class="row"><button class="sm" id="cpadClear">${esc(tr('Clear signature'))}</button><span class="mute" id="csigNote">${esc(tr(C.sig ? 'Signature saved.' : 'Not signed yet.'))}</span></div>
-      <div class="row">${(F.length > 1 ? F : [F[0]]).map((f, i) => `<button class="go" data-cdl="${i}">${esc(F.length > 1 ? tr('Download form {0} of {1}', i + 1, F.length) : tr('Download PDF'))}</button>`).join('')}
-        <button class="sm" id="cReset">${esc(tr('Start again'))}</button></div>
+      <div class="row">${(F.length > 1 ? F : [F[0]]).map((f, i) => `<button class="go" data-cdl="${i}">${esc(F.length > 1 ? tr('Download form {0} of {1}', i + 1, F.length) : tr('Download PDF'))}</button>`).join('')}</div>
+      <p style="margin:20px 0 0"><strong>${esc(tr('Send by email'))}</strong></p>
       ${A.mailBox('c', F.length > 1)}` : ''}
-      <div class="msg" id="cMsg" role="status"></div>`;
+      <div class="msg" id="cMsg" role="status"></div>${people ? `
+      <div class="row" style="margin-top:22px"><button class="sm" id="cReset">${esc(tr('Start again'))}</button></div>` : ''}`;
     if (people) pad();
   }
 

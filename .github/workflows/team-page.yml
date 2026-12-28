@@ -1,0 +1,39 @@
+name: Team races page
+# team/index.html is index.html with Team races' own name, icon and Home Screen settings (tools/team_page.py).
+# If a change to index.html was pushed without it, this writes it.
+on:
+  push:
+    branches: [main]
+    paths: [index.html, tools/team_page.py]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: team-page
+  cancel-in-progress: false
+jobs:
+  team-page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write team/index.html from index.html
+        run: python3 -I tools/team_page.py
+      - name: Save it if it changed
+        run: |
+          git config user.name "fis-refresh-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add team/index.html
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Team races page from index.html"
+          for i in 1 2 3 4; do
+            git push -q && exit 0
+            sleep $((i * 10))
+            # someone else pushed meanwhile: write it again from the newest index.html
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 -I tools/team_page.py
+            git add team/index.html
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Team races page from index.html"
+          done
+          exit 1
