@@ -448,9 +448,15 @@
     const raceHtml = races.length ? `<div class="choices tchoices">${list.map(box).join('')}</div>`
       : others.length ? `<div class="msg">${esc(tr('No race in the FIS calendar fits the sheet exactly ({0}). These are at the same place and time: tick only the ones the team enters.', notes.filter(x => x !== 'dates differ by a day').map(x => tr(x)).join(', ') || tr('other dates')))}</div><div class="choices tchoices" style="margin-top:10px">${list.map(box).join('')}</div>`
       : `<div class="msg">${esc(tr('No race found in the FIS calendar for {0} on {1}. You can still make the form: write the codex numbers in step 5 on the next screen.', t.n.place, span(dates) || tr('these dates')))}</div>`;
+    /* no FIS code, or one not in the FIS list: say if the FIS list has someone with that name (used on the next screen) */
+    const natN = {}; P.forEach(p => { if (p.nat) natN[p.nat] = (natN[p.nat] || 0) + 1; });
+    const nat0 = Object.keys(natN).sort((x, y) => natN[y] - natN[x])[0] || '';
+    const hint = p => { const cs = A.byName ? A.byName(`${p.last} ${p.first}`, p.yb, { nat: nat0, g: p.g }) : [];
+      return cs.length === 1 && cs[0].fis !== p.fis ? `<br><small>${esc(tr('In the FIS list by name: FIS {0} ({1}, {2}). Check it on the next screen.', cs[0].fis, cs[0].yb, cs[0].nat))}</small>`
+        : cs.length > 1 ? `<br><small>${esc(tr('More than one person with this name in the FIS list: pick the right one on the next screen.'))}</small>` : ''; };
     const ppl = P.length ? P.map(p => { const r = discOf.get(p);
       return `<div class="hit"><span><strong>${esc(String(p.last).toUpperCase())} ${esc(p.first)}</strong><br><small>${[p.g === 'F' ? esc(tr('Women')) : p.g === 'M' ? esc(tr('Men')) : '', esc(p.yb), p.fis ? 'FIS ' + esc(p.fis) : '', p.coach && esc(tr('coach {0}', p.coach))].filter(Boolean).join(' · ')}</small>`
-        + `${!p.found ? ` <span class="tag no">${esc(tr(p.fis ? 'Not in the FIS list: check the code' : 'No FIS code'))}</span>` : ''}${p.note ? `<br><small>${esc(tr('Note: {0}', p.note))}</small>` : ''}</span>`
+        + `${!p.found ? ` <span class="tag no">${esc(tr(p.fis ? 'Not in the FIS list: check the code' : 'No FIS code'))}</span>${hint(p)}` : ''}${p.note ? `<br><small>${esc(tr('Note: {0}', p.note))}</small>` : ''}</span>`
         + `<span class="mute">${r && r.disc.length ? esc(r.disc.join(', ')) : `<span class="tag no">${esc(tr('no race'))}</span>`}</span></div>`; }).join('') : `<p class="mute">${esc(tr('No athletes in this tab yet.'))}</p>`;
     return `${back}
       <h3 class="thead">${nat ? flag(nat) + ' ' : ''}${esc(h.competition || t.n.place)}</h3>

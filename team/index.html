@@ -133,6 +133,8 @@ a{color:var(--link);text-underline-offset:3px}
 .hit strong{font-weight:600;letter-spacing:.01em}
 .hit small{color:var(--mute);font-size:14px}
 .chips{display:flex;gap:4px;flex-wrap:wrap}
+.pick{flex:1 1 100%;display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:8px}.pick small{color:var(--mute)}
+.pickrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .chip{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:24px;flex-wrap:wrap}
@@ -152,8 +154,8 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.q{animation:in .3s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
-<script src="lang.js?v=2026-12-28i"></script>
-<script src="i18n.js?v=2026-12-28i"></script>
+<script src="lang.js?v=2026-12-28j"></script>
+<script src="i18n.js?v=2026-12-28j"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -519,7 +521,7 @@ const urlBytes=u=>{if(!u)return null;const b=atob(u.split(',')[1]||''),x=new Uin
 let libs=null;
 /* Version of the page's own script files: change it whenever fill.js, combine.js or readdoc.js change,
    so phones load the new files instead of an old saved copy. (Also in the combine.js script tag below.) */
-window.APPV='2026-12-28i';
+window.APPV='2026-12-28j';
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error(tr('could not load {0}',src)));document.head.appendChild(s)});
 async function getLibs(){
   if(!libs)libs=(async()=>{
@@ -662,8 +664,26 @@ Never invent FIS codes. Dates without a year are in the 2026/27 season. Europa C
   finally{$('fill').disabled=false}
 });
 
+/* An athlete with no FIS code, or a code that isn't in the FIS list: look in the FIS list by name (any order, accents
+   ignored; a second first name or surname on one side is fine), best first: the same year of birth, the whole name,
+   the same nation, the same gender. Only shown to check: nothing is used until someone taps it. */
+let NIX=null,NIXof=null,NW=[];
+const nameWords=s=>[...new Set(norm(s).replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w.length>1))];
+function fisByName(name,yb,o={}){
+  if(!FIS.length)return [];
+  if(NIXof!==FIS){NIX=new Map();NW=FIS.map((a,i)=>{const ws=nameWords(a[1]+' '+a[2]);for(const w of ws){const l=NIX.get(w);if(l)l.push(i);else NIX.set(w,[i])}return ws});NIXof=FIS}
+  const Q=nameWords(name);if(Q.length<2)return [];
+  const seen=new Set(),out=[];
+  for(const w of Q)for(const i of NIX.get(w)||[]){if(seen.has(i))continue;seen.add(i);
+    const N=NW[i],both=Q.filter(x=>N.includes(x)).length,exact=both===Q.length&&both===N.length;
+    if(exact||(both>=2&&(both===Q.length||both===N.length))){const a=FIS[i];out.push({fis:a[0],last:a[1],first:a[2],g:a[3],yb:a[4],nat:a[5],exact})}}
+  const y=String(yb||'').trim(),same=y?out.filter(c=>c.yb===y):[];
+  const score=c=>(c.exact?4:0)+(o.nat&&c.nat===o.nat?2:0)+(o.g&&c.g===o.g?1:0);
+  return (same.length?same:out).map(c=>({...c,ybDiff:!!y&&c.yb!==y})).sort((a,b)=>score(b)-score(a)||a.last.localeCompare(b.last)).slice(0,o.max||3);
+}
+
 /* ---------- shared with combine.js (Combine entries) ---------- */
-window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,CAL:()=>CAL,getLibs,savePdf,emailPdf,sendPdf,mailBox,trimSig,show,screen:()=>screen,dName,tr,trh};
+window.entryApp={esc,norm,uid,flash,DCOLS,CATS,catOrder,catList,catLabel,short,fmtDate,dayOf,today,FIS:()=>FIS,byName:fisByName,CAL:()=>CAL,getLibs,savePdf,emailPdf,sendPdf,mailBox,trimSig,show,screen:()=>screen,dName,tr,trh};
 
 /* ---------- the language: the buttons on the menu, and the texts that don't change with the answers ---------- */
 function footText(){
@@ -722,8 +742,8 @@ setTimeout(freshen,1500);
 })();
 }
 </script>
-<script src="combine.js?v=2026-12-28i"></script>
-<script src="teamsheet.js?v=2026-12-28i"></script>
-<script src="home-guide.js?v=2026-12-28i" data-key="entry" data-lang="app" data-again="You can open this guide again from the menu: “Add it to your Home Screen”." defer></script>
+<script src="combine.js?v=2026-12-28j"></script>
+<script src="teamsheet.js?v=2026-12-28j"></script>
+<script src="home-guide.js?v=2026-12-28j" data-key="entry" data-lang="app" data-again="You can open this guide again from the menu: “Add it to your Home Screen”." defer></script>
 </body>
 </html>

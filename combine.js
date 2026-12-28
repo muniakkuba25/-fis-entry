@@ -39,7 +39,7 @@
 .notes{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.notes .tag{white-space:normal}`;
   document.head.appendChild(css);
 
-  const blank = () => ({ files: [], aths: [], offs: [], nsaMode: '', nsa: '', nsaOther: '', comp: '', dates: '', place: '', sig: '', compUser: false, datesUser: false, placeUser: false, cats: [], catsUser: false, sigK: '' });
+  const blank = () => ({ files: [], aths: [], offs: [], nsaMode: '', nsa: '', nsaOther: '', comp: '', dates: '', place: '', sig: '', compUser: false, datesUser: false, placeUser: false, cats: [], catsUser: false, sigK: '', picks: {} });
   let C = blank();
   try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && Array.isArray(d.files)) C = { ...blank(), ...d }; } catch (e) {}
   const save = () => { try { localStorage.setItem(LS, JSON.stringify(C)); } catch (e) {} };
@@ -61,7 +61,7 @@
 
   /* ---------- from the read forms to one list of athletes and one of officials ---------- */
   function rebuild() {
-    const oldA = new Map(C.aths.map(a => [a.key, a])), oldO = new Map(C.offs.map(o => [o.k, o]));
+    const oldA = new Map(C.aths.flatMap(a => a.nk ? [[a.nk, a], [a.key, a]] : [[a.key, a]])), oldO = new Map(C.offs.map(o => [o.k, o]));
     const FIS = A.FIS();
     C.aths = []; C.offs = [];
     const addOff = (name, role, info, ix, resp) => {
@@ -78,14 +78,19 @@
       r.rows.forEach((row, i) => {
         if (!row) return;
         /* gender: from the FIS list; otherwise the form's Gender boxes (with both: men, empty line, women) */
-        const hit = row.fis ? FIS.find(a => a[0] === row.fis) : null;
+        let fis = row.fis, hit = fis ? FIS.find(a => a[0] === fis) : null;
+        /* no FIS code, or one that isn't in the FIS list: the code picked from the FIS list (found by name), if any */
+        const nk = 'n' + nameKey(row.name) + '|' + row.yb, pick = !hit && FIS.length && C.picks ? C.picks[nk] : '';
+        const ph = pick ? FIS.find(a => a[0] === pick) : null;
+        if (ph) { fis = pick; hit = ph; }
         const g = hit ? hit[3] : row.g ? row.g : r.women && !r.men ? 'F' : r.women && r.men && gap >= 0 && i > gap ? 'F' : 'M';
-        const key = row.fis ? 'f' + row.fis : 'n' + nameKey(row.name) + '|' + row.yb;
+        const key = fis ? 'f' + fis : nk;
         let a = C.aths.find(x => x.key === key);
         if (!a) {
-          a = { key, fis: row.fis, last: hit ? hit[1] : row.name, first: hit ? hit[2] : '', yb: row.yb || (hit ? hit[4] : ''), g, disc: {}, arr: row.arr, dep: row.dep, go: true, from: [], coach: row.coach || '', note: row.note || '' };
+          a = { key, fis, last: hit ? hit[1] : row.name, first: hit ? hit[2] : '', yb: ph ? ph[4] : row.yb || (hit ? hit[4] : ''), g, nat: hit ? hit[5] : '', disc: {}, arr: row.arr, dep: row.dep, go: true, from: [], coach: row.coach || '', note: row.note || '' };
           C.aths.push(a);
         }
+        if (ph) { a.picked = pick; a.nk = nk; } else if (hit) a.direct = true; else { a.nk = nk; a.look = FIS.length > 0; }
         if (!a.coach && row.coach) a.coach = row.coach; if (!a.note && row.note) a.note = row.note;
         row.disc.forEach(c => a.disc[c] = true);
         if (!a.from.includes(ix)) a.from.push(ix);
@@ -95,7 +100,7 @@
       r.officials.forEach(o => addOff(o.name, FORM_ROLE[o.role] || 'service', o, ix, false));
     });
     /* keep what was already decided */
-    C.aths.forEach(a => { const o = oldA.get(a.key); if (!o) return; a.go = o.go; if (o.gUser) { a.g = o.g; a.gUser = true; } if (o.discUser) { a.disc = o.disc; a.discUser = true; } });
+    C.aths.forEach(a => { const o = oldA.get(a.key) || (a.nk && oldA.get(a.nk)); if (!o) return; a.go = o.go; if (o.gUser) { a.g = o.g; a.gUser = true; } if (o.discUser) { a.disc = o.disc; a.discUser = true; } });
     C.offs.forEach(o => { const p = oldO.get(o.k); if (p) { o.key = p.key; o.go = p.go; o.role = p.role; if (p.phone) o.phone = p.phone; } });
     for (const o of oldO.values()) if (o.manual && !C.offs.some(x => x.k === o.k)) C.offs.push(o);
     const B = book(); C.offs.forEach(o => { if (!o.phone && B[o.k]) o.phone = B[o.k]; });
@@ -227,10 +232,21 @@
       ${!f.bad && (f.data.notes || []).length ? `<span class="notes">${f.data.notes.map(n => `<span class="tag no">${esc(trNote(n))}</span>`).join('')}</span>` : ''}</span><button class="sm" data-cfile="${i}">${esc(tr('Remove'))}</button></div>`;
     const who = ix => { const d = C.files[ix] && C.files[ix].data; return d ? d.respName || (d.officials[0] && d.officials[0].name) || C.files[ix].name : ''; };
     const from = a => [...new Set(a.from.map(who).filter(Boolean))].join(', ');
+    /* athletes with no FIS code (or one not in the FIS list): who has that name in the FIS list, to tap if it's them */
+    const natN = {}; C.aths.forEach(a => { if (a.nat) natN[a.nat] = (natN[a.nat] || 0) + 1; });
+    const nat0 = Object.keys(natN).sort((x, y) => natN[y] - natN[x])[0] || '';
+    const pickBox = a => {
+      if (a.picked && !a.direct) return `<div class="pick"><small>${esc(tr('FIS code found in the FIS list by name.'))} <button class="linkbtn" data-cunpick="${esc(a.key)}">${esc(tr('Undo'))}</button></small></div>`;
+      if (!a.look) return '';
+      const cs = A.byName ? A.byName(`${a.last} ${a.first}`, a.yb, { nat: nat0, g: a.g }) : [];
+      if (!cs.length) return a.fis ? '' : `<div class="pick"><small>${esc(tr('Not found in the FIS list by name.'))}</small></div>`;
+      return `<div class="pick"><small>${esc(tr(cs.length === 1 ? 'Found in the FIS list by name. Is it the same person?' : 'Found in the FIS list by name. Pick the right person:'))}</small>${cs.map(c => `<div class="pickrow"><span><strong>${esc(String(c.last).toUpperCase())} ${esc(c.first)}</strong><br><small>${esc(c.yb || '—')}${c.ybDiff ? ` <span class="tag no">${esc(tr('the entry says {0}', a.yb))}</span>` : ''} · ${esc(c.nat)} · FIS ${esc(c.fis)}</small></span>`
+        + `<button class="sm" data-cpick="${esc(a.key)}" data-code="${esc(c.fis)}" aria-label="${esc(tr('Use FIS code {0} for {1}', c.fis, a.last))}">${esc(tr('Use this code'))}</button></div>`).join('')}</div>`;
+    };
     const athLine = a => `<div class="hit${a.go ? '' : ' out'}"><label class="ck"><input type="checkbox" data-cgo="${esc(a.key)}"${a.go ? ' checked' : ''}><span><strong>${esc(String(a.last).toUpperCase())} ${esc(a.first)}</strong><br>
-      <small>${esc(a.yb || '—')} · ${a.fis ? 'FIS ' + esc(a.fis) : `<span class="tag no">${esc(tr('no FIS code'))}</span>`}${a.coach ? ' · ' + esc(tr('coach {0}', a.coach)) : from(a) ? ' · ' + esc(tr('from {0}', from(a))) : ''}</small>${a.note ? `<br><small>${esc(tr('Note: {0}', a.note))}</small>` : ''}</span></label>
+      <small>${esc(a.yb || '—')} · ${a.fis ? 'FIS ' + esc(a.fis) + (a.look ? ` <span class="tag no">${esc(tr('Not in the FIS list: check the code'))}</span>` : '') : `<span class="tag no">${esc(tr('no FIS code'))}</span>`}${a.coach ? ' · ' + esc(tr('coach {0}', a.coach)) : from(a) ? ' · ' + esc(tr('from {0}', from(a))) : ''}</small>${a.note ? `<br><small>${esc(tr('Note: {0}', a.note))}</small>` : ''}</span></label>
       <span class="row" style="margin:0;gap:6px"><button class="gbtn" data-cg="${esc(a.key)}" aria-label="${esc(tr('Gender of {0}: {1}, tap to change', a.last, tr(a.g === 'F' ? 'women' : 'men')))}">${esc(tr(a.g === 'F' ? 'Women' : 'Men'))}</button>
-      <span class="chips">${DCOLS.map(c => `<button class="chip" aria-pressed="${!!a.disc[c]}" data-cdx="${esc(a.key)}|${c}" aria-label="${esc(tr('{0} for {1}', c, a.last))}">${c}</button>`).join('')}</span></span></div>`;
+      <span class="chips">${DCOLS.map(c => `<button class="chip" aria-pressed="${!!a.disc[c]}" data-cdx="${esc(a.key)}|${c}" aria-label="${esc(tr('{0} for {1}', c, a.last))}">${c}</button>`).join('')}</span></span>${pickBox(a)}</div>`;
     const offLine = o => `<div class="hit${o.go ? '' : ' out'}"><label class="ck"><input type="checkbox" data-ogo="${esc(o.key)}"${o.go ? ' checked' : ''}><span><strong>${esc(String(o.name).toUpperCase())}</strong><br>
       <small>${esc(tr(o.go ? 'goes' : 'doesn’t go'))}${o.phone ? ' · ' + esc(o.phone) : ''}</small></span></label>
       <select data-orole="${esc(o.key)}" aria-label="${esc(tr('Role of {0}', o.name))}">${ROLES.map(([v, t]) => `<option value="${v}"${o.role === v ? ' selected' : ''}>${esc(tr(t))}</option>`).join('')}</select></div>`;
@@ -355,7 +371,9 @@
       save(); render(); return;
     }
     if (t.dataset.cg) { const a = athOf(t.dataset.cg); if (a) { a.g = a.g === 'F' ? 'M' : 'F'; a.gUser = true; save(); render(); } return; }
-    if (t.dataset.cdx) { const [k, c] = t.dataset.cdx.split('|'), a = athOf(k); if (a) { a.disc[c] = !a.disc[c]; a.discUser = true; t.setAttribute('aria-pressed', String(!!a.disc[c])); save(); } return; }
+    if (t.dataset.cpick) { const a = athOf(t.dataset.cpick); if (a && a.nk && t.dataset.code) { C.picks = { ...(C.picks || {}), [a.nk]: t.dataset.code }; rebuild(); save(); render(); } return; }
+    if (t.dataset.cunpick) { const a = athOf(t.dataset.cunpick); if (a && a.nk && C.picks) { delete C.picks[a.nk]; rebuild(); save(); render(); } return; }
+    if (t.dataset.cdx) { const s = t.dataset.cdx, j = s.lastIndexOf('|'), k = s.slice(0, j), c = s.slice(j + 1), a = athOf(k); if (a) { a.disc[c] = !a.disc[c]; a.discUser = true; t.setAttribute('aria-pressed', String(!!a.disc[c])); save(); } return; }
     if (t.dataset.cdl != null) { download(+t.dataset.cdl, t); return; }
     if (t.id === 'cShare') { download(0, t, 'email'); return; }
     if (t.id === 'cSend') { download(0, t, 'send'); return; }
