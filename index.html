@@ -149,6 +149,7 @@ footer.band{border-top:1px solid var(--line);padding-top:24px!important;margin-t
     <a class="tile" href="compare/"><span class="num">4</span><span><strong>Compare your runs</strong><small>Two videos of the same course on top of each other: who is ahead, and where.</small></span><span class="arrow" aria-hidden="true">→</span></a>
     <a class="tile" href="diary/"><span class="num">5</span><span><strong>Training diary</strong><small>RaceDiary: your training days, races, videos, snow and equipment in one private diary.</small></span><span class="arrow" aria-hidden="true">→</span></a>
     <button class="tile" data-screen="team"><span class="num">6</span><span><strong>Team races</strong><small>Pick a race from your team’s Google Sheet: its athletes and coaches go on the entry form.</small></span><span class="arrow" aria-hidden="true">→</span></button>
+    <a class="tile" href="live/"><span class="num">7</span><span><strong>Live FIS points</strong><small>Today’s FIS races and every racer’s FIS points, updated about every 15 minutes.</small></span><span class="arrow" aria-hidden="true">→</span></a>
   </nav>
   <p class="hgline" data-home-guide hidden><button type="button" data-home-guide-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg><span><b>Add it to your Home Screen</b><small>Then it opens like an app: full screen, with its own icon.</small></span></button></p>
 </div></section>
@@ -475,7 +476,7 @@ const urlBytes=u=>{if(!u)return null;const b=atob(u.split(',')[1]||''),x=new Uin
 let libs=null;
 /* Version of the page's own script files: change it whenever fill.js, combine.js or readdoc.js change,
    so phones load the new files instead of an old saved copy. (Also in the combine.js script tag below.) */
-window.APPV='2026-12-27b';
+window.APPV='2026-12-28a';
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('could not load '+src));document.head.appendChild(s)});
 async function getLibs(){
   if(!libs)libs=(async()=>{
@@ -653,8 +654,8 @@ setTimeout(freshen,1500);
 })();
 }
 </script>
-<script src="combine.js?v=2026-12-27b"></script>
-<script src="teamsheet.js?v=2026-12-27b"></script>
+<script src="combine.js?v=2026-12-28a"></script>
+<script src="teamsheet.js?v=2026-12-28a"></script>
 <script src="home-guide.js?v=2026-12-18c" data-key="entry" data-lang="en" data-again="You can open this guide again from the menu: “Add it to your Home Screen”." defer></script>
 </body>
 </html>

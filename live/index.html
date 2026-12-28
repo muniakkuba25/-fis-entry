@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live FIS points</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06101f">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Entry Form">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Live timing board at night: dark navy ground, white figures, electric blue for what is live or yours,
+   green when a result beats the racer's FIS points, red only for DNF and DSQ. */
+:root{color-scheme:dark;--bg:#06101f;--p1:#0a1a31;--p2:#0e2241;--p3:#132c52;--line:#1a3051;--line2:#284774;--ink:#eef4ff;--mute:#91a6c6;--dim:#647b9e;--blue:#2f8cff;--blue2:#79b6ff;--green:#34d98c;--red:#ff5a6e;--stick:0px}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--stick) + env(safe-area-inset-top,0px) + 8px);background:#06101f}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+.in{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+
+/* header: the way back to the menu, the languages, the name */
+.tb{max-width:1240px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tb a{color:var(--blue2);text-decoration:none;font-size:15px;font-weight:600;display:inline-flex;align-items:center;min-height:40px}
+.langs{display:flex;gap:4px}
+.langs button{min-height:36px;min-width:40px;padding:0 6px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--mute);font-size:13px;font-weight:700;letter-spacing:.04em}
+.langs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.brand{background:linear-gradient(180deg,#0c1f3b,#081629);padding-top:env(safe-area-inset-top,0px)}
+.brand .in{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.brand h1{margin:0;font:700 30px/1.05 "Barlow Condensed",Inter,sans-serif;letter-spacing:.005em}
+.brand svg{flex:none}
+.upd{margin-left:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.upd i{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
+.stk{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(8,22,41,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.days{display:flex;gap:2px;scroll-snap-type:x mandatory}
+.days button{flex:none;scroll-snap-align:start;border:0;background:none;min-height:46px;padding:0 14px;color:var(--mute);font-weight:500;font-size:15px;border-bottom:2px solid transparent;display:flex;align-items:center;gap:7px}
+.days button b{font-weight:600;font-size:12px;color:var(--dim);background:var(--p2);border-radius:99px;padding:1px 7px}
+.days button[aria-pressed=true]{color:#fff;border-bottom-color:var(--blue)}
+.days button[aria-pressed=true] b{color:#fff;background:var(--blue)}
+.flt{display:flex;gap:8px;align-items:center;padding-block:8px 10px}
+.flt input{flex:1 0 190px;font:16px Inter,sans-serif;color:var(--ink);background:var(--p1);border:1px solid var(--line2);border-radius:10px;min-height:42px;padding:0 12px}
+.flt input::placeholder{color:var(--dim)}
+.chips{display:flex;gap:6px;flex:none}
+.chips button{flex:none;min-height:42px;padding:0 13px;border-radius:10px;border:1px solid var(--line2);background:var(--p1);color:var(--mute);font-size:14px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chips .mine[aria-pressed=false]{color:var(--blue2);border-color:var(--blue)}
+.sep{flex:none;width:1px;height:26px;background:var(--line2)}
+@media(min-width:900px){.flt{flex-wrap:wrap;overflow:visible}.flt input{flex:0 1 260px}}
+.rbar{display:none;align-items:center;gap:10px;min-height:52px}
+.rbar button{border:1px solid var(--line2);background:var(--p1);border-radius:10px;min-height:40px;padding:0 12px;font-size:14px;font-weight:600;color:var(--blue2);flex:none}
+.rbar span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* layout */
+main.in{display:grid;gap:20px;padding-top:16px;padding-bottom:40px}
+@media(min-width:1100px){main.in{grid-template-columns:350px minmax(0,1fr);align-items:start}
+ #listPane{position:sticky;top:calc(var(--stick) + env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - var(--stick) - env(safe-area-inset-top,0px) - 24px);overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}}
+@media(max-width:1099px){body.inrace #listPane,body.inrace .days,body.inrace .flt{display:none}body.inrace .rbar{display:flex}body:not(.inrace) #board{display:none}}
+
+/* you card */
+.you{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:end;width:100%;text-align:left;border:1px solid var(--blue);background:linear-gradient(135deg,#123a72,#0d2649 70%);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.you small{grid-column:1/-1;color:var(--blue2);font-size:13px;font-weight:600}
+.you b{font:700 46px/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.01em;white-space:nowrap}
+.you span{color:#d6e4fb;font-size:14px;text-align:right}
+.you.calm{border-color:var(--line2);background:var(--p1)}
+.tip{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--p1);border:1px dashed var(--line2);color:var(--mute);font-size:14px}
+
+/* race list */
+.ev{display:flex;align-items:center;gap:8px;margin:16px 0 6px;font-size:15px}
+.ev:first-child{margin-top:0}
+.ev b{font-weight:600}
+.fl{font-size:17px;line-height:1}
+.nc{color:var(--dim);font-size:13px;font-weight:600}
+.day{margin:22px 0 4px;font:700 22px/1.1 "Barlow Condensed",Inter,sans-serif;color:var(--blue2)}
+.day:first-child{margin-top:0}
+.race{display:grid;grid-template-columns:44px 38px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 12px;margin:0 0 4px;text-align:left;border:1px solid var(--line);background:var(--p1);border-radius:12px;transition:border-color .15s,background .15s}
+.race:hover{border-color:var(--line2);background:var(--p2)}
+.race[aria-pressed=true]{border-color:var(--blue);background:var(--p2);box-shadow:inset 3px 0 0 var(--blue)}
+.race .tm{font-size:14px;font-weight:600;color:var(--mute)}
+.race .rn{display:grid;line-height:1.3}
+.race .rn b{font-weight:600;font-size:15px}
+.race .rn small{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.race .rn .yu{color:var(--blue2);font-weight:600}
+.race.cx{opacity:.5;cursor:default}
+.race.cx .rn b{text-decoration:line-through}
+.dc{display:inline-grid;place-items:center;height:30px;border-radius:7px;background:var(--p3);color:#fff;font:700 15px/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.04em}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;border:1px solid var(--line2);color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.pill.off{color:#fff;border-color:#3b5f92;background:#1b3863}
+.pill.res,.pill.r1{color:#fff;background:var(--blue);border-color:var(--blue)}
+.pill.on{color:var(--blue2);border-color:var(--blue)}
+.pill.on::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--blue2)}
+@media(prefers-reduced-motion:no-preference){.pill.on::before,.live:not(.calm)::before{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}
+ #board.show{animation:up .25s ease-out}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
+.empty{color:var(--mute);font-size:15px;margin:6px 0 0}
+.cxl{margin:6px 0 0;font-size:13px;color:var(--dim)}
+
+/* board */
+#board{background:var(--p1);border:1px solid var(--line);border-radius:16px;overflow:clip}
+.bh{padding:18px 18px 14px;background:linear-gradient(180deg,#10284c,var(--p1));border-bottom:1px solid var(--line)}
+.bh h2{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:700 clamp(32px,5vw,44px)/1.05 "Barlow Condensed",Inter,sans-serif}
+.bh h2 .fl{font-size:30px}
+.bh h2 .nc{font:600 16px Inter,sans-serif;color:var(--mute)}
+.bsub{margin:8px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:#cddbf2;font-size:15px}
+.bsub .dc{height:28px;padding:0 8px}
+.bst{margin:12px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:14px;color:var(--mute)}
+.bst .pen{color:var(--ink);font-weight:600}
+.bnote{margin:10px 0 0;color:var(--mute);font-size:14px;max-width:70ch}
+.blive{margin:14px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.blive small{color:var(--mute);font-size:13px}
+.live{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 18px;border-radius:10px;background:var(--blue);border:1px solid var(--blue);color:#fff;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;flex:none}
+.live:hover{background:#4a9bff;border-color:#4a9bff}
+.live.calm{background:none;color:var(--blue2);border-color:var(--line2)}.live.calm::before{display:none}
+.youw{display:grid;gap:8px;margin-bottom:14px}.youw .you{margin-bottom:0}.youw .live{justify-self:start}
+.me{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;align-items:center;margin:0;padding:14px 18px;background:linear-gradient(90deg,#123a72,#0e2a52);border-bottom:1px solid var(--blue)}
+.me .v{grid-row:span 2;font:700 clamp(48px,8vw,64px)/.95 "Barlow Condensed",Inter,sans-serif}
+.me .v.gd{color:var(--green)}
+.me .n{font-weight:600;font-size:16px}
+.me .f{color:#cfe0fb;font-size:14px}
+.hint{margin:0;padding:10px 18px;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:15px}
+thead th{position:sticky;top:calc(var(--stick) + env(safe-area-inset-top,0px));z-index:2;background:var(--p2);color:var(--mute);font-size:13px;font-weight:600;text-align:left;padding:9px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+th.n,td.n{text-align:right;white-space:nowrap}
+td.rk{font-weight:700;color:#fff;width:34px}
+td.bb{color:var(--mute);font-size:14px}
+td.nm b{font-weight:600}
+td.nm .na{color:var(--mute);font-size:13px;margin-left:6px;white-space:nowrap}
+td.ls{color:var(--mute)}
+td.gp{color:var(--mute)}
+td.fp{font-weight:700;font-size:17px;width:92px}
+td.fp.gd{color:var(--green)}
+.pj{color:var(--mute);font-weight:500}
+.st{display:inline-block;font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;color:var(--red);background:rgba(255,90,110,.12);border:1px solid rgba(255,90,110,.45)}
+.st.ns{color:var(--mute);background:none;border-color:var(--line2)}
+tbody tr{cursor:pointer;transition:background .15s}
+tbody tr:hover td{background:rgba(47,140,255,.06)}
+tbody tr.pin td{background:rgba(47,140,255,.16)}
+tbody tr.pin td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+tbody tr.cut td{border-top:1px solid var(--line2)}
+.m{display:none}
+@media(max-width:1279px) and (min-width:1100px),(max-width:899px){.x{display:none}}
+@media(max-width:699px){.w{display:none}.m{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+ td.nm{line-height:1.3}td.fp{font-size:18px;text-align:right}td.fp .m{font-weight:500}
+ th:first-child,td:first-child{padding-left:12px}th:last-child,td:last-child{padding-right:12px}td.rk{width:30px}}
+.bfoot{padding:12px 18px 16px;color:var(--mute);font-size:13px}
+.wait{padding:28px 18px;color:var(--mute)}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:18px 0 calc(24px + env(safe-area-inset-bottom,0px))}
+footer p{margin:0 0 4px}
+[hidden]{display:none!important}
+</style>
+<script>window.APPV='2026-12-28a'</script>
+</head>
+<body>
+<header class="brand">
+  <nav class="tb"><a id="menuA" href="../">← Menu</a>
+    <div class="langs" id="langs" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="pl" lang="pl" title="Polski">PL</button><button type="button" data-lang="de" lang="de" title="Deutsch">DE</button><button type="button" data-lang="it" lang="it" title="Italiano">IT</button><button type="button" data-lang="fr" lang="fr" title="Français">FR</button></div>
+  </nav>
+  <div class="in">
+  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="7" y="3" width="2.4" height="29" rx="1.2" fill="#eef4ff"/><path d="M9.4 5h15.5l-4 6.2 4 6.2H9.4z" fill="#2f8cff"/><rect x="24.6" y="3" width="2.4" height="29" rx="1.2" fill="#eef4ff" opacity=".45"/></svg>
+  <h1 id="h1">Live FIS points</h1>
+  <span class="upd" id="upd"><i></i>Loading…</span>
+</div></header>
+<div class="stk" id="stk"><div class="in">
+  <div class="days scroll" id="days" role="group" aria-label="Day"></div>
+  <div class="flt scroll" id="flt">
+    <input id="q" type="search" autocomplete="off" placeholder="Place, nation or racer" aria-label="Find a place, nation or racer">
+    <div class="chips" id="cG" role="group" aria-label="Men or women"></div><span class="sep"></span>
+    <div class="chips" id="cD" role="group" aria-label="Discipline"></div><span class="sep"></span>
+    <div class="chips" id="cC" role="group" aria-label="Category"></div>
+  </div>
+  <div class="rbar" id="rbar"><button type="button" id="back">‹ Races</button><span id="rbarT"></span></div>
+</div></div>
+
+<main class="in">
+  <section id="listPane" aria-label="Races">
+    <div id="youBox"></div>
+    <div id="list"><p class="empty">Loading the races…</p></div>
+  </section>
+  <section id="board" aria-live="polite"><div class="wait">Pick a race.</div></section>
+</main>
+
+<footer><div class="in">
+  <p id="fSrc">Start lists and results from fis-ski.com. World Cup races are left out.</p>
+  <p id="fGates">The Live button opens the race on fis-gates.com, a separate free website. Not affiliated with FIS or FIS Gates.</p>
+</div></footer>
+
+<script>
+/* FIS alpine points maths, Rules for the FIS Alpine Points, edition 2025/26. All points and times are integers in hundredths. */
+const FISCALC=(()=>{
+const DISC={SL:{n:'Slalom',F:730,max:165},GS:{n:'Giant slalom',F:1010,max:220},SG:{n:'Super-G',F:1190,max:270},DH:{n:'Downhill',F:1250,max:330},AC:{n:'Alpine combined',F:1360,max:270}};
+const ADDER=[0,0,8,8,8];
+const CATS=[['FIS','FIS race',3,23,999],['NJR','National Junior Race',3,23,999],['NJC','National Junior Championships',3,23,999],['NC','National Championships',2,20,999],['ENL','Entry League',4,60,999],['CHL','Challenge League',3,40,999],['CIT','Citizen',3,40,999],['CITWC','Citizen World Cup',3,40,999],['UNI','University',3,23,999],['JUN','Junior',3,23,999],['FQUA','FIS Qualification',3,23,999],['CISM','Military and Police',3,23,999],['CORP','Corporate',3,23,999],['EYOF','European Youth Olympic Festival',3,23,999],['YOG','Youth Olympic Winter Games',3,23,999],['AWG','Asian Winter Games',3,23,999],['EC','European Cup',1,15,999],['ECOM','European Cup speed event',1,15,999],['EQUA','European Cup Qualification',1,23,999],['NAC','Nor-Am Cup',1,15,999],['SAC','South American Cup',1,15,999],['ANC','Australia New Zealand Cup',1,15,999],['FEC','Far East Cup',1,15,999],['UVS','Universiade',1,15,999],['WJC','World Junior Championships',1,15,999],['WC','World Cup',0,0,0],['WSC','World Championships',0,0,0],['OWG','Olympic Winter Games',0,0,0],['COM','World Cup speed event',0,0,4],['WQUA','World Cup Qualification',0,0,4]];
+const CAT={};CATS.forEach(([c,n,l,mi,ma])=>CAT[c]={c,n,level:l,min:mi*100,max:ma*100});
+Object.values(DISC).forEach(d=>d.adders=ADDER.slice());
+/* take the season's official values from the FIS list download: disc {SL:[F,max,[adders by level]]}, cats {FIS:[min,max,level,description]} */
+function configure(disc,cats){
+  for(const [k,v] of Object.entries(disc||{}))if(DISC[k]&&v[0]>0){DISC[k].F=v[0];DISC[k].max=v[1];if(Array.isArray(v[2])&&v[2].length===5)DISC[k].adders=v[2]}
+  for(const [k,v] of Object.entries(cats||{})){const o=CAT[k]||{c:k,n:v[3]||k};o.min=Math.round(v[0]*100);o.max=Math.round(v[1]*100);if(v[2]!=null)o.level=v[2];if(!CAT[k]&&v[3])o.n=v[3];CAT[k]=o}
+}
+const NOSTART=new Set(['DNS1','DNS','NPS1','NPS']);
+/* round num/den half up to an integer (den>0) */
+const rhu=(num,den)=>num>=0?Math.floor((2*num+den)/(2*den)):-Math.floor((-2*num+den)/(2*den));
+const racePts=(F,To,Tx)=>rhu(F*100*(Tx-To),To);
+/* slowest time (hundredths) whose race points stay at or under rp (hundredths) */
+const timeFor=(F,To,rp)=>{let t=Math.floor(To*(1+rp/(F*100)))+2;while(t>To&&racePts(F,To,t)>rp)t--;return t};
+function penalty(disc,cat,rows){
+  const D=DISC[disc],M=D.max*100,C=CAT[cat]||CAT.FIS;
+  const all=rows.map((r,i)=>({...r,i}));
+  const fin=all.filter(r=>r.st==='QLF'&&r.t>0).sort((a,b)=>a.t-b.t);
+  const To=fin.length?fin[0].t:0;
+  fin.forEach((r,k)=>{r.rank=k&&r.t===fin[k-1].t?fin[k-1].rank:k+1;r.rp=racePts(D.F,To,r.t)});
+  const eff=p=>p==null||p>M?M:p;
+  /* the five best real FIS points among the top ten; a tie on the fifth goes to the higher race points (4.4.6); only then are points capped at the maximum */
+  const key=p=>p==null?Infinity:p;
+  const pool=fin.filter(r=>r.rank<=10).map(r=>({r,e:eff(r.pts),real:r.pts!=null}));
+  pool.sort((a,b)=>key(a.r.pts)-key(b.r.pts)||b.r.rp-a.r.rp);
+  const five=pool.slice(0,5);
+  const missingA=5-five.length;
+  const A=five.reduce((s,x)=>s+x.e,0)+missingA*M;
+  const Csum=five.reduce((s,x)=>s+Math.min(x.r.rp,M),0);
+  const st=all.filter(r=>!NOSTART.has(r.st)).map(r=>({r,e:eff(r.pts)})).sort((a,b)=>key(a.r.pts)-key(b.r.pts));
+  const bFive=st.slice(0,5),missingB=5-bFive.length;
+  const B=bFive.reduce((s,x)=>s+x.e,0)+missingB*M;
+  const calc=rhu(A+B-Csum,10);
+  const realA=five.filter(x=>x.real).length;
+  const dbl=realA<3;
+  const minEff=Math.max(C.min,dbl?2*M:0);
+  const adder=(D.adders[C.level]??ADDER[C.level]??0)*100;
+  const withAdder=calc+adder;
+  const applied=Math.min(Math.max(withAdder,minEff),C.max);
+  return{D,C,To,fin,five,bFive,missingA,missingB,A,B,Csum,calc,adder,withAdder,minEff,dbl,realA,applied};
+}
+/* season average under the 2026/27 rules: SL/GS best 3, DH/SG/AC best 2 (art. 4.2.2.1 / 4.2.1.1) */
+const need=disc=>disc==='SL'||disc==='GS'?3:2;
+function average(disc,res){const b=[...res].sort((a,b)=>a-b).slice(0,need(disc));return b.length?rhu(b.reduce((s,x)=>s+x,0),b.length):null}
+/* next normal list (art. 4.2.2): the average only counts with enough results and if better than BL */
+function nextList(disc,bl,res){
+  const n=need(disc),avg=res.length>=n?average(disc,res):null;
+  if(bl!=null){if(avg!=null&&avg<bl)return{v:avg,how:'avg'};return{v:bl,how:res.length<n?'few':'bl'}}
+  if(!res.length)return{v:null,how:'none'};
+  if(avg!=null)return{v:avg,how:'avg'};
+  return{...baseAdj(disc,res),how:'adj'};
+}
+/* fewer results than required (art. 4.2.1.2); FIS rounds once, at the end */
+function baseAdj(disc,res){
+  const b=[...res].sort((a,b)=>a-b);
+  if(disc==='SL'||disc==='GS'){
+    if(b.length===2)return{v:cap(rhu((b[0]+b[1])*12,20)),f:'^'};
+    if(b.length===1)return{v:cap(rhu(b[0]*144,100)),f:'+'};
+  }else if(b.length===1)return{v:cap(rhu(b[0]*12,10)),f:'+'};
+  return{v:average(disc,b),f:''};
+}
+const cap=v=>Math.min(v,99999);
+/* base list for next season (art. 4.2.1) */
+function nextBase(disc,bl,res){
+  if(!res.length)return bl==null?{v:null,f:''}:{v:cap(rhu(bl*15,10)),f:'>'};
+  if(res.length>=need(disc))return{v:average(disc,res),f:''};
+  return baseAdj(disc,res);
+}
+return{DISC,CATS,CAT,ADDER,configure,rhu,racePts,timeFor,penalty,average,nextList,nextBase,baseAdj,need,cap};
+})();
+if(typeof module!=='undefined')module.exports=FISCALC;
+</script>
+<script>
+{
+const K=FISCALC;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=h=>h==null||Number.isNaN(h)?'–':(h/100).toFixed(2);
+const fT=h=>{if(h==null||Number.isNaN(h))return'';const m=Math.floor(h/6000),r=h-m*6000,s=(r/100).toFixed(2);return m?`${m}:${s.padStart(5,'0')}`:s};
+const norm=s=>String(s||'').replace(/ł/g,'l').replace(/Ł/g,'L').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const cap1=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+
+/* ---------- languages: English, Polish, German, Italian, French ---------- */
+const LANGS=['en','pl','de','it','fr'];
+const LOC={en:'en-GB',pl:'pl-PL',de:'de-DE',it:'it-IT',fr:'fr-FR'};
+const LKEY='fisLive.lang';
+let LANG=(()=>{
+  try{const s=localStorage.getItem(LKEY);if(LANGS.includes(s))return s}catch(e){}
+  for(const l of navigator.languages||[navigator.language||'']){const c=String(l).slice(0,2).toLowerCase();if(LANGS.includes(c))return c}
+  return'en';
+})();
+let LI=LANGS.indexOf(LANG);
+const fr1=n=>n===1?'1er':n+'e';
+/* each entry: [English, Polish, German, Italian, French]; a function takes the numbers or names it shows */
+const TX={
+  title:['Live FIS points','Punkty FIS na żywo','FIS-Punkte live','Punti FIS live','Points FIS en direct'],
+  menu:['← Menu','← Menu','← Menü','← Menu','← Menu'],
+  langs:['Language','Język','Sprache','Lingua','Langue'],
+  loading:['Loading…','Wczytywanie…','Wird geladen…','Caricamento…','Chargement…'],
+  day:['Day','Dzień','Tag','Giorno','Jour'],
+  qPh:['Place, nation or racer','Miejsce, kraj lub zawodnik','Ort, Nation oder Name','Località, nazione o atleta','Lieu, nation ou coureur'],
+  qAria:['Find a place, nation or racer','Szukaj miejsca, kraju lub zawodnika','Ort, Nation oder Namen suchen','Cerca località, nazione o atleta','Chercher un lieu, une nation ou un coureur'],
+  gAria:['Men or women','Mężczyźni lub kobiety','Herren oder Damen','Uomini o donne','Hommes ou femmes'],
+  dAria:['Discipline','Konkurencja','Disziplin','Disciplina','Discipline'],
+  cAria:['Category','Kategoria','Kategorie','Categoria','Catégorie'],
+  back:['‹ Races','‹ Zawody','‹ Rennen','‹ Gare','‹ Courses'],
+  races:['Races','Zawody','Rennen','Gare','Courses'],
+  loadingRaces:['Loading the races…','Wczytywanie zawodów…','Die Rennen werden geladen…','Caricamento delle gare…','Chargement des courses…'],
+  pick:['Pick a race.','Wybierz zawody.','Wähle ein Rennen.','Scegli una gara.','Choisis une course.'],
+  src0:['Start lists and results from fis-ski.com. World Cup races are left out.',
+    'Listy startowe i wyniki z fis-ski.com. Bez zawodów Pucharu Świata.',
+    'Startlisten und Ergebnisse von fis-ski.com. Weltcuprennen sind nicht dabei.',
+    'Liste di partenza e risultati da fis-ski.com. Le gare di Coppa del Mondo non sono incluse.',
+    'Listes de départ et résultats de fis-ski.com. Les courses de Coupe du monde ne sont pas incluses.'],
+  src:[(n,s)=>`Start lists and results from fis-ski.com, read again about every 15 minutes while a race is on. FIS points from the ${ordEn(n)} FIS points list ${s}, worked out with the Rules for the FIS Alpine Points. World Cup races are left out.`,
+    (n,s)=>`Listy startowe i wyniki z fis-ski.com, sprawdzane mniej więcej co 15 minut, gdy trwają zawody. Punkty FIS z ${n}. listy punktów FIS ${s}, liczone według przepisów FIS o punktach. Bez zawodów Pucharu Świata.`,
+    (n,s)=>`Startlisten und Ergebnisse von fis-ski.com, etwa alle 15 Minuten neu gelesen, während ein Rennen läuft. FIS-Punkte aus der ${n}. FIS-Punkteliste ${s}, berechnet nach den FIS-Punkteregeln. Weltcuprennen sind nicht dabei.`,
+    (n,s)=>`Liste di partenza e risultati da fis-ski.com, letti di nuovo circa ogni 15 minuti mentre una gara è in corso. Punti FIS dalla ${n}ª lista punti FIS ${s}, calcolati con le regole FIS dei punti. Le gare di Coppa del Mondo non sono incluse.`,
+    (n,s)=>`Listes de départ et résultats de fis-ski.com, relus environ toutes les 15 minutes pendant une course. Points FIS de la ${fr1(n)} liste de points FIS ${s}, calculés selon les règles FIS des points. Les courses de Coupe du monde ne sont pas incluses.`],
+  gates:['The Live button opens the race on fis-gates.com, a separate free website. Not affiliated with FIS or FIS Gates.',
+    'Przycisk Live otwiera zawody na fis-gates.com, osobnej darmowej stronie. Ta strona nie jest powiązana z FIS ani z FIS Gates.',
+    'Der Live-Knopf öffnet das Rennen auf fis-gates.com, einer eigenen kostenlosen Website. Nicht mit der FIS oder FIS Gates verbunden.',
+    'Il pulsante Live apre la gara su fis-gates.com, un sito gratuito separato. Non affiliato alla FIS né a FIS Gates.',
+    'Le bouton Live ouvre la course sur fis-gates.com, un site gratuit distinct. Sans lien avec la FIS ni avec FIS Gates.'],
+  allG:['All','Wszyscy','Alle','Tutti','Tous'],
+  allX:['All','Wszystkie','Alle','Tutte','Toutes'],
+  men:['Men','Mężczyźni','Herren','Uomini','Hommes'],
+  women:['Women','Kobiety','Damen','Donne','Dames'],
+  menL:['men','mężczyźni','Herren','uomini','hommes'],
+  womenL:['women','kobiety','Damen','donne','dames'],
+  mine:['My races','Moje zawody','Meine Rennen','Le mie gare','Mes courses'],
+  allD:['All disciplines','Wszystkie konkurencje','Alle Disziplinen','Tutte le discipline','Toutes les disciplines'],
+  allC:['All categories','Wszystkie kategorie','Alle Kategorien','Tutte le categorie','Toutes les catégories'],
+  today:['Today','Dziś','Heute','Oggi','Aujourd’hui'],
+  yesterday:['Yesterday','Wczoraj','Gestern','Ieri','Hier'],
+  tomorrow:['Tomorrow','Jutro','Morgen','Domani','Demain'],
+  st_x:['Cancelled','Odwołane','Abgesagt','Annullata','Annulée'],
+  st_off:['Official','Oficjalne','Offiziell','Ufficiale','Officiel'],
+  st_r1:['After run 1','Po 1. przejeździe','Nach dem 1. Lauf','Dopo la 1ª manche','Après la 1re manche'],
+  st_res:['Unofficial','Nieoficjalne','Inoffiziell','Non ufficiale','Non officiel'],
+  st_on:['On now','Trwają','Läuft','In corso','En cours'],
+  st_wait:['Awaiting results','Czekamy na wyniki','Ergebnisse folgen','Risultati in arrivo','Résultats à venir'],
+  st_sl:['Start list','Lista startowa','Startliste','Lista di partenza','Liste de départ'],
+  st_sch:['Scheduled','Zaplanowane','Geplant','In programma','Prévue'],
+  n_off:['Official result: the FIS points as FIS gave them.',
+    'Oficjalny wynik: punkty FIS takie, jakie podała FIS.',
+    'Offizielles Ergebnis: die FIS-Punkte so, wie die FIS sie vergeben hat.',
+    'Risultato ufficiale: i punti FIS come li ha assegnati la FIS.',
+    'Résultat officiel : les points FIS tels que la FIS les a attribués.'],
+  n_res:['Unofficial result from FIS. The FIS points are worked out with the FIS rules until FIS makes them official.',
+    'Nieoficjalny wynik z FIS. Punkty FIS są liczone według przepisów FIS, dopóki FIS nie poda oficjalnych.',
+    'Inoffizielles Ergebnis der FIS. Die FIS-Punkte sind nach den FIS-Regeln berechnet, bis die FIS sie offiziell macht.',
+    'Risultato non ufficiale della FIS. I punti FIS sono calcolati con le regole FIS finché la FIS non li rende ufficiali.',
+    'Résultat non officiel de la FIS. Les points FIS sont calculés selon les règles FIS jusqu’à ce que la FIS les rende officiels.'],
+  n_r1:['After run 1. ≈ is each racer’s FIS points if they keep the same gap in run 2.',
+    'Po 1. przejeździe. ≈ to punkty FIS każdego zawodnika, jeśli w 2. przejeździe utrzyma tę samą stratę.',
+    'Nach dem 1. Lauf. ≈ sind die FIS-Punkte jedes Läufers, wenn der Abstand im 2. Lauf gleich bleibt.',
+    'Dopo la 1ª manche. ≈ sono i punti FIS di ogni atleta se mantiene lo stesso distacco nella 2ª manche.',
+    'Après la 1re manche. ≈ indique les points FIS de chaque coureur s’il garde le même écart en 2e manche.'],
+  n_on:['The race is on. FIS puts the times on its race page after each run, and they show up here at the next update, about every 15 minutes.',
+    'Zawody trwają. FIS wstawia czasy na stronę zawodów po każdym przejeździe, a tutaj pojawią się przy następnej aktualizacji, mniej więcej co 15 minut.',
+    'Das Rennen läuft. Die FIS stellt die Zeiten nach jedem Lauf auf ihre Rennseite, und hier erscheinen sie beim nächsten Update, etwa alle 15 Minuten.',
+    'La gara è in corso. La FIS pubblica i tempi sulla pagina della gara dopo ogni manche, e qui compaiono al prossimo aggiornamento, circa ogni 15 minuti.',
+    'La course est en cours. La FIS publie les temps sur sa page de course après chaque manche, et ils apparaissent ici à la prochaine mise à jour, environ toutes les 15 minutes.'],
+  n_wait:['The race should be over, but FIS hasn’t posted the results yet. They show up here at the next update.',
+    'Zawody powinny już się skończyć, ale FIS jeszcze nie podała wyników. Pojawią się tu przy następnej aktualizacji.',
+    'Das Rennen sollte vorbei sein, aber die FIS hat die Ergebnisse noch nicht veröffentlicht. Sie erscheinen hier beim nächsten Update.',
+    'La gara dovrebbe essere finita, ma la FIS non ha ancora pubblicato i risultati. Compaiono qui al prossimo aggiornamento.',
+    'La course devrait être terminée, mais la FIS n’a pas encore publié les résultats. Ils apparaîtront ici à la prochaine mise à jour.'],
+  n_sl:['Start list from FIS. The FIS points show up here once the times are in.',
+    'Lista startowa z FIS. Punkty FIS pojawią się tu, gdy będą czasy.',
+    'Startliste der FIS. Die FIS-Punkte erscheinen hier, sobald die Zeiten da sind.',
+    'Lista di partenza della FIS. I punti FIS compaiono qui appena ci sono i tempi.',
+    'Liste de départ de la FIS. Les points FIS apparaîtront ici dès que les temps seront publiés.'],
+  n_sch:['FIS hasn’t published the start list yet.','FIS jeszcze nie opublikowała listy startowej.','Die FIS hat die Startliste noch nicht veröffentlicht.','La FIS non ha ancora pubblicato la lista di partenza.','La FIS n’a pas encore publié la liste de départ.'],
+  n_x:['This race was cancelled.','Te zawody zostały odwołane.','Dieses Rennen wurde abgesagt.','Questa gara è stata annullata.','Cette course a été annulée.'],
+  youPts:[(o,v)=>`You: ${o} · ${v} FIS points`,(o,v)=>`Ty: ${o} · ${v} pkt FIS`,(o,v)=>`Du: ${o} · ${v} FIS-Punkte`,(o,v)=>`Tu: ${o} · ${v} punti FIS`,(o,v)=>`Toi : ${o} · ${v} points FIS`],
+  youSt:[s=>`You: ${s}`,s=>`Ty: ${s}`,s=>`Du: ${s}`,s=>`Tu: ${s}`,s=>`Toi : ${s}`],
+  youStart:[b=>b?`You start with bib ${b}`:'You start',b=>b?`Startujesz z numerem ${b}`:'Startujesz',b=>b?`Du startest mit Nummer ${b}`:'Du startest',b=>b?`Parti con il pettorale ${b}`:'Parti',b=>b?`Tu pars avec le dossard ${b}`:'Tu pars'],
+  place:[n=>ordEn(n),n=>`${n}. miejsce`,n=>`${n}. Platz`,n=>`${n}° posto`,n=>fr1(n)],
+  listErr:['The race list could not be loaded. Reload the page to try again.',
+    'Nie udało się wczytać listy zawodów. Odśwież stronę, aby spróbować ponownie.',
+    'Die Rennliste konnte nicht geladen werden. Lade die Seite neu, um es noch einmal zu versuchen.',
+    'Non è stato possibile caricare l’elenco delle gare. Ricarica la pagina per riprovare.',
+    'Impossible de charger la liste des courses. Recharge la page pour réessayer.'],
+  noneMine:['You are on none of these races.','Nie ma cię w żadnych z tych zawodów.','Du bist bei keinem dieser Rennen dabei.','Non sei in nessuna di queste gare.','Tu n’es dans aucune de ces courses.'],
+  noMatch:['No races match.','Brak pasujących zawodów.','Keine passenden Rennen.','Nessuna gara corrisponde.','Aucune course ne correspond.'],
+  noRaces:['No FIS races on this day.','Tego dnia nie ma zawodów FIS.','An diesem Tag gibt es keine FIS-Rennen.','Nessuna gara FIS in questo giorno.','Aucune course FIS ce jour-là.'],
+  cxl:['Cancelled','Odwołane','Abgesagt','Annullate','Annulées'],
+  tip:['Open your race and tap your name. Your FIS points then stay at the top of the page.',
+    'Otwórz swoje zawody i stuknij swoje nazwisko. Twoje punkty FIS będą wtedy na górze strony.',
+    'Öffne dein Rennen und tippe auf deinen Namen. Deine FIS-Punkte stehen dann oben auf der Seite.',
+    'Apri la tua gara e tocca il tuo nome. I tuoi punti FIS resteranno in cima alla pagina.',
+    'Ouvre ta course et touche ton nom. Tes points FIS resteront alors en haut de la page.'],
+  cardPts:[o=>`FIS points · ${o}`,o=>`pkt FIS · ${o}`,o=>`FIS-Punkte · ${o}`,o=>`punti FIS · ${o}`,o=>`points FIS · ${o}`],
+  starts:[(tm,b)=>`Starts ${tm}${b?` · bib ${b}`:''}`,(tm,b)=>`Start ${tm}${b?` · numer ${b}`:''}`,(tm,b)=>`Start ${tm}${b?` · Nummer ${b}`:''}`,(tm,b)=>`Partenza ${tm}${b?` · pettorale ${b}`:''}`,(tm,b)=>`Départ ${tm}${b?` · dossard ${b}`:''}`],
+  runN:[i=>['1st run','2nd run','3rd run'][i],i=>`${i+1}. przejazd`,i=>`${i+1}. Lauf`,i=>`${i+1}ª manche`,i=>i?`${i+1}e manche`:'1re manche'],
+  localTime:['local time','czasu lokalnego','Ortszeit','ora locale','heure locale'],
+  loadingList:['Loading the FIS points list…','Wczytywanie listy punktów FIS…','Die FIS-Punkteliste wird geladen…','Caricamento della lista punti FIS…','Chargement de la liste de points FIS…'],
+  run2On:[n=>`Run 2 under way: ${n} still to come, counted at their run-1 pace (≈).`,
+    n=>`Trwa 2. przejazd: jeszcze ${n} przed startem, liczeni w tempie z 1. przejazdu (≈).`,
+    n=>`Der 2. Lauf läuft: noch ${n} am Start, gerechnet mit ihrem Tempo aus dem 1. Lauf (≈).`,
+    n=>`2ª manche in corso: ancora ${n} da partire, calcolati con il ritmo della 1ª manche (≈).`,
+    n=>`2e manche en cours : encore ${n} à partir, comptés au rythme de leur 1re manche (≈).`],
+  pen:[p=>`Penalty ${p}`,p=>`Penalizacja ${p}`,p=>`Zuschlag ${p}`,p=>`Penalità ${p}`,p=>`Pénalité ${p}`],
+  classified:[(a,b)=>`${a} classified of ${b} starters`,(a,b)=>`${a} sklasyfikowanych z ${b} startujących`,(a,b)=>`${a} klassiert, ${b} gestartet`,(a,b)=>`${a} classificati su ${b} partiti`,(a,b)=>`${a} classés sur ${b} partants`],
+  onList:[n=>`${n} on the start list`,n=>`${n} na liście startowej`,n=>`${n} auf der Startliste`,n=>`${n} in lista di partenza`,n=>`${n} sur la liste de départ`],
+  liveNote:['Every racer’s points the moment they finish.','Punkty każdego zawodnika zaraz po jego przejeździe.','Die Punkte jedes Läufers, sobald er im Ziel ist.','I punti di ogni atleta appena arriva al traguardo.','Les points de chaque coureur dès son arrivée.'],
+  liveOn:['Live on FIS Gates','Na żywo w FIS Gates','Live auf FIS Gates','Live su FIS Gates','En direct sur FIS Gates'],
+  liveOpen:['Open on FIS Gates','Otwórz w FIS Gates','Auf FIS Gates öffnen','Apri su FIS Gates','Ouvrir sur FIS Gates'],
+  ofN:[(o,n)=>`${o} of ${n}`,(o,n)=>`${o} z ${n}`,(o,n)=>`${o} von ${n}`,(o,n)=>`${o} su ${n}`,(o,n)=>`${o} sur ${n}`],
+  lead:['in the lead','prowadzi','in Führung','in testa','en tête'],
+  notDown:['Not down yet','Jeszcze nie na mecie','Noch nicht im Ziel','Non ancora al traguardo','Pas encore à l’arrivée'],
+  listV:[p=>`list ${p}`,p=>`lista ${p}`,p=>`Liste ${p}`,p=>`lista ${p}`,p=>`liste ${p}`],
+  better:['better','lepiej','besser','meglio','mieux'],
+  hint:['Tap your name to keep your FIS points here, in every race.',
+    'Stuknij swoje nazwisko, a twoje punkty FIS będą tu w każdych zawodach.',
+    'Tippe auf deinen Namen, dann stehen deine FIS-Punkte hier, in jedem Rennen.',
+    'Tocca il tuo nome per avere qui i tuoi punti FIS, in ogni gara.',
+    'Touche ton nom pour garder tes points FIS ici, dans chaque course.'],
+  hBib:['Bib','Nr','Nr.','Pett.','Dos.'],
+  hRacer:['Racer','Zawodnik','Name','Atleta','Coureur'],
+  hList:['List','Lista','Liste','Lista','Liste'],
+  hListT:['FIS points on the list, before this race','Punkty FIS z listy, przed tymi zawodami','FIS-Punkte laut Liste, vor diesem Rennen','Punti FIS in lista, prima di questa gara','Points FIS de la liste, avant cette course'],
+  hRun1:['Run 1','1. przejazd','1. Lauf','1ª manche','1re manche'],
+  hRun2:['Run 2','2. przejazd','2. Lauf','2ª manche','2e manche'],
+  hTime:['Time','Czas','Zeit','Tempo','Temps'],
+  hTotal:['Total','Razem','Gesamt','Totale','Total'],
+  hGap:['Gap','Strata','Rückstand','Distacco','Écart'],
+  hRace:['Race pts','Pkt zawodów','Rennpunkte','Punti gara','Points course'],
+  hFis:['FIS points','Punkty FIS','FIS-Punkte','Punti FIS','Points FIS'],
+  bib:[b=>`Bib ${b}`,b=>`Nr ${b}`,b=>`Nr. ${b}`,b=>`Pett. ${b}`,b=>`Dos. ${b}`],
+  fOff:['FIS points as published by FIS.','Punkty FIS opublikowane przez FIS.','FIS-Punkte, wie von der FIS veröffentlicht.','Punti FIS come pubblicati dalla FIS.','Points FIS tels que publiés par la FIS.'],
+  fCalc:[(n,s)=>`FIS points = race points + penalty, worked out with the Rules for the FIS Alpine Points${n?` and the ${ordEn(n)} FIS points list ${s}`:''}.`,
+    (n,s)=>`Punkty FIS = punkty zawodów + penalizacja, liczone według przepisów FIS o punktach${n?` i ${n}. listy punktów FIS ${s}`:''}.`,
+    (n,s)=>`FIS-Punkte = Rennpunkte + Zuschlag, berechnet nach den FIS-Punkteregeln${n?` und der ${n}. FIS-Punkteliste ${s}`:''}.`,
+    (n,s)=>`Punti FIS = punti gara + penalità, calcolati con le regole FIS dei punti${n?` e la ${n}ª lista punti FIS ${s}`:''}.`,
+    (n,s)=>`Points FIS = points de course + pénalité, calculés selon les règles FIS des points${n?` et la ${fr1(n)} liste de points FIS ${s}`:''}.`],
+  green:['Green: better than the racer’s FIS points on the list.','Na zielono: lepiej niż punkty FIS zawodnika z listy.','Grün: besser als die FIS-Punkte des Läufers auf der Liste.','In verde: meglio dei punti FIS dell’atleta in lista.','En vert : mieux que les points FIS du coureur sur la liste.'],
+  loadingPts:[k=>`Loading FIS points… ${k} KB`,k=>`Wczytywanie punktów FIS… ${k} KB`,k=>`FIS-Punkte werden geladen… ${k} KB`,k=>`Caricamento punti FIS… ${k} KB`,k=>`Chargement des points FIS… ${k} Ko`],
+  data:[t=>`FIS data ${t}`,t=>`Dane FIS ${t}`,t=>`FIS-Daten ${t}`,t=>`Dati FIS ${t}`,t=>`Données FIS ${t}`],
+  ptsErr:['Could not load the FIS points list. Reload the page.','Nie udało się wczytać listy punktów FIS. Odśwież stronę.','Die FIS-Punkteliste konnte nicht geladen werden. Lade die Seite neu.','Impossibile caricare la lista punti FIS. Ricarica la pagina.','Impossible de charger la liste de points FIS. Recharge la page.'],
+};
+const t=(k,...a)=>{const v=TX[k];if(!v)return k;const s=v[LI]??v[0];return typeof s==='function'?s(...a):s};
+function ordEn(n){return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')}
+const ordn=n=>[ordEn,n=>n+'.',n=>n+'.',n=>n+'°',fr1][LI](n);
+/* disciplines, and race names in the word order of each language */
+const DNL={SL:['slalom','slalom','Slalom','slalom','slalom'],GS:['giant slalom','slalom gigant','Riesenslalom','slalom gigante','slalom géant'],
+  SG:['super-G','supergigant','Super-G','supergigante','super-G'],DH:['downhill','zjazd','Abfahrt','discesa','descente'],
+  AC:['alpine combined','kombinacja alpejska','Alpine Kombination','combinata alpina','combiné alpin']};
+const dn=d=>(DNL[d]||[d])[LI]||d;
+const GW={M:["Men's",'mężczyzn','Herren','maschile','hommes'],F:["Women's",'kobiet','Damen','femminile','dames']};
+const raceName=r=>{const d=dn(r.disc),g=GW[r.g];if(!g)return cap1(d);return LANG==='en'?`${g[0]} ${d}`:`${cap1(d)} ${g[LI]}`};
+/* category names; a category FIS adds later shows the name in its points list download */
+const CN={FIS:['FIS race','Zawody FIS','FIS-Rennen','Gara FIS','Course FIS'],
+  NJR:['National Junior Race','Krajowe zawody juniorów','Nationales Juniorenrennen','Gara nazionale juniores','Course nationale juniors'],
+  NJC:['National Junior Championships','Mistrzostwa kraju juniorów','Nationale Juniorenmeisterschaften','Campionati nazionali juniores','Championnats nationaux juniors'],
+  NC:['National Championships','Mistrzostwa kraju','Nationale Meisterschaften','Campionati nazionali','Championnats nationaux'],
+  ENL:['Entry League'],CHL:['Challenge League'],CITWC:['Citizen World Cup'],
+  CIT:['Citizen','Zawody Citizen','Citizen-Rennen','Gara Citizen','Course Citizen'],
+  UNI:['University','Zawody akademickie','Hochschulrennen','Gara universitaria','Course universitaire'],
+  JUN:['Junior','Juniorzy','Junioren','Juniores','Juniors'],
+  CHI:['Children','Zawody dzieci','Kinderrennen','Gara ragazzi','Course enfants'],
+  FQUA:['FIS Qualification','Kwalifikacje FIS','FIS-Qualifikation','Qualificazione FIS','Qualification FIS'],
+  CISM:['Military and Police','Wojsko i policja','Militär und Polizei','Militari e polizia','Militaires et police'],
+  CORP:['Corporate','Zawody firmowe','Firmenrennen','Gara aziendale','Course d’entreprise'],
+  EYOF:['European Youth Olympic Festival','Europejski Festiwal Młodzieży Olimpijskiej','Europäisches Olympisches Jugendfestival','Festival olimpico della gioventù europea','Festival olympique de la jeunesse européenne'],
+  YOG:['Youth Olympic Winter Games','Zimowe Igrzyska Olimpijskie Młodzieży','Olympische Jugend-Winterspiele','Giochi olimpici giovanili invernali','Jeux olympiques de la jeunesse d’hiver'],
+  AWG:['Asian Winter Games','Zimowe Igrzyska Azjatyckie','Asiatische Winterspiele','Giochi asiatici invernali','Jeux asiatiques d’hiver'],
+  EC:['European Cup','Puchar Europy','Europacup','Coppa Europa','Coupe d’Europe'],
+  ECOM:['European Cup speed event','Puchar Europy, konkurencje szybkościowe','Europacup, Speed','Coppa Europa, velocità','Coupe d’Europe, vitesse'],
+  EQUA:['European Cup Qualification','Kwalifikacje do Pucharu Europy','Europacup-Qualifikation','Qualificazione Coppa Europa','Qualification Coupe d’Europe'],
+  NAC:['Nor-Am Cup','Puchar Nor-Am','Nor-Am-Cup','Coppa Nor-Am','Coupe Nor-Am'],
+  SAC:['South American Cup','Puchar Ameryki Południowej','Südamerika-Cup','Coppa Sudamericana','Coupe sud-américaine'],
+  ANC:['Australia New Zealand Cup','Puchar Australii i Nowej Zelandii','Australien-Neuseeland-Cup','Coppa Australia Nuova Zelanda','Coupe Australie Nouvelle-Zélande'],
+  FEC:['Far East Cup','Puchar Dalekiego Wschodu','Far-East-Cup','Coppa dell’Estremo Oriente','Coupe d’Extrême-Orient'],
+  UVS:['Universiade','Uniwersjada','Universiade','Universiadi','Universiade'],
+  WJC:['World Junior Championships','Mistrzostwa świata juniorów','Juniorenweltmeisterschaften','Campionati mondiali juniores','Championnats du monde juniors']};
+const catName=c=>(CN[c]&&(CN[c][LI]||CN[c][0]))||(K.CAT[c]&&K.CAT[c].n)||c;
+const catAll=c=>[...(CN[c]||[]),(K.CAT[c]&&K.CAT[c].n)||''].join(' ');
+
+const DORD=['SL','GS','SG','DH','AC'];
+const TWO=new Set(['SL','GS','AC']);
+const STS={DNF1:'DNF 1',DNF2:'DNF 2',DSQ1:'DSQ 1',DSQ2:'DSQ 2',DNS1:'DNS',DNS2:'DNS 2',DNQ:'DNQ'};
+const ISO=Object.fromEntries('AUT AT,SUI CH,ITA IT,FRA FR,GER DE,NOR NO,SWE SE,FIN FI,USA US,CAN CA,POL PL,CZE CZ,SVK SK,SLO SI,CRO HR,AND AD,ESP ES,GBR GB,IRL IE,JPN JP,KOR KR,CHN CN,TPE TW,HKG HK,NZL NZ,AUS AU,ARG AR,CHI CL,BRA BR,MEX MX,COL CO,PER PE,BOL BO,URU UY,VEN VE,BUL BG,ROU RO,HUN HU,BIH BA,SRB RS,MNE ME,MKD MK,ALB AL,GRE GR,TUR TR,CYP CY,MLT MT,POR PT,ISL IS,DEN DK,NED NL,BEL BE,LUX LU,MON MC,LIE LI,SMR SM,LAT LV,LTU LT,EST EE,UKR UA,BLR BY,MDA MD,RUS RU,GEO GE,ARM AM,AZE AZ,KAZ KZ,KGZ KG,UZB UZ,MGL MN,ISR IL,LBN LB,IRI IR,PAK PK,IND IN,NEP NP,THA TH,PHI PH,MAS MY,SGP SG,INA ID,RSA ZA,MAR MA,ALG DZ,EGY EG,KEN KE,NGR NG,GHA GH,MAD MG,HAI HT,JAM JM,PUR PR,ISV VI,ASA AS,TGA TO,FIJ FJ,ECU EC,KSA SA,UAE AE,QAT QA,KUW KW,JOR JO,SYR SY,IRQ IQ,AFG AF,TJK TJ,TKM TM,VIE VN,SRI LK,BAN BD,ERI ER,ETH ET,SEN SN,TOG TG,TUN TN'.split(',').map(x=>x.split(' ')));
+const flag=n=>{const c=ISO[n];return c?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):''};
+/* a nation can be found by its name in any of the five languages */
+const DNAMES=LANGS.map(l=>{try{return new Intl.DisplayNames([l],{type:'region'})}catch(e){return null}}).filter(Boolean);
+const NN={};
+const natNames=n=>NN[n]??(NN[n]=ISO[n]?DNAMES.map(d=>{try{return d.of(ISO[n])}catch(e){return''}}).join(' '):'');
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDay=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const fDay=s=>cap1(new Date(s+'T12:00:00').toLocaleDateString(LOC[LANG],{weekday:'long',day:'numeric',month:'long'}));
+const fShort=s=>new Date(s+'T12:00:00').toLocaleDateString(LOC[LANG],{weekday:'short',day:'numeric'});
+const fStamp=iso=>{const d=new Date(iso),p=n=>String(n).padStart(2,'0');return Number.isNaN(+d)?'':`${p(d.getDate())}.${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const catOf=r=>K.CAT[r.cat]?r.cat:'FIS';
+const TOP=r=>!!(K.CAT[r.cat]&&K.CAT[r.cat].level===0);
+const placeOf=r=>r.place.replace(/\s*\|\s*/g,' · ');
+const tmOf=r=>((r.runs||[])[0]||'').slice(11,16);
+const tmKey=r=>tmOf(r)||'99:99';
+/* the same race on FIS Gates (season = the year the season ends), for live times during the race */
+const fgUrl=r=>{const [y,mo]=r.date.split('-').map(Number);return`https://fis-gates.com/race/${mo>=7?y+1:y}/${encodeURIComponent(r.codex)}`};
+/* prominent only for today's races that are still to come or under way */
+const isLive=r=>r.date===ymd(new Date())&&['on','r1','wait','sl','sch'].includes(stat(r));
+const liveA=r=>r.x?'':`<a class="live${isLive(r)?'':' calm'}" href="${esc(fgUrl(r))}" target="_blank" rel="noopener">${esc(t(isLive(r)?'liveOn':'liveOpen'))} ↗</a>`;
+const listNo=()=>{if(!DATA||!DATA.list)return[0,''];const s=(String(DATA.list.name||'').match(/\d{4}\/\d{2}/)||[''])[0];return[DATA.list.number||0,s]};
+
+/* ---------- state, kept in this browser ---------- */
+const LS='fisLive.v2';
+let S={day:'',g:'',d:'',c:'',q:'',mine:false,me:'',race:0};
+try{
+  const o=JSON.parse(localStorage.getItem(LS)||'null');
+  if(o)S={...S,...o};
+  else{const v=JSON.parse(localStorage.getItem('fisPoints.v1')||'null');if(v&&v.l&&v.l.me)S.me=String(v.l.me);if(v&&v.rl&&v.rl.g)S.g=v.rl.g}
+}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+
+/* ---------- data ---------- */
+let RL=null,DATA=null,BYFIS={},ptsAt=0,racesAt=0,PTSERR=false;
+const listPts=(fis,d)=>{const a=BYFIS[fis];return a?a[6+3*DORD.indexOf(d)]:null};
+async function loadPoints(){
+  const r=await fetch('points.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);
+  if(!r.body||!r.body.getReader)return r.json();
+  const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(!DATA)stamp(t('loadingPts',Math.round(n/1024).toLocaleString(LOC[LANG])))}
+  const all=new Uint8Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+  return JSON.parse(new TextDecoder().decode(all));
+}
+function usePoints(d){
+  if(DATA&&DATA.list&&d.list&&DATA.list.number===d.list.number&&DATA.list.validFrom===d.list.validFrom&&DATA.ath.length===d.ath.length)return;
+  DATA=d;BYFIS={};for(const a of d.ath)BYFIS[a[0]]=a;
+  K.configure(d.disc,d.cats);MC.clear();
+  render();
+}
+async function loadRaces(){
+  try{
+    const r=await fetch('races.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();racesAt=Date.now();
+    if(RL&&RL.updated===j.updated)return;
+    RL=j;
+  }catch(e){if(!RL)RL={err:true,races:[]}}
+  render();
+}
+function stamp(s){$('upd').innerHTML=`<i></i>${esc(s)}`}
+function stampData(){if(!RL||!RL.updated)return;const d=new Date(RL.updated);stamp(t('data',ymd(d)===ymd(new Date())?fStamp(RL.updated).slice(6):fStamp(RL.updated)))}
+
+/* ---------- one race: rows, penalty, everyone's FIS points ---------- */
+function rowsOf(r){
+  const two=TWO.has(r.disc);
+  return(r.rows||[]).map(([bib,fis,n,nat,yb,st,runs,tot,aw])=>{
+    const a=BYFIS[fis];
+    let s=!st||st==='QLF'?'OK':st;if(s!=='OK'&&!STS[s])s='DNF1';
+    let t1=null,t2=null;
+    if(two){if(runs.length)t1=runs[0];if(runs.length>2&&tot)t2=tot-runs[0];else if(runs.length>1)t2=runs[1]}
+    else t1=tot||runs[0]||null;
+    return{k:fis||`b${bib}${n}`,bib,fis,n:a?`${a[1].toUpperCase()} ${a[2]}`:n,nat:nat||(a?a[5]:''),yb:yb||(a?a[4]:''),pv:listPts(fis,r.disc),t1,t2,st:s,
+      aw:r.pen!=null&&st==='QLF'&&aw!=null?aw:null};
+  });
+}
+const MC=new Map();
+function model(r){
+  const key=r.id+'|'+(RL&&RL.updated)+'|'+(DATA?DATA.list.number+DATA.list.validFrom:0);if(MC.has(key))return MC.get(key);
+  const two=TWO.has(r.disc),rs=rowsOf(r),ok=x=>x.st==='OK';
+  const both=rs.filter(x=>ok(x)&&x.t1&&x.t2),phase=two&&both.length?2:1;
+  const q=both.map(x=>x.t2/x.t1).sort((a,b)=>a-b),ratio=q.length?(q.length%2?q[q.length>>1]:(q[q.length/2-1]+q[q.length/2])/2):1;
+  const prow=rs.map(x=>{
+    let tt=null,proj=false;
+    if(ok(x)){
+      if(!two)tt=x.t1;
+      else if(phase===1){tt=x.t1;proj=!!x.t1}
+      else if(x.t1&&x.t2)tt=x.t1+x.t2;
+      else if(x.t1){tt=Math.round(x.t1*(1+ratio));proj=true}
+    }
+    x.tt=tt;x.proj=proj&&r.pen==null;
+    return{k:x.k,n:x.n,st:ok(x)?'QLF':x.st,t:tt,pts:x.pv};
+  });
+  const R=K.penalty(r.disc,catOf(r),prow),fin=new Map(R.fin.map(f=>[f.k,f]));
+  for(const x of rs){const f=fin.get(x.k);x.f=f||null;x.rp=f?f.rp:null;x.v=f?(x.aw!=null?x.aw:f.rp+R.applied):null}
+  const anyT=rs.some(x=>x.t1);
+  const m={R,rs,phase,two,anyT,pen:r.pen!=null?r.pen:anyT?R.applied:null};
+  MC.set(key,m);return m;
+}
+/* status from what FIS has published: x, off, r1, res, on, wait, sl or sch */
+function stat(r){
+  if(r.x)return'x';
+  const rows=r.rows||[];
+  if(r.kind==='result'){
+    if(r.pen!=null)return'off';
+    const q=rows.filter(x=>x[5]==='QLF');
+    if(TWO.has(r.disc)&&q.some(x=>x[6].length===1)&&!q.some(x=>x[6].length>1||(!x[6].length&&x[7])))return'r1';
+    return'res';
+  }
+  const tm=Date.parse((r.runs||[])[0]||''),now=Date.now();
+  if(!Number.isNaN(tm)&&now>=tm)return now<tm+6*36e5?'on':'wait';
+  return r.kind==='start'?'sl':'sch';
+}
+
+/* ---------- race list ---------- */
+const races=()=>RL&&Array.isArray(RL.races)?RL.races.filter(r=>!TOP(r)):[];
+const hasMe=r=>!!S.me&&(r.rows||[]).some(x=>x[1]===S.me);
+function dayList(){
+  const all=races(),ds=[...new Set(all.map(r=>r.date))].sort();
+  if(RL&&RL.from){for(let d=RL.from;d<=RL.to;d=addDay(d,1))if(!ds.includes(d))ds.push(d);ds.sort()}
+  return ds;
+}
+function pickDay(ds){
+  const td=ymd(new Date());
+  if(S.day&&ds.includes(S.day)&&S.dayAt===td)return S.day;
+  return ds.includes(td)?td:ds.find(d=>d>td)||ds[ds.length-1]||td;
+}
+function dayLabel(d){const td=ymd(new Date());return d===td?t('today'):d===addDay(td,-1)?t('yesterday'):d===addDay(td,1)?t('tomorrow'):fShort(d)}
+function filtered(day){
+  const q=norm(S.q).trim(),ws=q.split(/\s+/).filter(Boolean);
+  return races().filter(r=>(S.mine?hasMe(r):r.date===day)&&(!S.g||r.g===S.g)&&(!S.d||r.disc===S.d)&&(!S.c||r.cat===S.c)).map(r=>{
+    if(!ws.length)return{r,who:''};
+    const hay=norm(`${r.place} ${r.nat} ${natNames(r.nat)} ${r.codex} ${r.cat} ${catAll(r.cat)} ${r.disc} ${(DNL[r.disc]||[]).join(' ')}`);
+    if(ws.every(w=>hay.includes(w)))return{r,who:''};
+    if(q.length<3)return null;
+    const hit=(r.rows||[]).find(x=>norm(x[2]).includes(q));
+    return hit?{r,who:hit[2]}:null;
+  }).filter(Boolean);
+}
+function youLine(r){
+  if(!hasMe(r)||!DATA)return'';
+  const x=model(r).rs.find(y=>y.fis===S.me);if(!x)return'';
+  if(x.v!=null)return t('youPts',t('place',x.f.rank),`${x.proj?'≈ ':''}${P(x.v)}`);
+  if(x.st!=='OK')return t('youSt',STS[x.st]||x.st);
+  return t('youStart',x.bib);
+}
+function item({r,who}){
+  const sk=stat(r),y=youLine(r),tm=tmOf(r);
+  const sub=[catName(r.cat),who].filter(Boolean).join(' · ');
+  return`<button type="button" class="race${r.x?' cx':''}" data-race="${r.id}" aria-pressed="${r.id===S.race}"${r.x?' disabled':''}>`+
+    `<span class="tm">${esc(tm||'–')}</span><span class="dc">${esc(r.disc)}</span>`+
+    `<span class="rn"><b>${esc(raceName(r))}</b><small>${esc(sub)}</small>${y?`<small class="yu">${esc(y)}</small>`:''}</span>`+
+    `<span class="pill ${sk}">${esc(t('st_'+sk))}</span></button>`;
+}
+function groupHtml(list){
+  const ev=new Map();
+  for(const it of list){const k=it.r.place+'|'+it.r.nat;if(!ev.has(k))ev.set(k,[]);ev.get(k).push(it)}
+  const gs=[...ev.values()].map(g=>g.sort((a,b)=>tmKey(a.r).localeCompare(tmKey(b.r))||a.r.g.localeCompare(b.r.g)||a.r.codex.localeCompare(b.r.codex)));
+  gs.sort((a,b)=>(a.every(i=>i.r.x)-b.every(i=>i.r.x))||tmKey(a[0].r).localeCompare(tmKey(b[0].r))||a[0].r.place.localeCompare(b[0].r.place));
+  return gs.map(g=>{const r=g[0].r;return`<div class="ev"><span class="fl">${flag(r.nat)}</span><b>${esc(placeOf(r))}</b><span class="nc">${esc(r.nat)}</span></div>${g.map(item).join('')}`}).join('');
+}
+function renderList(){
+  const el=$('list');
+  if(!RL){el.innerHTML=`<p class="empty">${esc(t('loadingRaces'))}</p>`;return}
+  if(RL.err){el.innerHTML=`<p class="empty">${esc(t('listErr'))}</p>`;$('days').innerHTML='';return}
+  const ds=dayList(),day=pickDay(ds);S.day=day;S.dayAt=ymd(new Date());
+  const cnt=d=>races().filter(r=>r.date===d&&!r.x).length;
+  $('days').innerHTML=ds.map(d=>`<button type="button" data-day="${d}" aria-pressed="${!S.mine&&d===day}">${esc(dayLabel(d))} <b>${cnt(d)}</b></button>`).join('');
+  const pool=S.mine?races().filter(hasMe):races().filter(r=>r.date===day);
+  const cats=[...new Set(pool.map(r=>r.cat))].sort((a,b)=>((K.CAT[a]||{}).level??3)-((K.CAT[b]||{}).level??3)||a.localeCompare(b));
+  if(S.c&&!cats.includes(S.c))S.c='';
+  $('cG').innerHTML=[['',t('allG')],['M',t('men')],['F',t('women')]].map(([g,l])=>`<button type="button" data-g="${g}" aria-pressed="${S.g===g}">${esc(l)}</button>`).join('')+
+    (S.me?`<button type="button" class="mine" data-mine aria-pressed="${S.mine}">${esc(t('mine'))}</button>`:'');
+  $('cD').innerHTML=[['',t('allX')],...DORD.map(d=>[d,d])].map(([d,l])=>`<button type="button" data-d="${d}" aria-pressed="${S.d===d}" title="${esc(d?cap1(dn(d)):t('allD'))}">${esc(l)}</button>`).join('');
+  $('cC').innerHTML=[['',t('allX')],...cats.map(c=>[c,c])].map(([c,l])=>`<button type="button" data-c="${esc(c)}" aria-pressed="${S.c===c}" title="${esc(c?catName(c):t('allC'))}">${esc(l)}</button>`).join('');
+  if(document.activeElement!==$('q'))$('q').value=S.q||'';
+  let h='';
+  if(S.mine){
+    const by=new Map();for(const it of filtered(day)){if(!by.has(it.r.date))by.set(it.r.date,[]);by.get(it.r.date).push(it)}
+    for(const [d,l] of [...by.entries()].sort())h+=`<h3 class="day">${esc(dayLabel(d))} · ${esc(fDay(d))}</h3>`+groupHtml(l);
+    if(!h)h=`<p class="empty">${esc(t('noneMine'))}</p>`;
+  }else{
+    const l=filtered(day),on=l.filter(i=>!i.r.x),off=l.filter(i=>i.r.x);
+    h=`<h3 class="day">${esc(fDay(day))}</h3>`;
+    h+=on.length?groupHtml(on):`<p class="empty">${esc(t(S.q||S.g||S.d||S.c?'noMatch':'noRaces'))}</p>`;
+    if(off.length)h+=`<p class="cxl">${esc(t('cxl'))}: ${off.map(i=>`${esc(i.r.place.split(' | ')[0])} ${esc(i.r.nat)} ${esc(i.r.disc)} ${esc(t(i.r.g==='F'?'womenL':'menL'))}`).join(', ')}.</p>`;
+  }
+  el.innerHTML=h;
+  renderYou();
+}
+/* your race at the top: today's result first, then today's start, then the latest result, then the next start */
+function myRace(){
+  if(!S.me)return null;
+  const mine=races().filter(r=>hasMe(r)&&!r.x),td=ymd(new Date()),done=r=>r.kind==='result';
+  return mine.filter(r=>r.date===td&&done(r)).pop()||mine.find(r=>r.date===td)||mine.filter(r=>r.date<td&&done(r)).pop()||mine.find(r=>r.date>td)||null;
+}
+function renderYou(){
+  const box=$('youBox');
+  if(!S.me){box.innerHTML=`<p class="tip">${esc(t('tip'))}</p>`;return}
+  const r=myRace(),a=BYFIS[S.me];
+  if(!r||!DATA){box.innerHTML='';return}
+  const x=model(r).rs.find(y=>y.fis===S.me),sl=t('st_'+stat(r));
+  const name=x?x.n:(a?`${a[1].toUpperCase()} ${a[2]}`:'');
+  const where=`${placeOf(r)} · ${r.disc} · ${dayLabel(r.date)}`;
+  let card;
+  if(x&&x.v!=null){
+    card=`<button type="button" class="you" data-race="${r.id}"><small>${esc(name)}</small><b>${x.proj?'≈ ':''}${P(x.v)}</b><span>${esc(t('cardPts',t('place',x.f.rank)))}<br>${esc(where)} · <span style="white-space:nowrap">${esc(sl)}</span></span></button>`;
+  }else{
+    const what=x&&x.st!=='OK'?(STS[x.st]||x.st):t('starts',tmOf(r)||'',x&&x.bib);
+    card=`<button type="button" class="you calm" data-race="${r.id}"><small>${esc(name)}</small><span style="text-align:left;grid-column:1/-1">${esc(what)} · ${esc(where)}</span></button>`;
+  }
+  box.innerHTML=isLive(r)?`<div class="youw">${card}${liveA(r)}</div>`:card;
+}
+
+/* ---------- race board ---------- */
+function renderBoard(anim){
+  const el=$('board'),r=RL&&races().find(x=>x.id===S.race);
+  document.body.classList.toggle('inrace',!!r&&location.hash===`#race-${S.race}`);
+  if(!r){el.innerHTML=`<div class="wait">${esc(t('pick'))}</div>`;$('rbarT').textContent='';return}
+  $('rbarT').textContent=`${placeOf(r)} · ${raceName(r)}`;
+  const sk=stat(r),sl=t('st_'+sk);
+  const runsT=(r.runs||[]).map((iso,i)=>`${r.runs.length>1?t('runN',i)+' ':''}${iso.slice(11,16)}`).join(' · ');
+  let head=`<div class="bh"><h2><span class="fl">${flag(r.nat)}</span>${esc(placeOf(r))}<span class="nc">${esc(r.nat)}</span></h2>`+
+    `<p class="bsub"><span class="dc">${esc(r.disc)}</span><span>${esc(raceName(r))}</span><span>· ${esc(catName(r.cat))}</span><span>· Codex ${esc(r.codex)}</span><span>· ${esc(fDay(r.date))}</span>${runsT?`<span>· ${esc(runsT)} ${esc(t('localTime'))}</span>`:''}</p>`;
+  if(!DATA){el.innerHTML=head+`<p class="bst"><span class="pill ${sk}">${esc(sl)}</span></p>${r.x?'':`<p class="blive">${liveA(r)}</p>`}</div><div class="wait">${esc(t(PTSERR?'ptsErr':'loadingList'))}</div>`;return}
+  const m=model(r),{R,rs,phase,two}=m;
+  const toCome=rs.filter(x=>x.st==='OK'&&x.t1&&!x.t2).length,started=rs.filter(x=>x.st!=='DNS1').length;
+  let note=t('n_'+sk);
+  if(sk==='res'&&two&&phase===2&&toCome)note=t('run2On',toCome);
+  const facts=[];
+  if(m.pen!=null)facts.push(`<span class="pen">${esc(t('pen',P(m.pen)))}</span>`);
+  if(m.anyT)facts.push(`<span>${esc(t('classified',R.fin.length,started))}</span>`);
+  else if(rs.length)facts.push(`<span>${esc(t('onList',rs.length))}</span>`);
+  head+=`<p class="bst"><span class="pill ${sk}">${esc(sl)}</span>${facts.join('')}</p><p class="bnote">${esc(note)}</p>${r.x?'':`<p class="blive">${liveA(r)}${isLive(r)?`<small>${esc(t('liveNote'))}</small>`:''}</p>`}</div>`;
+  const me=S.me&&rs.find(x=>x.fis===S.me);
+  let meH='';
+  if(me){
+    const better=me.v!=null&&me.pv!=null&&me.v<me.pv;
+    const f=me.f?t('ofN',ordn(me.f.rank),R.fin.length)+(me.f.rank===1?`, ${t('lead')}`:` · ${me.proj?'≈ ':''}+${((me.f.t-R.To)/100).toFixed(2)} s`):me.st!=='OK'?STS[me.st]||me.st:t('notDown');
+    meH=`<div class="me"><div class="v${better?' gd':''}">${me.v!=null?`${me.proj?'≈':''}${P(me.v)}`:'–'}</div><div class="n">${esc(me.n)} ${flag(me.nat)}</div><div class="f">${esc(f)}${me.pv!=null?` · ${esc(t('listV',P(me.pv)))}${better?`, ${esc(t('better'))}`:''}`:''}</div></div>`;
+  }else if(rs.length)meH=`<p class="hint">${esc(t('hint'))}</p>`;
+  const grp=x=>x.f?0:x.st==='OK'?1:x.st==='DNS1'?3:2;
+  const runN=x=>/2$/.test(x.st)?0:1;
+  const sorted=[...rs].sort((a,b)=>grp(a)-grp(b)||(grp(a)===0?a.f.rank-b.f.rank:grp(a)===2?runN(a)-runN(b)||(+a.bib||999)-(+b.bib||999):(+a.bib||999)-(+b.bib||999)));
+  const th=`<tr><th class="n">#</th><th class="n w">${esc(t('hBib'))}</th><th>${esc(t('hRacer'))}</th><th class="n w" title="${esc(t('hListT'))}">${esc(t('hList'))}</th><th class="n w">${esc(t(two?'hRun1':'hTime'))}</th>${two?`<th class="n w">${esc(t('hRun2'))}</th><th class="n w">${esc(t('hTotal'))}</th>`:''}<th class="n w">${esc(t('hGap'))}</th><th class="n w x">${esc(t('hRace'))}</th><th class="n">${esc(t('hFis'))}</th></tr>`;
+  let prev=-1;
+  const row=x=>{
+    const out=x.st!=='OK',out1=out&&/1$/.test(x.st);
+    const est2=two&&phase===2&&!out&&x.t1&&!x.t2&&x.tt?x.tt-x.t1:null;
+    const c1=x.t1&&!out1?fT(x.t1):'';
+    const c2=!two?'':x.t2&&!out?fT(x.t2):est2!=null?`<span class="pj">≈ ${fT(est2)}</span>`:'';
+    const tot=!two?'':x.t1&&x.t2&&!out?fT(x.t1+x.t2):est2!=null?`<span class="pj">≈ ${fT(x.tt)}</span>`:'';
+    const gap=x.f&&x.f.rank>1?`${x.proj&&phase===2?'≈ ':''}+${((x.f.t-R.To)/100).toFixed(2)}`:'';
+    const better=x.v!=null&&x.pv!=null&&x.v<x.pv;
+    const fp=x.v!=null?`${x.proj?'<span class="pj">≈ </span>':''}${P(x.v)}`:out?`<span class="st${/^DNS/.test(x.st)?' ns':''}">${esc(STS[x.st]||x.st)}</span>`:'';
+    const mob=[two?[c1,c2].filter(Boolean).join(' + ')+(tot?` = ${tot}`:''):c1,gap].filter(Boolean).join(' · ');
+    const g=grp(x),cut=prev!==-1&&g!==prev;prev=g;
+    return`<tr class="${S.me&&x.fis===S.me?'pin':''}${cut?' cut':''}" data-fis="${esc(x.fis)}" tabindex="0">`+
+      `<td class="rk">${x.f?x.f.rank:''}</td><td class="n w bb">${esc(x.bib)}</td>`+
+      `<td class="nm"><b>${esc(x.n)}</b><span class="na">${flag(x.nat)} ${esc(x.nat)}${x.yb?` · ${esc(x.yb)}`:''}</span>`+
+      `<span class="m">${x.bib?esc(t('bib',x.bib)):''}${mob?` · ${mob}`:''}</span></td>`+
+      `<td class="n w ls">${P(x.pv)}</td><td class="n w">${c1}</td>${two?`<td class="n w">${c2}</td><td class="n w">${tot}</td>`:''}`+
+      `<td class="n w gp">${gap}</td><td class="n w x">${x.rp!=null?`${x.proj?'≈ ':''}${P(x.rp)}`:''}</td>`+
+      `<td class="n fp${better?' gd':''}">${fp}<span class="m">${esc(t('listV',P(x.pv)))}</span></td></tr>`;
+  };
+  const body=sorted.map(row).join('')||`<tr><td colspan="10" class="wait">${esc(t('n_'+sk))}</td></tr>`;
+  el.innerHTML=head+meH+`<table><thead>${th}</thead><tbody>${body}</tbody></table>`+
+    `<p class="bfoot">${esc(r.pen!=null?t('fOff'):t('fCalc',...listNo()))} ${esc(t('green'))}</p>`;
+  if(anim){el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}
+}
+
+/* ---------- the texts that don't change with the data ---------- */
+function staticTexts(){
+  document.documentElement.lang=LANG;document.title=t('title');
+  $('h1').textContent=t('title');$('menuA').textContent=t('menu');
+  $('langs').setAttribute('aria-label',t('langs'));
+  for(const b of $('langs').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.lang===LANG));
+  $('days').setAttribute('aria-label',t('day'));
+  $('q').placeholder=t('qPh');$('q').setAttribute('aria-label',t('qAria'));
+  $('cG').setAttribute('aria-label',t('gAria'));$('cD').setAttribute('aria-label',t('dAria'));$('cC').setAttribute('aria-label',t('cAria'));
+  $('back').textContent=t('back');$('listPane').setAttribute('aria-label',t('races'));
+  $('fSrc').textContent=DATA?t('src',...listNo()):t('src0');$('fGates').textContent=t('gates');
+  if(!RL||!RL.updated)stamp(t(PTSERR?'ptsErr':'loading'));
+}
+
+/* ---------- views and events ---------- */
+function render(){staticTexts();renderList();renderBoard(false);stampData();fitStick()}
+function openRace(id,push){
+  S.race=id;save();
+  if(push&&location.hash!==`#race-${id}`)location.hash=`race-${id}`;
+  renderList();renderBoard(true);fitStick();
+  if(matchMedia('(max-width:1099px)').matches)window.scrollTo(0,0);
+}
+function fromHash(){
+  const m=location.hash.match(/^#race-(\d+)$/);
+  if(m){S.race=+m[1];save()}
+  render();
+}
+function fitStick(){document.documentElement.style.setProperty('--stick',$('stk').offsetHeight+'px')}
+function setLang(l){
+  if(!LANGS.includes(l)||l===LANG)return;
+  LANG=l;LI=LANGS.indexOf(l);try{localStorage.setItem(LKEY,l)}catch(e){}
+  render();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.lang){setLang(b.dataset.lang);return}
+  if(b.dataset.race){openRace(+b.dataset.race,true);return}
+  if(b.dataset.day){S.day=b.dataset.day;S.dayAt=ymd(new Date());S.mine=false;save();renderList();fitStick();return}
+  if(b.dataset.g!=null){S.g=b.dataset.g;save();renderList();return}
+  if(b.dataset.d!=null){S.d=b.dataset.d;save();renderList();return}
+  if(b.dataset.c!=null){S.c=b.dataset.c;save();renderList();return}
+  if('mine' in b.dataset){S.mine=!S.mine;save();renderList();return}
+  if(b.id==='back'){if(history.length>1&&location.hash.startsWith('#race-'))history.back();else{location.hash='';render()}}
+});
+$('board').addEventListener('click',e=>{
+  const tr=e.target.closest('tbody tr[data-fis]');if(!tr||!tr.dataset.fis)return;
+  S.me=S.me===tr.dataset.fis?'':tr.dataset.fis;if(!S.me)S.mine=false;save();renderBoard(false);renderList();
+});
+$('board').addEventListener('keydown',e=>{const tr=e.target.closest('tbody tr');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tr.click()}});
+$('q').addEventListener('input',e=>{S.q=e.target.value;save();renderList()});
+addEventListener('hashchange',fromHash);
+addEventListener('resize',fitStick);
+setInterval(()=>{if(!document.hidden)loadRaces()},5*60e3);
+setInterval(()=>{if(!document.hidden&&RL){renderList();renderBoard(false)}},60e3);
+
+/* the page can stay open for days in a Home Screen app: when it comes back, load a newer version of the page
+   if there is one, newer races, and a new FIS points list (FIS publishes one every week or so) */
+let verAt=0;
+async function freshen(){
+  if(Date.now()-racesAt>60e3)loadRaces();
+  if(DATA&&Date.now()-ptsAt>3*36e5){ptsAt=Date.now();loadPoints().then(usePoints).catch(()=>{})}
+  if(Date.now()-verAt<60e3)return;verAt=Date.now();
+  try{
+    const s=await(await fetch(location.href.split('#')[0],{cache:'reload'})).text(),m=s.match(/window\.APPV='([^']+)'/);
+    if(m&&m[1]!==window.APPV){let tried='';try{tried=sessionStorage.getItem('liveAppv')||''}catch(e){}
+      if(tried!==m[1]){try{sessionStorage.setItem('liveAppv',m[1])}catch(e){}location.reload()}}
+  }catch(e){/* offline: next time */}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
+addEventListener('pageshow',e=>{if(e.persisted)freshen()});
+
+/* ---------- start ---------- */
+{const m=location.hash.match(/^#race-(\d+)$/);if(m)S.race=+m[1]}
+render();
+loadRaces().then(()=>{
+  if(!S.race||!races().some(r=>r.id===S.race)){
+    const td=ymd(new Date()),pool=races().filter(r=>r.date===td&&!r.x);
+    const r=myRace()||pool.find(r=>r.kind==='result')||pool.find(r=>r.kind==='start')||pool[0];
+    if(r){S.race=r.id;renderList();renderBoard(false)}
+  }
+});
+loadPoints().then(d=>{ptsAt=Date.now();usePoints(d)}).catch(()=>{PTSERR=true;render()});
+setTimeout(()=>{verAt=0;freshen()},3000);
+}
+</script>
+</body>
+</html>

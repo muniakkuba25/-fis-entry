@@ -1,0 +1,51 @@
+name: Live FIS points data
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'      # quick: the races on now, about every 15 minutes
+    - cron: '7 4,16 * * *'            # full, and a new FIS points list if there is one
+    - cron: '7 7,10,13,19,22 * * *'   # full: every race from yesterday to the day after tomorrow
+  workflow_dispatch:   # by hand, from the Actions tab
+    inputs:
+      quick:
+        description: 'Only the races on now'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:          # one at a time; a run that is late waits for the one before it
+  group: live
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main   # the newest data, also when this run had to wait
+      - name: Read the races (and the FIS points list) from fis-ski.com
+        run: |
+          case "${{ github.event.schedule }}" in
+            '4,19,34,49 * * * *') python3 -I tools/live_races.py live --quick ;;
+            '7 7,10,13,19,22 * * *') python3 -I tools/live_races.py live ;;
+            *)
+              if [ "${{ inputs.quick }}" = "true" ]; then
+                python3 -I tools/live_races.py live --quick
+              else
+                python3 -I tools/live_points.py live || echo "the FIS points list stays as it was"
+                python3 -I tools/live_races.py live
+              fi ;;
+          esac
+      - name: Save the new data
+        run: |
+          git config user.name "fis-refresh-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add live/races.json live/points.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Update live FIS data"
+          for i in 1 2 3 4; do
+            git pull -q --rebase -X theirs && git push -q && exit 0
+            git rebase --abort 2>/dev/null
+            sleep $((i * 10))
+          done
+          exit 1

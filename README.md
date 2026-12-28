@@ -7,6 +7,8 @@ A free website that fills in the FIS alpine entry form PDF.
 - Combine entries: several coaches' forms for the same place become one.
 - Compare your runs (`compare/`): two videos of the same course on top of each other, with who is ahead and where.
 - Race dates, codex and category come from the FIS calendar; FIS codes from the FIS points list.
-- The calendar and FIS list are refreshed twice a day by the GitHub Action in `.github/workflows/refresh.yml`.
+- Live FIS points (`live/`): the FIS races from yesterday to the day after tomorrow, with every racer's FIS points, official or worked out with the FIS rules; in English, Polish, German, Italian and French.
+- The FIS calendar for the entry form is checked every hour for the next two weeks, and in full with the FIS list twice a day (`.github/workflows/refresh.yml`, `tools/refresh.py`).
+- The races on now are read again about every 15 minutes, every race of those days every few hours, and the FIS points list twice a day (`.github/workflows/live.yml`, `tools/live_races.py`, `tools/live_points.py`).
 
 Everything runs in the browser. Answers are saved only in the user's own browser. Not affiliated with FIS.
