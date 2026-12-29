@@ -14,6 +14,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* taps never zoom the page (iPhone double tap), like an app */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}button,a,label,input,select,textarea{touch-action:manipulation}
+
 /* Live timing board at night: dark navy ground, white figures, electric blue for what is live or yours,
    green when a result beats the racer's FIS points, red only for DNF and DSQ. */
 :root{color-scheme:dark;--bg:#06101f;--p1:#0a1a31;--p2:#0e2241;--p3:#132c52;--line:#1a3051;--line2:#284774;--ink:#eef4ff;--mute:#91a6c6;--dim:#647b9e;--blue:#2f8cff;--blue2:#79b6ff;--green:#34d98c;--red:#ff5a6e;--stick:0px}
@@ -156,7 +159,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:
 footer p{margin:0 0 4px}
 [hidden]{display:none!important}
 </style>
-<script>window.APPV='2026-12-28b'</script>
+<script>window.APPV='2026-12-29a'</script>
 <script src="../lang.js?v=2026-12-28b"></script>
 </head>
 <body>

@@ -28,7 +28,8 @@ appLang.add({
   "Following again…": ["Znów śledzę…", "Wird wieder verfolgt…", "Di nuovo in tracciamento…", "Suivi en cours…"],
   "Following the racers…": ["Śledzę zawodników…", "Läufer werden verfolgt…", "Tracciamento degli atleti…", "Suivi des coureurs…"],
   "Following {0} again from {1} s.": ["{0}: śledzenie wznowione od {1} s.", "{0}: Verfolgung ab {1} s wieder aufgenommen.", "{0}: tracciamento ripreso da {1} s.", "{0} : suivi repris à {1} s."],
-  "Frame ›": ["Klatka ›", "Bild ›", "Fotogramma ›", "Image ›"],
+  "Frame": ["Klatka", "Bild", "Fotogramma", "Image"],
+  "Frame {0}": ["Klatka {0}", "Bild {0}", "Fotogramma {0}", "Image {0}"],
   "Gained": ["Zysk", "Gewonnen", "Guadagnato", "Gagné"],
   "Go to the moment the racer starts, or passes a gate you can see in both videos. You don’t need to tap the racer: the app finds them.": ["Przejdź do chwili, gdy zawodnik startuje albo mija bramkę widoczną na obu nagraniach. Nie musisz stukać zawodnika: aplikacja sama go znajdzie.", "Geh zu dem Moment, in dem der Läufer startet oder ein Tor passiert, das in beiden Videos zu sehen ist. Du musst den Läufer nicht antippen: Die App findet ihn selbst.", "Vai al momento in cui l’atleta parte, o passa una porta visibile in entrambi i video. Non serve toccare l’atleta: l’app lo trova da sola.", "Va au moment où le coureur part, ou passe une porte visible dans les deux vidéos. Pas besoin de toucher le coureur : l’app le trouve toute seule."],
   "Go to the same moment in this run: the start, or the same gate as in run A.": ["Przejdź do tego samego momentu w tym przejeździe: startu albo tej samej bramki co w przejeździe A.", "Geh zum selben Moment in diesem Lauf: zum Start oder zum selben Tor wie in Lauf A.", "Vai allo stesso momento in questa manche: la partenza, o la stessa porta della manche A.", "Va au même moment dans cette manche : le départ, ou la même porte que dans la manche A."],
@@ -82,6 +83,7 @@ appLang.add({
   "Starting…": ["Zaczynam…", "Startet…", "Avvio…", "Démarrage…"],
   "Stays on this device": ["Zostaje na tym urządzeniu", "Bleibt auf diesem Gerät", "Resta su questo dispositivo", "Reste sur cet appareil"],
   "Stop recording": ["Zatrzymaj nagrywanie", "Aufnahme stoppen", "Ferma la registrazione", "Arrêter l’enregistrement"],
+  "Tap Frame for one frame. Hold it to keep going.": ["Stuknij „Klatka”, aby przejść o jedną klatkę. Przytrzymaj, aby przewijać dalej.", "Tippe auf „Bild“ für genau ein Bild. Halte gedrückt, um weiterzugehen.", "Tocca «Fotogramma» per un solo fotogramma. Tieni premuto per continuare.", "Touche « Image » pour une seule image. Maintiens appuyé pour continuer."],
   "Tap the racer": ["Stuknij zawodnika", "Tippe auf den Läufer", "Tocca l’atleta", "Touche le coureur"],
   "Tap the racer first": ["Najpierw stuknij zawodnika", "Tippe zuerst auf den Läufer", "Prima tocca l’atleta", "Touche d’abord le coureur"],
   "Tap {0} in the picture": ["Stuknij na obrazie: {0}", "Tippe im Bild auf {0}", "Tocca {0} nell’immagine", "Touche {0} dans l’image"],
@@ -112,6 +114,5 @@ appLang.add({
   "{0} faster": ["{0} szybciej", "{0} schneller", "{0} più veloce", "{0} plus rapide"],
   "{0} gained {1} seconds": ["{0}: zysk {1} s", "{0} hat {1} Sekunden gewonnen", "{0} ha guadagnato {1} secondi", "{0} a gagné {1} secondes"],
   "{0} was lost at {1} s: pause there and use Fix {2} position.": ["{0}: śledzenie urywa się po {1} s. Zatrzymaj tam i użyj „Popraw pozycję {2}”.", "{0}: Die Verfolgung bricht bei {1} s ab. Halte dort an und nimm „Position {2} korrigieren“.", "{0}: il tracciamento si interrompe a {1} s. Metti in pausa lì e usa “Correggi posizione {2}”.", "{0} : le suivi s’arrête à {1} s. Mets en pause à cet endroit et utilise « Corriger la position {2} »."],
-  "‹ Frame": ["‹ Klatka", "‹ Bild", "‹ Fotogramma", "‹ Image"],
   "← Menu": ["← Menu", "← Menü", "← Menu", "← Menu"]
 });
