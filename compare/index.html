@@ -150,7 +150,7 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-si
 a.btn{text-decoration:none;color:inherit}
 </style>
 <script src="../lang.js?v=2026-12-28b"></script>
-<script src="i18n.js?v=2026-12-28b"></script>
+<script src="i18n.js?v=2026-12-29a"></script>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -163,7 +163,7 @@ a.btn{text-decoration:none;color:inherit}
 <main>
 <section id="s-setup"><div class="in">
   <div class="hero">
-  <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Example: run A and a see-through ghost of run B on the same slope, with a box showing run A 0.15 seconds ahead" data-ta="aria-label">
+  <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Example: runs A and B as see-through ghosts on the same slope, with a box showing run A 0.15 seconds ahead" data-ta="aria-label">
     <defs><linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset="1" stop-color="#d3deeb"/></linearGradient>
     <g id="sk"><path d="M-24 13 L22 7" stroke="#0b1b33" stroke-width="3.4" stroke-linecap="round"/><path d="M-16 -2 L-27 9" stroke="#0b1b33" stroke-width="2" stroke-linecap="round"/><path d="M-6 9 L-1 -9 L6 -14 L13 -6 L11 8 Z"/><circle cx="7" cy="-20" r="6.5" fill="#f5f7fa" stroke="#0b1b33" stroke-width="1.6"/></g>
     <g id="gr"><rect x="0" y="-46" width="4" height="50" rx="1.5" fill="#b8231d"/><rect x="34" y="-46" width="4" height="50" rx="1.5" fill="#b8231d"/><rect x="4" y="-44" width="30" height="20" fill="#e03a31"/></g>
@@ -177,8 +177,8 @@ a.btn{text-decoration:none;color:inherit}
     </g>
     <g stroke="#93a7c2" stroke-width="2.4"><path d="M40 -5 98 345M762 -5 704 345"/></g>
     <use href="#gr" x="596" y="98"/><use href="#gb" x="196" y="176"/><use href="#gr" x="590" y="252"/><use href="#gb" x="216" y="352"/>
-    <g fill="#ff8a3d" opacity=".55"><use href="#sk" transform="translate(400 172) rotate(14)"/></g>
-    <g fill="#2156c9"><use href="#sk" transform="translate(468 196) rotate(16)"/></g>
+    <g fill="#ff8a3d" opacity=".62"><use href="#sk" transform="translate(400 172) rotate(14)"/></g>
+    <g fill="#2156c9" opacity=".62"><use href="#sk" transform="translate(468 196) rotate(16)"/></g>
     <g font-family="Inter,system-ui,sans-serif">
       <rect x="138" y="16" width="190" height="88" rx="12" fill="#06101f" fill-opacity=".88"/>
       <circle cx="157" cy="43" r="7" fill="#3d8eff"/><circle cx="157" cy="77" r="7" fill="#ff8a3d"/>
@@ -189,7 +189,7 @@ a.btn{text-decoration:none;color:inherit}
   </div>
   <div class="intro">
     <h1 data-t>Put two runs on top of each other</h1>
-    <p class="sub" data-t>Choose two videos of the same course, filmed from the same spot. The second run appears as a ghost on the first, lined up even while the camera pans or zooms, with the time gap at every moment and where it was won or lost.</p>
+    <p class="sub" data-t>Choose two videos of the same course, filmed from about the same spot. Both runs appear on one picture as see-through ghosts, with the gates lined up even while the camera pans or zooms, the time gap at every moment and where it was won or lost.</p>
   </div>
   <div class="pick">
     <div class="run">
@@ -210,7 +210,7 @@ a.btn{text-decoration:none;color:inherit}
   <div class="row go"><button class="btn pri" id="toStart" disabled>Choose both videos first</button><button class="btn" id="demo" data-t>Try it with sample runs</button></div>
   <p class="note" id="setNote"></p>
   <ul class="tips">
-    <li><b data-t>Same spot, both runs</b><span data-t>Panning and zooming to follow the racer are fine. A cut to another camera ends the comparison there.</span></li>
+    <li><b data-t>About the same spot, both runs</b><span data-t>Panning and zooming to follow the racer are fine, and so is filming from a step or two to the side. A cut to another camera ends the comparison there.</span></li>
     <li><b data-t>Normal speed</b><span data-t>Slow-motion video changes the times. Up to 2 minutes after the start is compared.</span></li>
     <li><b data-t>Stays on this device</b><span data-t>The videos are never uploaded: everything is worked out here, in about a minute.</span></li>
   </ul>
@@ -221,10 +221,10 @@ a.btn{text-decoration:none;color:inherit}
   <h2 id="stH" style="margin-top:8px">Mark the start</h2>
   <p class="sub" id="stP"></p>
   <div class="view" id="stView"><canvas id="stMark" aria-label="Video frame: tap the racer" data-ta="aria-label"></canvas></div>
-  <div class="scrub"><input type="range" id="stT" min="0" max="10" step="any" value="0" aria-label="Position in the video" data-ta="aria-label"><output id="stTime">0.00 s</output></div>
-  <div class="ctl"><button class="btn sm" id="stBk" aria-label="One frame back" data-ta="aria-label" data-t>‹ Frame</button><button class="btn sm" id="stPlay">Play</button><button class="btn sm" id="stFw" aria-label="One frame forward" data-ta="aria-label" data-t>Frame ›</button></div>
+  <div class="scrub" id="stScrub"><input type="range" id="stT" min="0" max="10" step="any" value="0" aria-label="Position in the video" data-ta="aria-label"><output id="stTime">0.00 s</output></div>
+  <div class="ctl" id="stCtl"><button class="btn sm" id="stBk" aria-label="One frame back" data-ta="aria-label" data-t>‹ Frame</button><button class="btn sm" id="stPlay">Play</button><button class="btn sm" id="stFw" aria-label="One frame forward" data-ta="aria-label" data-t>Frame ›</button></div>
   <div class="ref" id="stRef" hidden><canvas id="stRefC" width="320" height="180"></canvas><span data-t>Run A starts here. Pick the same moment in run B: the same gate, or the start.</span></div>
-  <div class="nav"><button class="btn" id="stBack" data-t>Back</button><button class="btn pri" id="stOk" disabled>Tap the racer first</button></div>
+  <div class="nav"><button class="btn" id="stBack" data-t>Back</button><button class="btn pri" id="stOk">Next: run B</button></div>
 </div></section>
 
 <section id="s-work" hidden><div class="in work">
@@ -266,7 +266,7 @@ a.btn{text-decoration:none;color:inherit}
 </section>
 </main>
 
-<script id="cv">
+<script id="cvcore">
 /* Ski Overlay vision core: camera motion, run alignment, racer tracking, time gap.
    Pure functions on 8-bit grey images; runs in the browser and in Node. */
 const OVCV = (() => {
@@ -411,7 +411,7 @@ function features(b, w, h, opt = {}) {
 
 /* ---- matching: for each feature of F1, its best match in F2 (ratio test, optional guide) ---- */
 function match(F1, F2, opt = {}) {
-  const maxD = opt.maxD || 70, ratio = opt.ratio || 0.86, G = opt.guide, r = opt.r || 40;
+  const maxD = opt.maxD || 70, ratio = opt.ratio || 0.86, G = opt.guide || opt.guideH, r = opt.r || 40, GH = !!opt.guideH;
   const a = [], b = [];
   let grid = null, gw = 0, gh = 0, cs = r;
   if (G) {
@@ -423,7 +423,7 @@ function match(F1, F2, opt = {}) {
   for (let i = 0; i < F1.n; i++) {
     let bd = 999, sd = 999, bj = -1;
     if (G) {
-      const [px, py] = ap(G, F1.x[i], F1.y[i]);
+      const [px, py] = GH ? hap(G, F1.x[i], F1.y[i]) : ap(G, F1.x[i], F1.y[i]);
       const cx = Math.floor(px / cs), cy = Math.floor(py / cs);
       for (let yy = cy - 1; yy <= cy + 1; yy++) {
         if (yy < 0 || yy >= gh) continue;
@@ -571,7 +571,8 @@ function solveRun(run, seed, opt = {}) {
   const tr = new Array(n).fill(null);
   let size = opt.size || 0.04 * Math.max(w, h);
   tr[0] = { x: seed[0], y: seed[1], c: 1, s: size };
-  let P = [seed[0], seed[1]], V = [0, 0], lost = 0;
+  let P = [seed[0], seed[1]], V = [0, 0], lost = 0, moving = false, waited = 0;
+  const seedW = P.slice();
   const holeR = () => Math.max(0.05 * Math.max(w, h), 3 * size);
   for (let k = 1; k < n; k++) {
     // where the racer should be in frames k-1 and k: cut a hole there before matching
@@ -583,8 +584,12 @@ function solveRun(run, seed, opt = {}) {
     if (opt.progress && k % 8 === 0) opt.progress(k / n);
     // now frame k exists: follow the racer into frame k-1 (needs frames k-2, k-1, k)
     if (k >= 2) {
-      const r = stepTrack(run, k - 1, P, V, size, lost, opt);
-      tr[k - 1] = r.out; P = r.P; V = r.V; size = r.size; lost = r.lost;
+      // a racer standing at the start does not move: stay on that spot (others moving nearby are not the racer)
+      const still = !moving && waited < 30;
+      const r = stepTrack(run, k - 1, P, V, size, still ? 0 : lost, still ? Object.assign({}, opt, { still: true }) : opt);
+      if (still && !(r.out.c > 0)) { tr[k - 1] = r.out; V = [0, 0]; waited++; }
+      else { tr[k - 1] = r.out; P = r.P; V = r.V; size = r.size; lost = still ? 0 : r.lost; if (still) waited++; }
+      if (!moving && Math.hypot(P[0] - seedW[0], P[1] - seedW[1]) > Math.max(1.2 * size, 0.03 * Math.max(w, h))) moving = true;
     }
   }
   // the last frame: no frame after it, follow with one side only
@@ -624,11 +629,11 @@ function motionPatch(run, k, cx, cy, R) {
 
 /* ---- one step of following the racer: find the moving blob near where the racer should be ---- */
 function stepTrack(run, k, P, V, size, lost, opt = {}) {
-  const { w, h } = run, Gi = inv(run.fr[k].G), wide = lost > (opt.maxLost || 12);
+  const { w, h } = run, Gi = inv(run.fr[k].G), wide = !opt.still && lost > (opt.maxLost || 12);
   let pred = ap(Gi, P[0] + V[0], P[1] + V[1]);
   if (wide) { const inside = pred[0] > 0 && pred[1] > 0 && pred[0] < w && pred[1] < h; pred = inside ? [0.5 * pred[0] + 0.25 * w, 0.5 * pred[1] + 0.25 * h] : [w / 2, h / 2]; }
   const sp = Math.hypot(V[0], V[1]) / scaleOf(run.fr[k].G);
-  const R = wide ? 0.62 * Math.max(w, h) : Math.min(0.3 * Math.max(w, h), Math.max(14, 1.6 * sp + 2.2 * size) * (1 + 0.5 * Math.min(lost, 4)));
+  const R = wide ? 0.62 * Math.max(w, h) : opt.still ? Math.max(10, 1.8 * size + sp) : Math.min(0.3 * Math.max(w, h), Math.max(14, 1.6 * sp + 2.2 * size) * (1 + 0.5 * Math.min(lost, 4)));
   const mp = motionPatch(run, k, pred[0], pred[1], R);
   let pos = null, conf = 0;
   if (mp) {
@@ -811,16 +816,382 @@ function smooth(arr, r) {
   return out;
 }
 
-return { I, ap, mul, inv, lerpT, scaleOf, grey, blur5, resize, fast, features, match, ransac, register, newRun, prepFrame, staticMask, solveRun, stepTrack, retrack, motionPatch, alignRuns, compare, turns, gapCurve, smooth, median };
+/* ======== perspective: homographies H (3x3, row-major, 9 numbers), p -> H p then divide ======== */
+const hI = () => [1, 0, 0, 0, 1, 0, 0, 0, 1];
+const hap = (H, x, y) => { const w = H[6] * x + H[7] * y + H[8]; return [(H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w]; };
+function hmul(a, b) {                                     // a after b
+  const o = new Array(9);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[3 * r + c] = a[3 * r] * b[c] + a[3 * r + 1] * b[3 + c] + a[3 * r + 2] * b[6 + c];
+  return o;
+}
+function hinv(m) {
+  const [a, b, c, d, e, f, g, h, i] = m, A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g, det = a * A + b * B + c * C;
+  return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+}
+const hnorm = H => { const s = H[8]; return H.map(v => v / s); };
+const simH = T => [T[0], -T[1], T[2], T[1], T[0], T[3], 0, 0, 1];
+/* solve A x = b (n x n, row-major), partial pivoting; null if singular */
+function solveN(A, b, n) {
+  const M = Float64Array.from(A), x = Float64Array.from(b);
+  for (let c = 0; c < n; c++) {
+    let p = c, best = Math.abs(M[c * n + c]);
+    for (let r = c + 1; r < n; r++) { const v = Math.abs(M[r * n + c]); if (v > best) { best = v; p = r; } }
+    if (best < 1e-12) return null;
+    if (p !== c) { for (let k = 0; k < n; k++) { const t = M[c * n + k]; M[c * n + k] = M[p * n + k]; M[p * n + k] = t; } const t = x[c]; x[c] = x[p]; x[p] = t; }
+    const d = M[c * n + c];
+    for (let r = c + 1; r < n; r++) { const f = M[r * n + c] / d; if (!f) continue; for (let k = c; k < n; k++) M[r * n + k] -= f * M[c * n + k]; x[r] -= f * x[c]; }
+  }
+  for (let r = n - 1; r >= 0; r--) { let s = x[r]; for (let k = r + 1; k < n; k++) s -= M[r * n + k] * x[k]; x[r] = s / M[r * n + r]; }
+  return x;
+}
+/* least-squares homography (h8 = 1) on given point ids, optional weights; points already normalised */
+function fitH(P, Q, ids, wts) {
+  const A = new Float64Array(64), b = new Float64Array(8), r1 = new Float64Array(8), r2 = new Float64Array(8);
+  for (let q = 0; q < ids.length; q++) {
+    const k = ids[q], x = P[2 * k], y = P[2 * k + 1], u = Q[2 * k], v = Q[2 * k + 1], w = wts ? wts[q] : 1;
+    r1[0] = x; r1[1] = y; r1[2] = 1; r1[3] = 0; r1[4] = 0; r1[5] = 0; r1[6] = -u * x; r1[7] = -u * y;
+    r2[0] = 0; r2[1] = 0; r2[2] = 0; r2[3] = x; r2[4] = y; r2[5] = 1; r2[6] = -v * x; r2[7] = -v * y;
+    for (let i = 0; i < 8; i++) { b[i] += w * (r1[i] * u + r2[i] * v); for (let j = 0; j < 8; j++) A[8 * i + j] += w * (r1[i] * r1[j] + r2[i] * r2[j]); }
+  }
+  const h = solveN(A, b, 8);
+  return h ? [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1] : null;
+}
+function normPts(P, n) {                                  // centre and scale points (mean distance sqrt 2)
+  let cx = 0, cy = 0; for (let k = 0; k < n; k++) { cx += P[2 * k]; cy += P[2 * k + 1]; } cx /= n; cy /= n;
+  let d = 0; for (let k = 0; k < n; k++) d += Math.hypot(P[2 * k] - cx, P[2 * k + 1] - cy); d = d / n || 1;
+  const s = Math.SQRT2 / d, out = new Float64Array(2 * n);
+  for (let k = 0; k < n; k++) { out[2 * k] = (P[2 * k] - cx) * s; out[2 * k + 1] = (P[2 * k + 1] - cy) * s; }
+  return { p: out, N: [s, 0, -s * cx, 0, s, -s * cy, 0, 0, 1] };
+}
+/* a homography that could come from a turning, zooming camera: no flips, no wild perspective over the frame */
+function plausibleH(H, w, h, opt = {}) {
+  const c = [[0, 0], [w, 0], [w, h], [0, h]], q = [];
+  for (const [x, y] of c) { const d = H[6] * x + H[7] * y + H[8]; if (d <= 0.2 * Math.abs(H[8])) return false; q.push(hap(H, x, y)); }
+  let area = 0, sign = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4], cc = q[(i + 2) % 4];
+    const cr = (b[0] - a[0]) * (cc[1] - b[1]) - (b[1] - a[1]) * (cc[0] - b[0]);
+    if (!sign) sign = Math.sign(cr); else if (Math.sign(cr) !== sign) return false;   // must stay convex, same turn
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  const ratio = Math.abs(area / 2) / (w * h), smin = opt.smin || 0.35, smax = opt.smax || 2.8;
+  return sign > 0 && ratio > smin * smin && ratio < smax * smax;
+}
+function ransacH(P, Q, n, opt = {}) {
+  if (n < 6) return { H: null, inl: 0, m: n };
+  const nP = normPts(P, n), nQ = normPts(Q, n), p = nP.p, q = nQ.p;
+  const thr = (opt.thr || 2.5) * nQ.N[0], thr2 = thr * thr, it0 = opt.iters || 500;
+  let seed = opt.seed || 77773;
+  const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const count = (H, ids) => {
+    let c = 0;
+    for (let k = 0; k < n; k++) {
+      const x = p[2 * k], y = p[2 * k + 1], w = H[6] * x + H[7] * y + 1; if (w <= 0) continue;
+      const dx = (H[0] * x + H[1] * y + H[2]) / w - q[2 * k], dy = (H[3] * x + H[4] * y + H[5]) / w - q[2 * k + 1];
+      if (dx * dx + dy * dy < thr2) { c++; if (ids) ids.push(k); }
+    }
+    return c;
+  };
+  const tri = (i, j, k) => Math.abs((p[2 * j] - p[2 * i]) * (p[2 * k + 1] - p[2 * i + 1]) - (p[2 * j + 1] - p[2 * i + 1]) * (p[2 * k] - p[2 * i]));
+  const denorm = Hn => hnorm(hmul(hinv(nQ.N), hmul(Hn, nP.N)));
+  let best = null, bestN = 0, iters = it0;
+  for (let it = 0; it < iters; it++) {
+    const s = [(rnd() * n) | 0, (rnd() * n) | 0, (rnd() * n) | 0, (rnd() * n) | 0];
+    if (new Set(s).size < 4) continue;
+    if (tri(s[0], s[1], s[2]) < 0.05 || tri(s[0], s[1], s[3]) < 0.05 || tri(s[0], s[2], s[3]) < 0.05 || tri(s[1], s[2], s[3]) < 0.05) continue;
+    const Hn = fitH(p, q, s); if (!Hn) continue;
+    const c = count(Hn);
+    if (c > bestN) {
+      if (opt.w && !plausibleH(denorm(Hn), opt.w, opt.h, opt)) continue;
+      bestN = c; best = Hn;
+      const f = c / n; iters = Math.min(it0, Math.ceil(Math.log(0.002) / Math.log(Math.max(1e-6, 1 - f * f * f * f))) + it);
+    }
+  }
+  if (!best || bestN < 8) return { H: null, inl: 0, m: n };
+  let Hn = best, ids = [];
+  for (let rep = 0; rep < 3; rep++) { ids = []; count(Hn, ids); if (ids.length < 8) break; const R = fitH(p, q, ids); if (!R) break; Hn = R; }
+  const H = denorm(Hn);
+  if (opt.w && !plausibleH(H, opt.w, opt.h, opt)) return { H: null, inl: 0, m: n };
+  return { H, inl: ids.length, m: n };
+}
+/* features of F1 matched into F2 and a homography F1 -> F2 (guide: homography close to the answer) */
+function registerH(F1, F2, opt = {}) {
+  const m = match(F1, F2, opt), n = m.a.length, P = new Float64Array(2 * n), Q = new Float64Array(2 * n);
+  for (let k = 0; k < n; k++) { P[2 * k] = F1.x[m.a[k]]; P[2 * k + 1] = F1.y[m.a[k]]; Q[2 * k] = F2.x[m.b[k]]; Q[2 * k + 1] = F2.y[m.b[k]]; }
+  return ransacH(P, Q, n, opt);
+}
+
+/* ======== pixel-level fine-tune (sparse direct alignment): homography + brightness gain/offset ======== */
+function half(b, w, h) {                                    // 2x2 average
+  const W = w >> 1, H = h >> 1, o = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 2 * y * w + 2 * x; o[y * W + x] = 0.25 * (b[i] + b[i + 1] + b[i + w] + b[i + w + 1]); }
+  return { b: o, w: W, h: H };
+}
+function grads(b, w, h) {
+  const gx = new Float32Array(w * h), gy = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; gx[i] = 0.5 * (b[i + 1] - b[i - 1]); gy[i] = 0.5 * (b[i + w] - b[i - w]); }
+  return { gx, gy };
+}
+function pyr(b, w, h) {                                     // levels 0 (as is) and 1 (half), each with gradients
+  const L0 = { b, w, h, s: 1 }; Object.assign(L0, grads(b, w, h));
+  const hb = half(b, w, h), L1 = { b: hb.b, w: hb.w, h: hb.h, s: 2 }; Object.assign(L1, grads(hb.b, hb.w, hb.h));
+  return [L0, L1];
+}
+/* well-textured pixels spread over the picture; keep(x0, y0) in level-0 coordinates */
+function pickPx(L, keep, want) {
+  const { w, h, gx, gy } = L, cell = Math.max(6, Math.round(Math.sqrt(w * h / (want / 2.2)))), out = [];
+  for (let cy = 2; cy < h - 2; cy += cell) for (let cx = 2; cx < w - 2; cx += cell) {
+    let b1 = -1, b2 = -1, v1 = 9, v2 = 9;                  // the two strongest edges in each cell
+    for (let y = cy; y < Math.min(h - 2, cy + cell); y++) for (let x = cx; x < Math.min(w - 2, cx + cell); x++) {
+      const i = y * w + x, v = gx[i] * gx[i] + gy[i] * gy[i];
+      if (v > v1) { v2 = v1; b2 = b1; v1 = v; b1 = i; } else if (v > v2) { v2 = v; b2 = i; }
+    }
+    for (const i of [b1, b2]) { if (i < 0) continue; const x = i % w, y = (i / w) | 0, x0 = (x + 0.5) * L.s - 0.5, y0 = (y + 0.5) * L.s - 0.5; if (!keep || keep(x0, y0)) out.push(i); }
+  }
+  return out;
+}
+function bil(img, w, x, y) { const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, i = yi * w + xi; return (img[i] * (1 - fx) + img[i + 1] * fx) * (1 - fy) + (img[i + w] * (1 - fx) + img[i + w + 1] * fx) * fy; }
+/* H0 maps B -> A (level-0 coordinates). Returns a better H, the brightness of A as g * B + o, and how well it fits. */
+function lkH(PA, PB, H0, opt = {}) {
+  const A0 = PA[0], B0 = PB[0], sA = Math.max(A0.w, A0.h) / 2, sB = Math.max(B0.w, B0.h) / 2;
+  const NA = [1 / sA, 0, -(A0.w - 1) / 2 / sA, 0, 1 / sA, -(A0.h - 1) / 2 / sA, 0, 0, 1], NB = [1 / sB, 0, -(B0.w - 1) / 2 / sB, 0, 1 / sB, -(B0.h - 1) / 2 / sB, 0, 0, 1];
+  let Wn = hnorm(hmul(NB, hmul(hinv(H0), hinv(NA))));       // normalised A -> normalised B
+  let g = opt.g || 1, o = opt.o === undefined ? 0 : opt.o;
+  const holeB = opt.holeB, maskB = opt.maskB;
+  const inBhole = (x, y) => (holeB && (x - holeB[0]) ** 2 + (y - holeB[1]) ** 2 < holeB[2] * holeB[2]) || (maskB && maskB[Math.round(y) * B0.w + Math.round(x)]);
+  const J = new Float64Array(10), Hs = new Float64Array(100), bs = new Float64Array(10);
+  let sig = 0, used = 0, res0 = null;
+  for (let lev = 1; lev >= 0; lev--) {
+    const LA = PA[lev], LB = PB[lev], f = LA.s, px = pickPx(LA, opt.keepA, lev ? 900 : 2400);
+    if (px.length < 40) continue;
+    const U = new Float64Array(px.length), V = new Float64Array(px.length), IA = new Float64Array(px.length);
+    px.forEach((i, q) => { const x0 = (i % LA.w + 0.5) * f - 0.5, y0 = (((i / LA.w) | 0) + 0.5) * f - 0.5; U[q] = (x0 - (A0.w - 1) / 2) / sA; V[q] = (y0 - (A0.h - 1) / 2) / sA; IA[q] = LA.b[i]; });
+    const R = new Float64Array(px.length), ok = new Uint8Array(px.length);
+    let scale = 0;
+    for (let it = 0; it < (lev ? 12 : 10); it++) {
+      Hs.fill(0); bs.fill(0); used = 0;
+      const [w0, w1, w2, w3, w4, w5, w6, w7] = Wn;
+      for (let q = 0; q < px.length; q++) {
+        ok[q] = 0;
+        const u = U[q], v = V[q], den = w6 * u + w7 * v + 1; if (den <= 0.05) continue;
+        const X = (w0 * u + w1 * v + w2) / den, Y = (w3 * u + w4 * v + w5) / den;
+        const xb0 = X * sB + (B0.w - 1) / 2, yb0 = Y * sB + (B0.h - 1) / 2;
+        const xb = (xb0 + 0.5) / f - 0.5, yb = (yb0 + 0.5) / f - 0.5;
+        if (xb < 1 || yb < 1 || xb > LB.w - 2.001 || yb > LB.h - 2.001 || inBhole(xb0, yb0)) continue;
+        const ib = bil(LB.b, LB.w, xb, yb), r = g * ib + o - IA[q];
+        R[q] = r; ok[q] = 1;
+        if (!scale) continue;                                    // first pass of a level: only measure the residuals
+        if (Math.abs(r) > 4 * scale) continue;                   // the racers, spray, anything not in both pictures
+        const wt = Math.abs(r) < 1.5 * scale ? 1 : 1.5 * scale / Math.abs(r);
+        const jx = g * bil(LB.gx, LB.w, xb, yb) * sB / f, jy = g * bil(LB.gy, LB.w, xb, yb) * sB / f, jd = -(jx * X + jy * Y);
+        J[0] = jx * u / den; J[1] = jx * v / den; J[2] = jx / den; J[3] = jy * u / den; J[4] = jy * v / den; J[5] = jy / den;
+        J[6] = jd * u / den; J[7] = jd * v / den; J[8] = ib; J[9] = 1;
+        for (let i = 0; i < 10; i++) { bs[i] += wt * J[i] * r; const Ji = wt * J[i]; for (let j = i; j < 10; j++) Hs[10 * i + j] += Ji * J[j]; }
+        used++;
+      }
+      if (!scale) {                                              // robust scale of the residuals
+        const rs = []; for (let q = 0; q < px.length; q++) if (ok[q]) rs.push(R[q]);
+        if (rs.length < 40) break;
+        const md = median(rs); if (it === 0 && lev === 1 && opt.o === undefined) { o -= md; for (let q = 0; q < rs.length; q++) rs[q] -= md; }
+        scale = Math.min(25, Math.max(1.5, 1.4826 * median(rs.map(Math.abs))));
+        if (res0 === null) res0 = scale;
+        it--; continue;
+      }
+      if (used < 30) break;
+      for (let i = 0; i < 10; i++) for (let j = 0; j < i; j++) Hs[10 * i + j] = Hs[10 * j + i];
+      for (let i = 0; i < 10; i++) Hs[11 * i] *= 1.0001;
+      const d = solveN(Hs, bs, 10); if (!d) break;
+      for (let i = 0; i < 8; i++) Wn[i] -= d[i];
+      g -= d[8]; o -= d[9];
+      if (!(g > 0.4 && g < 2.5)) return { ok: false };
+      // stop when the corners hardly move any more
+      const mv = Math.max(Math.abs(d[2]) + Math.abs(d[0]) + Math.abs(d[1]), Math.abs(d[5]) + Math.abs(d[3]) + Math.abs(d[4])) * sB / f;
+      // re-measure the spread every few steps (the fit gets tighter)
+      if (it % 4 === 3) { const rs = []; for (let q = 0; q < px.length; q++) if (ok[q]) rs.push(R[q]); scale = Math.min(25, Math.max(1.5, 1.4826 * median(rs.map(Math.abs)))); }
+      if (mv < 0.004) break;
+    }
+    sig = scale;
+  }
+  if (!sig || used < 30) return { ok: false };
+  const H = hnorm(hmul(hinv(NA), hmul(hinv(Wn), NB)));
+  return { ok: true, H, g, o, sig, res0, used };
+}
+
+/* ======== the display: a small correction C[k] on top of the old line-up, so the slope matches pixel for pixel ======== */
+function refineAlign(A, B, al, opt = {}) {
+  const n = Math.min(A.cut >= 0 ? A.cut : A.fr.length, B.cut >= 0 ? B.cut : B.fr.length), progress = opt.progress || (() => {});
+  const C = new Array(n).fill(null), ph = new Array(n).fill(null), step = opt.step || (n > 420 ? 2 : 1);
+  const hole = (run, k, f) => { const t = run.track && run.track[k]; return t ? [t.x, t.y, Math.max(0.06 * Math.max(run.w, run.h), f * t.s)] : null; };
+  const inHole = (hl, x, y) => hl && (x - hl[0]) ** 2 + (y - hl[1]) ** 2 < hl[2] * hl[2];
+  const mA = A.mask && A.mask.m, mB = B.mask && B.mask.m;
+  let stats = { tried: 0, ok: 0, feat: 0 };
+  for (let k = 0; k < n; k += step) {
+    progress(k / n);
+    const S = hmul(hmul(hinv(simH(A.fr[k].G)), simH(al.M[Math.min(k, al.M.length - 1)])), simH(B.fr[k].G));   // B_k -> A_k
+    // enough of B's picture over A's?
+    let inside = 0, tot = 0; const Si = hinv(S);
+    for (let y = 0.1; y < 1; y += 0.2) for (let x = 0.1; x < 1; x += 0.2) { tot++; const p = hap(Si, x * A.w, y * A.h); if (p[0] > 0 && p[1] > 0 && p[0] < B.w && p[1] < B.h) inside++; }
+    if (inside < 0.3 * tot) continue;
+    stats.tried++;
+    const hA = hole(A, k, 3.5), hB = hole(B, k, 3.5);
+    // 1) features, guided by the old line-up, now with full perspective
+    let H = S;
+    const FB = subset(B.fr[k].F, (x, y) => !inHole(hB, x, y) && !(mB && mB[Math.round(y) * B.w + Math.round(x)]));
+    const FA = subset(A.fr[k].F, (x, y) => !inHole(hA, x, y) && !(mA && mA[Math.round(y) * A.w + Math.round(x)]));
+    const rf = registerH(FB, FA, { guideH: S, r: Math.max(14, 0.07 * Math.max(A.w, A.h)), thr: 2, iters: 400, maxD: 72, ratio: 0.9, w: B.w, h: B.h });
+    if (rf.H && rf.inl >= 14 && rf.inl >= 0.2 * rf.m) { H = rf.H; stats.feat++; }
+    // 2) pixel-level fine-tune
+    const PA = pyr(A.fr[k].b, A.w, A.h), PB = pyr(B.fr[k].b, B.w, B.h);
+    const keepA = (x, y) => !inHole(hA, x, y) && !(mA && mA[Math.round(y) * A.w + Math.round(x)]);
+    const prev = ph[k - step];
+    const lk = lkH(PA, PB, H, { keepA, holeB: hB, maskB: mB, g: prev ? prev[0] : 1, o: prev ? prev[1] : undefined });
+    if (!lk.ok || !plausibleH(lk.H, B.w, B.h)) continue;
+    // the answer may not wander far from the old line-up (a few % of the picture)
+    let far = 0; for (const [x, y] of [[0, 0], [B.w, 0], [B.w, B.h], [0, B.h], [B.w / 2, B.h / 2]]) { const a = hap(lk.H, x, y), b = hap(S, x, y); far = Math.max(far, Math.hypot(a[0] - b[0], a[1] - b[1])); }
+    if (far > 0.12 * Math.max(A.w, A.h) || lk.sig > Math.max(6, 1.25 * lk.res0)) continue;
+    C[k] = hnorm(hmul(lk.H, Si)); ph[k] = [lk.g, lk.o]; stats.ok++;
+  }
+  // smooth over time: follow 4 points through C, median of 3 then mean of 3, fill the gaps
+  const ref = [[0.2 * A.w, 0.2 * A.h], [0.8 * A.w, 0.2 * A.h], [0.8 * A.w, 0.8 * A.h], [0.2 * A.w, 0.8 * A.h]];
+  const Pt = C.map(c => c ? ref.flatMap(([x, y]) => hap(c, x, y)) : null);
+  const idx = []; Pt.forEach((p, k) => { if (p) idx.push(k); });
+  if (idx.length < Math.max(2, 0.15 * Math.ceil(n / step))) { al.C = null; al.ph = null; al.refine = stats; return al; }
+  const fill = arr => {
+    const out = arr.slice(); let last = -1;
+    for (let k = 0; k < n; k++) if (arr[k]) {
+      if (last < 0) for (let j = 0; j < k; j++) out[j] = arr[k].slice();
+      else for (let j = last + 1; j < k; j++) { const f = (j - last) / (k - last); out[j] = arr[last].map((v, i) => v + (arr[k][i] - v) * f); }
+      last = k;
+    }
+    for (let j = last + 1; j < n; j++) out[j] = arr[last].slice();
+    return out;
+  };
+  const med3 = arr => arr.map((p, k) => { if (!p) return null; const win = []; for (let j = k - step; j <= k + step; j += step) if (arr[j]) win.push(arr[j]); return p.map((_, i) => median(win.map(w => w[i]))); });
+  const F = fill(med3(Pt)), Sm = F.map((p, k) => { const win = []; for (let j = k - 1; j <= k + 1; j++) if (F[j]) win.push(F[j]); return p.map((_, i) => win.reduce((s, w) => s + w[i], 0) / win.length); });
+  const P0 = new Float64Array(8); ref.forEach(([x, y], i) => { P0[2 * i] = x; P0[2 * i + 1] = y; });
+  al.C = Sm.map(p => { const H = fitH(P0, Float64Array.from(p), [0, 1, 2, 3]); return H || hI(); });
+  const phF = fill(med3(ph.map(p => p && p.slice())));
+  al.ph = phF.map((p, k) => { const win = []; for (let j = k - 5; j <= k + 5; j++) if (phF[j]) win.push(phF[j]); return [median(win.map(w => w[0])), median(win.map(w => w[1]))]; });
+  al.refine = stats;
+  return al;
+}
+
+/* ======== find the racer by itself: the one moving down the slope that the camera follows ======== */
+function blobAt(mp, x, y, size, peak) {                     // centre and size of the moving blob around (x, y)
+  let cx = x, cy = y, sw = 0, sxx = 0, syy = 0;
+  for (let rep = 0; rep < 3; rep++) {
+    const rr = Math.max(6, 1.5 * size), th = Math.max(5, 0.3 * peak); let sx = 0, sy = 0; sw = sxx = syy = 0;
+    for (let yy = Math.max(0, Math.floor(cy - rr - mp.y0)); yy <= Math.min(mp.ph - 1, Math.ceil(cy + rr - mp.y0)); yy++) {
+      for (let xx = Math.max(0, Math.floor(cx - rr - mp.x0)); xx <= Math.min(mp.pw - 1, Math.ceil(cx + rr - mp.x0)); xx++) {
+        if (mp.m[yy * mp.pw + xx] < th) continue;
+        const X = mp.x0 + xx, Y = mp.y0 + yy; if ((X - cx) ** 2 + (Y - cy) ** 2 > rr * rr) continue;
+        sx += X; sy += Y; sw++; sxx += X * X; syy += Y * Y;
+      }
+    }
+    if (!sw) break;
+    cx = sx / sw; cy = sy / sw;
+  }
+  if (!sw) return null;
+  const sd = Math.sqrt(Math.max(1, sxx / sw - cx * cx + syy / sw - cy * cy));
+  return { x: cx, y: cy, s: Math.max(5, 1.3 * sd) };
+}
+function findRacer(run, opt = {}) {
+  const n = run.fr.length, { w, h } = run, big = Math.max(w, h);
+  if (n < 6) return { seed: null, score: 0 };
+  const K = Math.min(n, opt.K || 31);
+  // camera motion for the first seconds, no racer known yet (the racer is small: matching ignores it)
+  run.mask = staticMask(run);
+  run.fr[0].G = I(); run.fr[0].T = I(); run.fr[0].anchor = true; run.anchor = 0; run.miss = 0; run.inlMed = 0;
+  for (let k = 1; k < K; k++) regStep(run, k, null, null);
+  // moving blobs in the first frames
+  const cands = [];
+  for (const k of [0, 1, 2, 3, 5, 7, 10]) {
+    if (k > K - 3) break;
+    const mp = motionPatch(run, k, w / 2, h / 2, big); if (!mp) continue;
+    const { m, pw, ph } = mp, peaks = [];
+    for (let y = 3; y < ph - 3; y += 2) for (let x = 3; x < pw - 3; x += 2) {
+      const v = m[y * pw + x]; if (v < (opt.minMotion || 9) * (k ? 1 : 0.6)) continue;
+      let top = true;
+      for (let dy = -3; dy <= 3 && top; dy++) for (let dx = -3; dx <= 3; dx++) if (m[(y + dy) * pw + x + dx] > v) { top = false; break; }
+      if (top) peaks.push({ x: mp.x0 + x, y: mp.y0 + y, v });
+    }
+    peaks.sort((a, b) => b.v - a.v);
+    const took = [];
+    for (const p of peaks) {
+      if (took.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 0.07 * big)) continue;
+      const b = blobAt(mp, p.x, p.y, 0.035 * big, p.v); if (!b) continue;
+      took.push(p); cands.push({ k, x: b.x, y: b.y, s: Math.min(0.15 * big, b.s), v: p.v });
+      if (took.length >= 4) break;
+    }
+  }
+  // follow each one for a few seconds and see which behaves like the racer
+  let best = null; const all = [];
+  for (const c of cands) {
+    let P = ap(run.fr[c.k].G, c.x, c.y), V = [0, 0], size = c.s, lost = 0, found = 0, conf = 0, cen = 0, steps = 0;
+    const W0 = P.slice(); let W1 = P.slice(), jumps = 0, lastStep = 0; const path = []; let F0 = [c.x, c.y], F1 = F0, k0 = c.k, k1f = c.k;
+    for (let k = c.k + 1; k < K; k++) {
+      const r = stepTrack(run, k, P, V, size, lost, { maxLost: 1e9 });
+      const stepLen = Math.hypot(r.P[0] - P[0], r.P[1] - P[1]);
+      P = r.P; V = r.V; size = r.size; lost = r.lost; steps++; path[k] = r.out.c > 0 ? P.slice() : null;
+      if (r.out.c > 0) { F1 = [r.out.x, r.out.y]; k1f = k; }
+      if (r.out.c > 0) {
+        found++; conf += r.out.c; W1 = P.slice();
+        if (lastStep && stepLen > 4 * lastStep + 0.03 * big) jumps++;
+        lastStep = 0.7 * (lastStep || stepLen) + 0.3 * stepLen;
+      }
+      const dx = r.out.x - w / 2, dy = r.out.y - h / 2;
+      cen += Math.exp(-(dx * dx + dy * dy) / (2 * (0.33 * big) ** 2));
+      if (lost > 8) break;
+    }
+    if (!steps) continue;
+    const disp = Math.hypot(W1[0] - W0[0], W1[1] - W0[1]) / scaleOf(run.fr[c.k].G);
+    const len = Math.max(steps, K - 1 - c.k);
+    // the camera follows the racer: while the view moves over the slope, the racer stays about where it is in the picture
+    const c0 = ap(run.fr[k0].G, w / 2, h / 2), c1 = ap(run.fr[k1f].G, w / 2, h / 2);
+    const cam = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]) / scaleOf(run.fr[k0].G), fdisp = Math.hypot(F1[0] - F0[0], F1[1] - F0[1]);
+    const follow = Math.exp(-((fdisp / (0.2 * big)) ** 2)), wcam = Math.min(1, cam / (0.15 * big));
+    const sc = (found / len) * (conf / len) * (0.3 + 0.7 * cen / len) * (0.25 + 0.75 * Math.min(1, disp / (0.08 * big))) * (1 - Math.min(0.6, 0.15 * jumps)) * (c.k <= 3 ? 1 : 0.9) *
+      (1 - wcam * 0.7 * (1 - follow));
+    all.push({ score: sc, path, size });
+    if (!best || sc > best.score) best = { score: sc, c, disp, path, size };
+  }
+  if (!best) return { seed: null, score: 0, sure: false, cands: cands.length };
+  // sure only if no other moving person comes close in score (the same person found twice counts once: same place later)
+  let rival = false;
+  for (const o of all) {
+    if (o.path === best.path || o.score < 0.85 * best.score) continue;
+    let kc = -1; for (let k = Math.min(o.path.length, best.path.length) - 1; k >= 0; k--) if (o.path[k] && best.path[k]) { kc = k; break; }
+    if (kc < 0 || Math.hypot(o.path[kc][0] - best.path[kc][0], o.path[kc][1] - best.path[kc][1]) > Math.max(2.5 * best.size, 0.05 * big)) { rival = true; break; }
+  }
+  // where the racer is in frame 0: follow the chosen one back from the end of these seconds (there the racer is
+  // moving and clear of whatever is around the start) to frame 0; once it stops moving (a standing start) it stays
+  // put, searching only close by. Frame 0 is the reference (G0 = 1), so world and frame-0 coordinates are the same.
+  const c = best.c;
+  let kE = -1; for (let k = best.path.length - 1; k > c.k; k--) if (best.path[k]) { kE = k; break; }
+  let p0 = c.k ? ap(run.fr[c.k].G, c.x, c.y) : [c.x, c.y];
+  if (kE > 0) {
+    let P = best.path[kE].slice(), size = best.size, held = false;
+    const pr = best.path[kE - 1]; let V = pr ? [pr[0] - P[0], pr[1] - P[1]] : [0, 0];
+    for (let k = kE - 1; k >= 0; k--) {
+      const r = stepTrack(run, k, P, V, size, 0, held ? { maxLost: 1e9, still: true } : { maxLost: 1e9 });
+      if (r.out.c > 0) { P = r.P; V = held ? [0, 0] : r.V; size = r.size; }
+      else { held = true; V = [0, 0]; }
+    }
+    p0 = P;
+  }
+  return { seed: [Math.min(w - 2, Math.max(1, p0[0])), Math.min(h - 2, Math.max(1, p0[1]))], size: c.s, score: best.score, sure: best.score >= 0.12 && !rival, k: c.k, cands: cands.length };
+}
+
+return { I, ap, mul, inv, lerpT, scaleOf, grey, blur5, resize, fast, features, match, ransac, register, newRun, prepFrame, staticMask, solveRun, stepTrack, retrack, motionPatch, alignRuns, compare, turns, gapCurve, smooth, median, hI, hap, hmul, hinv, hnorm, simH, fitH, ransacH, registerH, lkH, pyr, refineAlign, findRacer, plausibleH };
 })();
 if (typeof module !== 'undefined') module.exports = OVCV;
 
 </script>
 <script id="wk">
-/* The engine: frames in, then camera motion, racers, alignment and gaps. Runs in a worker, or in the page if workers fail. */
+/* The engine: frames in, then the racers, camera motion, alignment and gaps. Runs in a worker, or in the page if workers fail. */
 function mkEngine(post) {
   const CV = OVCV;
-  let R = null, al = null, dt = 0.1, lumD = 0;
+  let R = null, al = null, dt = 0.1, lumD = 0, found = { A: null, B: null }, used = { A: null, B: null };
   const runOut = r => { const n = r.cut >= 0 ? r.cut : r.fr.length; return { n, G: r.fr.slice(0, n).map(f => f.G), track: (r.track || []).slice(0, n) }; };
   function lum(A, B, al) {             // how much brighter run A is than run B, on the shared background
     const n = al.M.length, ds = []; let s = 7;
@@ -837,23 +1208,34 @@ function mkEngine(post) {
     return ds.length > 60 ? CV.median(ds) : 0;
   }
   function result() {
-    const out = { ok: false, A: runOut(R.A), B: runOut(R.B), dt };
+    const out = { ok: false, A: runOut(R.A), B: runOut(R.B), dt, seeds: used };
     if (!al) return out;
     const c = CV.compare(R.A, R.B, al, dt);
-    return Object.assign(out, { ok: true, M: al.M, good: al.good, tried: al.tried, gap: c.gap, PA: c.PA, PB: c.PB, PBraw: c.PBraw, standing: c.standing, turns: CV.turns(c.PA), lum: lumD });
+    return Object.assign(out, { ok: true, M: al.M, C: al.C || null, ph: al.ph || null, refine: al.refine || null, good: al.good, tried: al.tried, gap: c.gap, PA: c.PA, PB: c.PB, PBraw: c.PBraw, standing: c.standing, turns: CV.turns(c.PA), lum: lumD });
   }
   return m => {
     try {
       if (m.type === 'ping') post({ type: 'pong' });
-      else if (m.type === 'init') { R = { A: CV.newRun(m.A.w, m.A.h), B: CV.newRun(m.B.w, m.B.h) }; al = null; dt = m.dt; }
+      else if (m.type === 'init') { R = { A: CV.newRun(m.A.w, m.A.h), B: CV.newRun(m.B.w, m.B.h) }; al = null; dt = m.dt; found = { A: null, B: null }; }
       else if (m.type === 'frame') { CV.prepFrame(R[m.run], m.g); post({ type: 'ack' }); }
       else if (m.type === 'solve') {
         let last = -1;
         const prog = (stage, base, span) => p => { const v = Math.round((base + span * p) * 100); if (v !== last) { last = v; post({ type: 'prog', stage, p: v / 100 }); } };
-        CV.solveRun(R.A, m.seedA, { progress: prog('track', 0, 0.3) });
-        CV.solveRun(R.B, m.seedB, { progress: prog('track', 0.3, 0.3) });
-        al = CV.alignRuns(R.A, R.B, { progress: prog('align', 0.6, 0.38) });
+        // which person is the racer: the one tapped, or the one the app finds (only if it is sure)
+        const seeds = { A: m.seedA || null, B: m.seedB || null }, need = [];
+        for (const w of 'AB') if (!seeds[w]) {
+          post({ type: 'prog', stage: 'find', p: w === 'A' ? 0 : 0.03 });
+          if (!found[w]) found[w] = CV.findRacer(R[w]);
+          if (found[w].seed && found[w].sure) seeds[w] = found[w].seed; else need.push(w);
+        }
+        if (need.length) { post({ type: 'need', runs: need }); return; }
+        used = seeds;
+        CV.solveRun(R.A, seeds.A, { progress: prog('track', 0.06, 0.24) });
+        CV.solveRun(R.B, seeds.B, { progress: prog('track', 0.3, 0.24) });
+        al = CV.alignRuns(R.A, R.B, { progress: prog('align', 0.54, 0.26) });
         if (al && al.good < Math.max(3, 0.12 * al.tried)) al = null;
+        // then the gates pixel for pixel: perspective (filmed from a slightly different spot) and brightness
+        if (al) CV.refineAlign(R.A, R.B, al, { progress: prog('refine', 0.8, 0.19) });
         lumD = al ? lum(R.A, R.B, al) : 0;
         post({ type: 'done', res: result() });
       } else if (m.type === 'retrack') {
@@ -1012,24 +1394,30 @@ function startTexts() {
   const w = P.w, r = S.runs[w];
   $('stName').textContent = nm(w) + (r.label && !S.demo ? ' · ' + r.label : '');
   $('stH').textContent = tr(w === 'A' ? 'Mark the start' : 'Mark the same moment');
+  if (P.tap) { $('stH').textContent = tr('Tap the racer'); $('stP').textContent = tr('The app couldn’t tell which person is the racer in this run. Tap the racer in the picture. If the racer can’t be seen here, go Back and pick another moment.'); return; }
   $('stP').textContent = tr(w === 'A'
-    ? 'Go to the moment the racer starts, or passes a gate you can see in both videos. Then tap the racer.'
-    : 'Go to the same moment in this run: the start, or the same gate as in run A. Then tap the racer.');
+    ? 'Go to the moment the racer starts, or passes a gate you can see in both videos. You don’t need to tap the racer: the app finds them.'
+    : 'Go to the same moment in this run: the start, or the same gate as in run A.');
 }
-function pickStart(w) {
+function pickStart(w, tap) {
   stopAll();
   const r = S.runs[w], v = vid(w);
-  P = { w, mark: null };
+  if (P && P.done) P.done(null);
+  P = { w, mark: null, tap: !!tap };
   go('start');
+  for (const id of ['stScrub', 'stCtl']) $(id).hidden = !!tap;
   const tag = $('stTag'); tag.className = 'tg ' + w.toLowerCase(); tag.textContent = w;
   startTexts();
   const o = w === 'A' ? 'B' : 'A'; dock(o, 'prev' + o);   // only this run's video in the viewer
   dock(w, 'stView'); fit($('stView'), r.vw, r.vh, 58);
   const sl = $('stT'); sl.max = r.dur.toFixed(3); const t = r.t0 ?? 0; sl.value = t;
-  $('stRef').hidden = !(w === 'B' && S.runs.A.snap);
+  $('stRef').hidden = !(w === 'B' && S.runs.A.snap) || !!tap;
   if (w === 'B' && S.runs.A.snap) { const c = $('stRefC'), s = S.runs.A.snap; c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); }
   okBtn(); paintMark(); stTime();
-  seekTo(v, t).then(() => { if (P && P.w === w && r.t0 != null && r.seed) P.mark = { t: v.currentTime, x: r.seed[0] / r.aw, y: r.seed[1] / r.ah }; paintMark(); okBtn(); stTime(); });
+  seekTo(v, t).then(() => { if (P && P.w === w && !P.tap && r.t0 != null && r.seed) P.mark = { t: v.currentTime, x: r.seed[0] / r.aw, y: r.seed[1] / r.ah }; paintMark(); okBtn(); stTime(); });
+}
+function askTap(w) {               // the start screen again, at the moment already chosen, only to tap the racer
+  return new Promise(res => { pickStart(w, true); P.done = res; });
 }
 function paintMark() {
   const c = $('stMark'), b = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
@@ -1047,8 +1435,9 @@ function ring(x, px, py, R, col, d) {
 }
 function okBtn() {
   const b = $('stOk'), has = !!(P && P.mark);
-  b.disabled = !has;
-  b.textContent = tr(!has ? 'Tap the racer first' : P.w === 'A' ? 'Next: run B' : 'Compare the runs');
+  if (P && P.tap) { b.disabled = !has; b.textContent = tr(has ? 'Continue' : 'Tap the racer first'); return; }
+  b.disabled = !P;
+  b.textContent = tr(P && P.w === 'A' ? 'Next: run B' : 'Compare the runs');
 }
 function stTime() { if (!P) return; const v = vid(P.w); $('stTime').textContent = v.currentTime.toFixed(2) + ' s'; if (!S.stDrag) $('stT').value = v.currentTime; $('stPlay').textContent = tr(v.paused ? 'Play' : 'Pause'); }
 function stLoop() { if (!P || S.step !== 'start') return; stTime(); if (!vid(P.w).paused) requestAnimationFrame(stLoop); }
@@ -1074,27 +1463,34 @@ function snap(v, mark) {
   const r = S.runs[P.w], c = document.createElement('canvas'), W = 320, H = Math.round(320 * r.vh / r.vw);
   c.width = W; c.height = H; const x = c.getContext('2d');
   try { x.drawImage(v, 0, 0, W, H); } catch (e) {}
-  ring(x, mark.x * W, mark.y * H, 13, COL.A, 1);
+  if (mark) ring(x, mark.x * W, mark.y * H, 13, COL.A, 1);
   return c;
 }
 $('stOk').addEventListener('click', () => {
-  if (!P || !P.mark) return;
-  const w = P.w, r = S.runs[w];
-  r.t0 = P.mark.t; r.seed = [P.mark.x * r.aw, P.mark.y * r.ah];
-  if (w === 'A') { r.snap = snap(vid(w), P.mark); pickStart('B'); }
+  if (!P) return;
+  const w = P.w, r = S.runs[w], v = vid(w);
+  if (P.tap) { if (!P.mark) return; const m = P.mark, done = P.done; P = null; done([m.x * r.aw, m.y * r.ah]); return; }
+  if (!v.paused) v.pause();
+  const tapped = P.mark && Math.abs(P.mark.t - v.currentTime) <= 0.003 ? P.mark : null;
+  r.t0 = v.currentTime; r.seed = tapped ? [tapped.x * r.aw, tapped.y * r.ah] : null;   // no tap: the app finds the racer
+  if (w === 'A') { r.snap = snap(v, tapped); pickStart('B'); }
   else { P = null; process(); }
 });
-$('stBack').addEventListener('click', () => { if (P && P.w === 'B') pickStart('A'); else { P = null; go('setup'); } });
+$('stBack').addEventListener('click', () => {
+  if (P && P.tap) { const w = P.w, done = P.done; P.done = null; done(null); return; }
+  if (P && P.w === 'B') pickStart('A'); else { P = null; go('setup'); }
+});
 
 /* ---------- step 3: the engine ---------- */
 let W = null;
 async function engine() {
   if (W) W.kill();
-  const src = $('cv').textContent + '\n;\n' + $('wk').textContent;
+  const src = $('cvcore').textContent + '\n;\n' + $('wk').textContent;
   const api = { inflight: 0, wait: null, pending: null };
   const onMsg = m => {
     if (m.type === 'ack') { api.inflight--; if (api.wait) { const f = api.wait; api.wait = null; f(); } }
-    else if (m.type === 'prog') prog(0.6 + 0.4 * m.p, tr(m.stage === 'track' ? 'Following the racers…' : 'Lining up the two runs…'));
+    else if (m.type === 'prog') prog(0.6 + 0.4 * m.p, tr(m.stage === 'find' ? 'Finding the racers…' : m.stage === 'track' ? 'Following the racers…' : m.stage === 'refine' ? 'Matching the gates exactly…' : 'Lining up the two runs…'));
+    else if (m.type === 'need') { const p = api.pending; api.pending = null; p && p.res({ need: m.runs }); }
     else if (m.type === 'done') { const p = api.pending; api.pending = null; p && p.res(m.res); }
     else if (m.type === 'error') { const p = api.pending; api.pending = null; p && p.rej(new Error(m.message)); }
     else if (m.type === 'pong' && api.pong) api.pong();
@@ -1160,7 +1556,17 @@ async function process() {
     await grab(nA, nB);
     prog(0.6, tr('Following the racers…'));
     S.perf.grab = performance.now() - S.perf.t0;
-    const res = await W.call({ type: 'solve', seedA: A.seed, seedB: B.seed });
+    let res = await W.call({ type: 'solve', seedA: A.seed, seedB: B.seed });
+    while (res && res.need) {             // the app is not sure who the racer is: ask for a tap, then carry on
+      for (const w of res.need) {
+        const seed = await askTap(w);
+        if (S.cancel) return;
+        if (!seed) { if (W) { W.kill(); W = null; } pickStart(w); return; }
+        S.runs[w].seed = seed;
+      }
+      go('work'); prog(0.6, tr('Following the racers…'));
+      res = await W.call({ type: 'solve', seedA: A.seed, seedB: B.seed });
+    }
     S.perf.all = performance.now() - S.perf.t0;
     if (S.cancel) return;
     prog(1, tr('Done'));
@@ -1260,15 +1666,101 @@ function draw() {
   if (S.fix) fixRing(R, S.fix, over, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), u);
   readout(R, kD, u);
 }
-function drawOver(R, Wc, Hc, kA, kB, kD, inA, inB, u) {
-  const A = S.runs.A, B = S.runs.B, ca = Wc / A.aw;
-  cx.drawImage(vid('A'), 0, 0, Wc, Hc);
-  if (!inB) return;
-  const Hm = CV.mul(CV.mul(CV.inv(tAt(R.A.G, kA)), tAt(R.M, Math.min(kA, R.M.length - 1))), tAt(R.B.G, kB)), sb = B.aw / B.vw;
-  ghostAll([ca * sb * Hm[0], ca * sb * Hm[1], -ca * sb * Hm[1], ca * sb * Hm[0], ca * Hm[2], ca * Hm[3]], Wc, Hc, R.lum || 0);
+/* ---------- the two runs on one picture: both racers see-through, the same amount, the gates on top of each other ---------- */
+// run B's picture -> run A's picture (analysis pixels) at these moments: the line-up from the camera moves, then the small
+// exact correction (perspective: filmed from a slightly different spot) found for that moment
+const hAt = (arr, k) => { const n = arr.length; if (k <= 0) return arr[0]; if (k >= n - 1) return arr[n - 1]; const i = Math.floor(k), f = k - i, a = arr[i], b = arr[i + 1]; return a.map((v, j) => v + (b[j] - v) * f); };
+function dispH(R, kA, kB) {
+  const S0 = CV.hmul(CV.hmul(CV.hinv(CV.simH(tAt(R.A.G, kA))), CV.simH(tAt(R.M, Math.min(kA, R.M.length - 1)))), CV.simH(tAt(R.B.G, kB)));
+  return R.C && R.C.length ? CV.hmul(hAt(R.C, kA), S0) : S0;
 }
-/* run B over run A: the snow matches, so 'darken' keeps run A's background and lets B's racer show through, see-through */
-const GHOST = 0.74;
+// brightness: run A ≈ g × run B + o (grey levels), so both backgrounds look the same and neither racer stands out more
+function phAt(R, kA) { if (R.ph && R.ph.length) { const p = R.ph[clamp(Math.round(kA), 0, R.ph.length - 1)]; if (p) return p; } return [1, R.lum || 0]; }
+const GHOST_BOOST = 0.25;      // half and half, then each racer a quarter of the way to full: about 60% each, both the same
+const GL = (() => {            // the blend on the graphics chip: exact perspective, matched brightness, soft edges
+  let c = null, gl = null, loc = null, tA = null, tB = null, dead = false;
+  const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D tA,tB;uniform mat3 Q;uniform vec2 sz,ph;uniform float fe,bo;
+void main(){
+  vec2 uv=vec2(gl_FragCoord.x/sz.x,1.-gl_FragCoord.y/sz.y);
+  vec3 a=texture2D(tA,uv).rgb,b=a;
+  vec3 q=Q*vec3(uv,1.);
+  float cov=0.;
+  if(q.z>0.){
+    vec2 u=q.xy/q.z,e=smoothstep(vec2(0.),vec2(fe),u)*smoothstep(vec2(0.),vec2(fe),1.-u);
+    cov=e.x*e.y;
+    b=clamp(texture2D(tB,clamp(u,0.,1.)).rgb*ph.x+ph.y,0.,1.);
+  }
+  gl_FragColor=vec4(mix(a,mix(.5*(a+b),min(a,b),bo),cov),1.);
+}`;
+  function init() {
+    if (gl) return true;
+    if (dead) return false;
+    try {
+      c = document.createElement('canvas');
+      const o = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: true };
+      gl = c.getContext('webgl', o) || c.getContext('experimental-webgl', o);
+      if (!gl) throw new Error('no webgl');
+      const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error('shader'); return x; };
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
+      gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const pl = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
+      const tex = u => {
+        const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t);
+        for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        return t;
+      };
+      tA = tex(0); tB = tex(1);
+      loc = {}; for (const n of ['tA', 'tB', 'Q', 'sz', 'ph', 'fe', 'bo']) loc[n] = gl.getUniformLocation(pr, n);
+      gl.uniform1i(loc.tA, 0); gl.uniform1i(loc.tB, 1);
+      c.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; dead = true; });
+      return true;
+    } catch (e) { gl = null; dead = true; return false; }
+  }
+  return {
+    draw(vA, vB, W, H, Q, ph) {      // the blend in its own canvas, or null (then the page draws it the 2D way)
+      if (!init()) return null;
+      try {
+        if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+        gl.viewport(0, 0, W, H);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tA); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vA);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vB);
+        gl.uniformMatrix3fv(loc.Q, false, [Q[0], Q[3], Q[6], Q[1], Q[4], Q[7], Q[2], Q[5], Q[8]]);
+        gl.uniform2f(loc.sz, W, H); gl.uniform2f(loc.ph, ph[0], ph[1] / 255); gl.uniform1f(loc.fe, 0.03); gl.uniform1f(loc.bo, GHOST_BOOST);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        return c;
+      } catch (e) { gl = null; dead = true; return null; }
+    },
+    get on() { return !!gl; }
+  };
+})();
+window.ovGL = GL;                 // for checks: is the graphics-chip blend in use
+function drawOver(R, Wc, Hc, kA, kB, kD, inA, inB, u) {
+  const A = S.runs.A, B = S.runs.B, vA = vid('A'), vB = vid('B');
+  if (!inB || vB.readyState < 2 || vA.readyState < 2) { cx.drawImage(vA, 0, 0, Wc, Hc); return; }
+  const Hd = dispH(R, kA, kB), ph = phAt(R, kA);
+  // canvas (0..1 over A's picture) -> B's picture (0..1); analysis pixel i is centred at (i + 0.5) / size
+  const TAi = [A.aw, 0, -0.5, 0, A.ah, -0.5, 0, 0, 1], TB = [1 / B.aw, 0, 0.5 / B.aw, 0, 1 / B.ah, 0.5 / B.ah, 0, 0, 1];
+  const g = GL.draw(vA, vB, Wc, Hc, CV.hmul(TB, CV.hmul(CV.hinv(Hd), TAi)), ph);
+  if (g) { cx.drawImage(g, 0, 0, Wc, Hc); return; }
+  blend2d(Hd, Wc, Hc, ph);
+}
+function affFit(pts) {                // least squares: (x, y) -> (X, Y) = (a x + c y + e, b x + d y + f)
+  const M = new Array(9).fill(0), rx = [0, 0, 0], ry = [0, 0, 0];
+  for (const [x, y, X, Y] of pts) { const v = [x, y, 1]; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) M[3 * i + j] += v[i] * v[j]; rx[i] += v[i] * X; ry[i] += v[i] * Y; } }
+  const Mi = CV.hinv(M); if (!Mi.every(Number.isFinite)) return null;
+  const sol = r => [0, 1, 2].map(i => Mi[3 * i] * r[0] + Mi[3 * i + 1] * r[1] + Mi[3 * i + 2] * r[2]);
+  const sx = sol(rx), sy = sol(ry);
+  return [sx[0], sy[0], sx[1], sy[1], sx[2], sy[2]];
+}
 let featherC = null;
 function feather(B) {                 // B's picture shape with soft edges, so no seam shows where B's view ends
   const w = 96, h = Math.max(24, Math.round(96 * B.vh / B.vw)), key = w + 'x' + h;
@@ -1279,24 +1771,34 @@ function feather(B) {                 // B's picture shape with soft edges, so n
   g.fillStyle = gx; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.fillStyle = gy; g.fillRect(0, 0, w, h);
   return (featherC = c);
 }
-function ghostAll(m, Wc, Hc, lum) {
-  const B = S.runs.B;
+function blend2d(Hd, Wc, Hc, ph) {    // without WebGL: the closest flat fit to the line-up, then the same blend in steps
+  const A = S.runs.A, B = S.runs.B, vA = vid('A'), vB = vid('B'), pts = [];
+  for (const fy of [0.1, 0.5, 0.9]) for (const fx of [0.1, 0.5, 0.9]) {
+    const bx = fx * B.vw, by = fy * B.vh, q = CV.hap(Hd, bx * B.aw / B.vw - 0.5, by * B.ah / B.vh - 0.5);
+    pts.push([bx, by, (q[0] + 0.5) * Wc / A.aw, (q[1] + 0.5) * Hc / A.ah]);
+  }
+  const m = affFit(pts);
+  cx.drawImage(vA, 0, 0, Wc, Hc);
+  if (!m) return;
   if (gh.width !== Wc || gh.height !== Hc) { gh.width = Wc; gh.height = Hc; }
   ghx.setTransform(1, 0, 0, 1, 0, 0); ghx.globalCompositeOperation = 'source-over'; ghx.globalAlpha = 1; ghx.clearRect(0, 0, Wc, Hc);
-  ghx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); ghx.drawImage(vid('B'), 0, 0, B.vw, B.vh);
-  const add = Math.round(clamp(lum + 6, 0, 70));
+  ghx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); ghx.drawImage(vB, 0, 0, B.vw, B.vh);
+  const add = Math.round(clamp((ph[0] - 1) * 200 + ph[1], 0, 70));
   if (add > 0) { ghx.setTransform(1, 0, 0, 1, 0, 0); ghx.globalCompositeOperation = 'lighter'; ghx.fillStyle = `rgb(${add},${add},${add})`; ghx.fillRect(0, 0, Wc, Hc); }
   ghx.globalCompositeOperation = 'destination-in'; ghx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); ghx.drawImage(feather(B), 0, 0, B.vw, B.vh);
   ghx.setTransform(1, 0, 0, 1, 0, 0); ghx.globalCompositeOperation = 'source-over';
-  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'darken'; cx.globalAlpha = GHOST; cx.drawImage(gh, 0, 0); cx.restore();
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.globalAlpha = 0.5; cx.drawImage(gh, 0, 0);
+  cx.globalCompositeOperation = 'darken'; cx.globalAlpha = GHOST_BOOST; cx.drawImage(vA, 0, 0, Wc, Hc); cx.drawImage(gh, 0, 0);
+  cx.restore();
 }
 function fixRing(R, w, over, Wc, Hc, kA, kB, u) {    // while fixing: where the app sees that racer now
   const t = trAt(R[w].track, w === 'A' ? kA : kB); if (!t) return;
   let x, y, r;
   if (over && R.ok) {
-    const ca = Wc / S.runs.A.aw;
-    if (w === 'A') { x = t.x * ca; y = t.y * ca; r = t.s * ca; }
-    else { const Hm = CV.mul(CV.mul(CV.inv(tAt(R.A.G, kA)), tAt(R.M, Math.min(kA, R.M.length - 1))), tAt(R.B.G, kB)), q = CV.ap(Hm, t.x, t.y); x = q[0] * ca; y = q[1] * ca; r = t.s * CV.scaleOf(Hm) * ca; }
+    const A = S.runs.A, sx = Wc / A.aw, sy = Hc / A.ah;
+    if (w === 'A') { x = (t.x + 0.5) * sx; y = (t.y + 0.5) * sy; r = t.s * sx; }
+    else { const Hd = dispH(R, kA, kB), q = CV.hap(Hd, t.x, t.y), q1 = CV.hap(Hd, t.x + 1, t.y); x = (q[0] + 0.5) * sx; y = (q[1] + 0.5) * sy; r = t.s * Math.hypot(q1[0] - q[0], q1[1] - q[1]) * sx; }
   } else { const f = rects(Wc, Hc)[w === 'A' ? 'fA' : 'fB'], sx = f[2] / S.runs[w].aw; x = f[0] + t.x * sx; y = f[1] + t.y * sx; r = t.s * sx; }
   cx.save(); cx.strokeStyle = COL[w]; cx.lineWidth = 2.5 * u; cx.setLineDash([6 * u, 4 * u]);
   cx.beginPath(); cx.arc(x, y, Math.max(16 * u, 1.8 * r), 0, 7); cx.stroke(); cx.restore();
@@ -1554,9 +2056,9 @@ cvs.addEventListener('click', async e => {
   const k = Math.min(Math.round(S.t / DT), R[w].n - 1);
   let x, y;
   if (S.view === 'over' && R.ok) {
-    const ca = cvs.width / S.runs.A.aw, ax = px / ca, ay = py / ca, kA = Math.min(k, R.A.n - 1);
+    const A = S.runs.A, ax = px * A.aw / cvs.width - 0.5, ay = py * A.ah / cvs.height - 0.5, kA = Math.min(k, R.A.n - 1);
     if (w === 'A') { x = ax; y = ay; }
-    else { const Hm = CV.mul(CV.mul(CV.inv(R.A.G[kA]), R.M[Math.min(kA, R.M.length - 1)]), R.B.G[k]); [x, y] = CV.ap(CV.inv(Hm), ax, ay); }
+    else [x, y] = CV.hap(CV.hinv(dispH(R, kA, k)), ax, ay);
   } else { const f = rects(cvs.width, cvs.height)[w === 'A' ? 'fA' : 'fB']; x = (px - f[0]) / f[2] * run.aw; y = (py - f[1]) / f[3] * run.ah; }
   if (!(x >= 0 && y >= 0 && x <= run.aw && y <= run.ah) || k < 0) { note(tr('That spot is outside the video. Tap Fix again and tap the racer.')); return; }
   $('busy').hidden = false;
