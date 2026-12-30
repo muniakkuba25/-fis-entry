@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Place by birth year</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<script>/* dark or light mode chosen with the moon / sun button (theme.js); without a choice, the phone's setting */
+try{var t=localStorage.getItem('fisApp.theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.dataset.c=m.getAttribute('content');m.setAttribute('content',t==='dark'?'#000000':'#f2f2f7')})}}catch(e){}</script>
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Entry Form">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* taps never zoom the page (iPhone double tap), like an app */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}button,a,label,input,select,textarea{touch-action:manipulation}
+
+/* The same Apple-style look as the menu and Live FIS points: iOS colours in light or dark, rounded grouped cards.
+   Blue for what you tap and what is yours; the racer's own place on a blue card like Wallet. */
+:root{color-scheme:light dark;
+ --bg:#f2f2f7;--p1:#ffffff;--p2:#f2f2f7;--p3:#e5e5ea;--line:#e1e1e6;--line2:#d1d1d6;--ink:#1d1d1f;--mute:#6e6e73;--dim:#8e8e93;
+ --fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);--thumb:#ffffff;--blue:#0071e3;--blue2:#0066cc;--green:#248a3d;--red:#d70015;
+ --orange:#c93400;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+ --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+ --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.05);--ease:cubic-bezier(.2,.8,.2,1);--stick:0px;--hover:#f7f7f9;}
+/* dark: with the phone in dark mode, unless light mode was chosen; or dark mode chosen (theme.js) */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+ --bg:#000000;--p1:#1c1c1e;--p2:#2c2c2e;--p3:#3a3a3c;--line:#38383a;--line2:#48484a;--ink:#f5f5f7;--mute:#98989d;--dim:#6e6e73;
+ --fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.34);--thumb:#636366;--blue:#0a84ff;--blue2:#2997ff;--green:#30d158;--red:#ff453a;
+ --orange:#ff9f0a;--shadow:0 1px 2px transparent,0 8px 28px transparent;--hover:#242426;}}
+:root[data-theme=dark]{color-scheme:dark;
+ --bg:#000000;--p1:#1c1c1e;--p2:#2c2c2e;--p3:#3a3a3c;--line:#38383a;--line2:#48484a;--ink:#f5f5f7;--mute:#98989d;--dim:#6e6e73;
+ --fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.34);--thumb:#636366;--blue:#0a84ff;--blue2:#2997ff;--green:#30d158;--red:#ff453a;
+ --orange:#ff9f0a;--shadow:0 1px 2px transparent,0 8px 28px transparent;--hover:#242426;}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--stick) + env(safe-area-inset-top,0px) + 8px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--font);letter-spacing:-.011em;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 50%,transparent);outline-offset:2px}
+.in{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+
+/* header: the way back to the menu, the languages, the large title */
+.tb{max-width:1240px;margin:0 auto;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
+.tb a{color:var(--blue);text-decoration:none;font-size:17px;font-weight:400;display:inline-flex;align-items:center;gap:5px;min-height:44px;margin-left:-6px;padding:0 10px 0 6px;border-radius:12px;letter-spacing:-.02em}
+.tb a:hover{background:var(--fill)}
+.tb a svg{width:12px;height:20px;flex:none}
+.langs{display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:var(--fill)}
+.langs button{min-height:32px;min-width:42px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:13px;font-weight:600;letter-spacing:.02em;transition:background .2s,box-shadow .2s}
+.langs button:hover{color:var(--blue)}
+.tbe{display:flex;align-items:center;gap:8px}
+.themebtn{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(blue);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .2s var(--ease)}
+.themebtn:hover{background:var(--fill2)}
+.themebtn:active{transform:scale(.9)}
+.themebtn svg{width:19px;height:19px;display:block}
+@media(max-width:400px){.langs button{min-width:36px;padding:0 6px}}@media(max-width:350px){.tb{flex-wrap:wrap;row-gap:4px}}
+.langs button[aria-pressed=true]{background:var(--thumb);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14),0 1px 1px rgba(0,0,0,.05)}
+.brand{background:var(--bg)}
+.brand .in{display:flex;align-items:center;gap:12px;min-height:58px;flex-wrap:wrap;padding-block:2px 12px}
+.brand h1{margin:0;font:700 clamp(34px,7vw,44px)/1.1 var(--font);letter-spacing:-.026em}
+.brand svg{flex:none}
+.upd{margin-left:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:var(--fill)}
+.upd i{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+/* cards */
+main.in{display:grid;gap:26px;padding-top:12px;padding-bottom:30px}
+@media(min-width:1000px){main.in{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#secMe{grid-column:1/-1}#secHow{grid-column:1/-1}}
+h2{margin:0 4px 8px;font:700 24px/1.15 var(--font);letter-spacing:-.022em;scroll-margin-top:12px}
+.card{background:var(--p1);border-radius:22px;box-shadow:var(--shadow);overflow:clip}
+.pd{padding:16px 18px}
+.mute{color:var(--mute);font-size:14px;margin:0}
+input,select{-webkit-appearance:none;appearance:none;width:100%;font:17px var(--font);letter-spacing:-.011em;color:var(--ink);background:var(--fill);border:1px solid transparent;border-radius:11px;min-height:44px;padding:0 12px}
+select{padding-right:32px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:12px}
+input::placeholder{color:var(--dim)}
+input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 22%,transparent)}
+label,.lb{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0}
+label>select,label>input{margin-top:4px}
+/* the search */
+.find{position:relative;margin-bottom:12px}
+.find input{background:var(--p1);box-shadow:var(--shadow);min-height:48px}
+#sug{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:6px;background:var(--p1);border:1px solid var(--line);border-radius:16px;overflow:clip;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+#sug button{display:block;width:100%;min-height:48px;padding:8px 16px;text-align:left;border:0;border-bottom:1px solid var(--line);background:none}
+#sug button:last-child{border-bottom:0}#sug button:hover{background:var(--hover)}#sug p{margin:0;padding:13px 16px}
+/* my place: a blue card */
+.mine{color:#fff;background:linear-gradient(140deg,#0a84ff 0%,#0062e0 55%,#3f37c9 100%);border-radius:22px;padding:18px;box-shadow:0 8px 24px rgba(0,98,224,.25)}
+.mine .big{font:700 clamp(76px,22vw,128px)/.95 var(--round);letter-spacing:-.03em;overflow-wrap:anywhere}
+.mine .nm{margin:8px 0 0;font-size:21px;font-weight:600;line-height:1.25}
+.mine p{margin:3px 0 0;font-size:15px;color:#fff}
+.dis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:16px}
+.dis button{min-height:52px;border:0;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:15px;line-height:1.2;padding:4px}
+.dis small{display:block;font-weight:500;font-size:13px}.dis button:disabled{opacity:.55;cursor:default}
+.dis [aria-pressed=true]{background:#fff;color:#0058cc}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px 18px;border-bottom:1px solid var(--line)}
+@media(min-width:700px){.facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.facts b{display:block;font:700 24px/1.15 var(--round)}.facts span{font-size:13px;color:var(--mute)}
+/* years: tap one or more */
+.ys{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 18px 12px;margin:0 -18px}.ys::-webkit-scrollbar{display:none}
+.ys button{flex:none;min-height:40px;min-width:58px;padding:0 13px;border:0;border-radius:999px;background:var(--fill);font-size:15px;font-weight:600}
+.ys [aria-pressed=true]{background:var(--blue2);color:#fff}
+:root[data-theme=dark] .ys [aria-pressed=true]{background:#0062e0}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ys [aria-pressed=true]{background:#0062e0}}
+.sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sel .wide{grid-column:1/-1}
+.best{margin:16px 0 2px;font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-.018em}
+/* rows */
+.r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:56px;padding:9px 18px;border-top:1px solid var(--line)}
+.r>b{font:700 18px/1 var(--round)}.r .n{line-height:1.3;font-weight:600}.r small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.r .v{text-align:right;font:700 18px/1.2 var(--round)}.r .v small{font-family:var(--font)}
+.r.me{background:color-mix(in srgb,var(--blue) 13%,transparent);box-shadow:inset 3px 0 0 var(--blue)}
+.gap{padding:4px 18px;border-top:1px solid var(--line);color:var(--mute)}
+.pick{display:block;min-height:32px;border:0;background:none;padding:0;text-align:left;font-weight:600;color:var(--blue2)}
+.more{display:block;width:100%;min-height:50px;border:0;border-top:1px solid var(--line);background:none;color:var(--blue2);font-weight:600}
+.more:hover{background:var(--hover)}
+.num{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:11px;color:#fff;font:700 22px/1 var(--round);background:linear-gradient(180deg,#c86bfa,#8a2bd0);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(0,0,0,.1)}
+#secHow p{margin:0 0 10px;max-width:75ch}#secHow p:last-child{margin:0}
+[hidden]{display:none!important}
+</style>
+<script>window.APPV='2026-12-30c'</script>
+<script src="../lang.js?v=2026-12-30b"></script>
+</head>
+<body>
+<header class="brand">
+  <nav class="tb"><a id="menuA" href="../"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="menuT">Menu</span></a>
+    <div class="tbe"><div class="langs" id="langs" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="pl" lang="pl" title="Polski">PL</button><button type="button" data-lang="de" lang="de" title="Deutsch">DE</button><button type="button" data-lang="it" lang="it" title="Italiano">IT</button><button type="button" data-lang="fr" lang="fr" title="Français">FR</button></div><button type="button" class="themebtn" data-theme-btn aria-pressed="false" aria-label="Dark mode" title="Dark mode"></button></div>
+  </nav>
+  <div class="in">
+  <span class="num" aria-hidden="true">8</span>
+  <h1 id="h1">Place by birth year</h1>
+  <span class="upd" id="upd"></span>
+</div></header>
+<main class="in">
+<section id="secMe"><div class="find"><input id="q" type="search" autocomplete="off"><div id="sug" hidden></div></div>
+  <div class="mine" id="mine"></div>
+  <div class="card" id="around" style="margin-top:14px" hidden></div></section>
+<section id="secBest"><h2 id="hBest"></h2><div class="card"><div class="pd">
+  <p class="lb" id="yl1"></p><div class="ys" id="ys1" role="group" aria-labelledby="yl1"></div>
+  <div class="sel"><label class="wide"><span id="lC"></span><select id="bC"></select></label><label><span id="lG1"></span><select id="bG"></select></label><label><span id="lD1"></span><select id="bD"></select></label></div>
+  <p class="best" id="bh"></p><p class="mute" id="bn"></p></div><div id="bl"></div><button class="more" id="bm" type="button" hidden></button></div></section>
+<section id="secLand"><h2 id="hLand"></h2><div class="card"><div class="pd">
+  <p class="lb" id="yl2"></p><div class="ys" id="ys2" role="group" aria-labelledby="yl2"></div>
+  <div class="sel"><label><span id="lG2"></span><select id="cG"></select></label><label><span id="lD2"></span><select id="cD"></select></label></div>
+  <p class="mute" id="cn" style="margin-top:14px"></p></div><div id="cl"></div><button class="more" id="cm" type="button" hidden></button></div></section>
+<section id="secHow"><h2 id="hHow"></h2><div class="card pd"><p id="how1"></p><p id="how2"></p><p class="mute" id="src"></p></div></section>
+</main>
+<script>
+{
+/* 8 · Place by birth year. It reads live/points.json, the newest FIS points list, which the GitHub job
+   "Live FIS points data" renews twice a day: nothing here needs an update of its own. */
+const $=i=>document.getElementById(i),DS=['SL','GS','SG','DH'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LANGS=['en','pl','de','it','fr'];
+let LI=0,LOC='en-GB',DN={},NC={};
+const T={
+ title:['Place by birth year','Miejsce w roczniku','Platz im Jahrgang','Posto per anno di nascita','Rang par année de naissance'],
+ menu:['Menu','Menu','Menü','Menu','Menu'],
+ langs:['Language','Język','Sprache','Lingua','Langue'],
+ q:['Racer’s surname or FIS code','Nazwisko lub kod FIS','Nachname oder FIS-Code','Cognome o codice FIS','Nom ou code FIS'],
+ ask:['Type your surname above to see your place in the world.','Wpisz wyżej nazwisko, żeby zobaczyć swoje miejsce na świecie.','Gib oben deinen Nachnamen ein und sieh deinen Platz in der Welt.','Scrivi il tuo cognome qui sopra per vedere il tuo posto nel mondo.','Écris ton nom ci-dessus pour voir ton rang mondial.'],
+ none:['Not on the FIS list. Check the spelling, or type the FIS code.','Nie ma na liście FIS. Sprawdź pisownię albo wpisz kod FIS.','Nicht auf der FIS-Liste. Prüfe die Schreibweise oder gib den FIS-Code ein.','Non è nella lista FIS. Controlla il nome o scrivi il codice FIS.','Absent de la liste FIS. Vérifie l’orthographe ou tape le code FIS.'],
+ loading:['Loading…','Wczytywanie…','Wird geladen…','Caricamento…','Chargement…'],
+ err:['The FIS list did not load. Check the connection.','Lista FIS się nie wczytała. Sprawdź połączenie.','Die FIS-Liste wurde nicht geladen. Prüfe die Verbindung.','La lista FIS non si è caricata. Controlla la connessione.','La liste FIS n’a pas chargé. Vérifie la connexion.'],
+ again:['Try again','Spróbuj ponownie','Erneut versuchen','Riprova','Réessayer'],
+ list:['FIS list {0}','Lista FIS {0}','FIS-Liste {0}','Lista FIS {0}','Liste FIS {0}'],
+ M:['men','mężczyźni','Herren','uomini','hommes'],F:['women','kobiety','Damen','donne','femmes'],
+ born:['born {0}','rocznik {0}','Jahrgang {0}','anno di nascita {0}','année de naissance {0}'],
+ allY:['all birth years','wszystkie roczniki','alle Jahrgänge','tutti gli anni di nascita','toutes les années de naissance'],
+ all:['All','Wszystkie','Alle','Tutti','Toutes'],
+ of:['{0} racers with points','Zawodnicy z punktami: {0}','Läufer mit Punkten: {0}','Atleti con punti: {0}','Coureurs avec points : {0}'],
+ pts:['FIS points','punkty FIS','FIS-Punkte','punti FIS','points FIS'],
+ nat:['{0}, same year','{0}, ten sam rocznik','{0}, gleicher Jahrgang','{0}, stesso anno','{0}, même année'],
+ slash:['{0} of {1}','{0} z {1}','{0} von {1}','{0} su {1}','{0} sur {1}'],
+ top:['of the birth year','rocznika','des Jahrgangs','dell’anno di nascita','de l’année de naissance'],
+ gap:['points behind the next racer','punktów do poprzedniego zawodnika','Punkte Rückstand auf den Nächsten','punti dall’atleta davanti','points de retard sur le précédent'],
+ lead:['1st','1.','1.','1°','1er'],leadS:['nobody is ahead','nikt nie jest wyżej','niemand ist davor','nessuno davanti','personne devant'],
+ nopts:['No FIS points on this list yet.','Brak punktów FIS na tej liście.','Noch keine FIS-Punkte auf dieser Liste.','Ancora nessun punto FIS in questa lista.','Pas encore de points FIS sur cette liste.'],
+ hBest:['Best racers by country','Najlepsi w kraju','Die Besten nach Land','I migliori per nazione','Les meilleurs par pays'],
+ hLand:['Country ranking','Ranking krajów','Länderwertung','Classifica per nazioni','Classement des pays'],
+ yrs:['Birth years, tap one or more','Roczniki, wybierz jeden lub więcej','Jahrgänge, einen oder mehrere antippen','Anni di nascita, tocca uno o più','Années de naissance, une ou plusieurs'],
+ lC:['Country','Kraj','Land','Nazione','Pays'],lG:['Gender','Płeć','Geschlecht','Genere','Genre'],lD:['Discipline','Konkurencja','Disziplin','Disciplina','Discipline'],
+ allC:['All countries','Wszystkie kraje','Alle Länder','Tutte le nazioni','Tous les pays'],
+ world:['World','Świat','Welt','Mondo','Monde'],
+ best:['Best: {0}','Najlepszy wynik: {0}','Beste Punkte: {0}','Miglior punteggio: {0}','Meilleurs points : {0}'],
+ nobody:['Nobody has points here.','Nikt nie ma tu punktów.','Hier hat niemand Punkte.','Qui nessuno ha punti.','Personne n’a de points ici.'],
+ inW:['{0} in the world','{0} na świecie','{0} der Welt','{0} nel mondo','{0} mondial'],
+ more:['Show 50 more','Pokaż 50 kolejnych','50 weitere zeigen','Mostra altri 50','Afficher 50 de plus'],
+ moreC:['Show all countries','Pokaż wszystkie kraje','Alle Länder zeigen','Mostra tutte le nazioni','Afficher tous les pays'],
+ avg:['Average points of the three best racers.','Średnia punktów trzech najlepszych.','Punkteschnitt der drei Besten.','Media dei punti dei tre migliori.','Moyenne des points des trois meilleurs.'],
+ few:['Not ranked, fewer than three racers: {0}.','Bez miejsca, mniej niż trzech zawodników: {0}.','Ohne Rang, weniger als drei Läufer: {0}.','Fuori classifica, meno di tre atleti: {0}.','Non classés, moins de trois coureurs : {0}.'],
+ noC:['No country has three racers with points here.','Żaden kraj nie ma tu trzech zawodników z punktami.','Kein Land hat hier drei Läufer mit Punkten.','Nessuna nazione ha qui tre atleti con punti.','Aucun pays n’a ici trois coureurs avec des points.'],
+ cnt:['racers: {0}','zawodnicy: {0}','Läufer: {0}','atleti: {0}','coureurs : {0}'],
+ hHow:['How places are counted','Jak liczone są miejsca','So werden die Plätze gezählt','Come si contano i posti','Comment les rangs sont comptés'],
+ how1:['Racers of the same gender are ordered by their FIS points in one discipline. Fewer points is better, and equal points share a place. Your own place compares you only with your birth year.','Zawodnicy tej samej płci są ułożeni według punktów FIS w jednej konkurencji. Mniej punktów to lepiej, a równe punkty dają to samo miejsce. Twoje miejsce porównuje cię tylko z twoim rocznikiem.','Läufer des gleichen Geschlechts werden nach ihren FIS-Punkten in einer Disziplin geordnet. Weniger Punkte sind besser, gleiche Punkte teilen sich den Platz. Dein eigener Platz gilt nur in deinem Jahrgang.','Gli atleti dello stesso genere sono ordinati per punti FIS in una disciplina. Meno punti è meglio e a pari punti il posto è lo stesso. Il tuo posto ti confronta solo con il tuo anno di nascita.','Les coureurs du même genre sont classés par points FIS dans une discipline. Moins de points, c’est mieux, et à égalité le rang est le même. Ton rang te compare seulement à ton année de naissance.'],
+ how2:['Countries are ordered by the average FIS points of their three best racers.','Kraje są ułożone według średniej punktów FIS trzech najlepszych zawodników.','Länder werden nach dem Schnitt der FIS-Punkte ihrer drei Besten geordnet.','Le nazioni sono ordinate per la media dei punti FIS dei loro tre migliori atleti.','Les pays sont classés selon la moyenne des points FIS de leurs trois meilleurs coureurs.'],
+ src:['{0}, valid {1} to {2}. {3} racers. A new list is loaded by itself. Not an official FIS ranking.','{0}, ważna od {1} do {2}. Zawodnicy: {3}. Nowa lista wczytuje się sama. To nie jest oficjalny ranking FIS.','{0}, gültig von {1} bis {2}. {3} Läufer. Eine neue Liste wird von selbst geladen. Keine offizielle FIS-Rangliste.','{0}, valida dal {1} al {2}. {3} atleti. Una nuova lista si carica da sola. Non è una classifica ufficiale FIS.','{0}, valable du {1} au {2}. {3} coureurs. Une nouvelle liste se charge toute seule. Ce n’est pas un classement officiel de la FIS.']};
+const t=(k,...a)=>T[k][LI].replace(/\{(\d)\}/g,(m,i)=>a[i]??'');
+const DNL={SL:['Slalom','Slalom','Slalom','Slalom','Slalom'],GS:['Giant slalom','Slalom gigant','Riesenslalom','Slalom gigante','Slalom géant'],SG:['Super-G','Supergigant','Super-G','Supergigante','Super-G'],DH:['Downhill','Zjazd','Abfahrt','Discesa','Descente']};
+const ordn=n=>LI===0?n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'):LI===3?n+'°':LI===4?(n===1?'1er':n+'e'):n+'.';
+const ISO=Object.fromEntries('AUT AT,SUI CH,ITA IT,FRA FR,GER DE,NOR NO,SWE SE,FIN FI,USA US,CAN CA,POL PL,CZE CZ,SVK SK,SLO SI,CRO HR,AND AD,ESP ES,GBR GB,IRL IE,JPN JP,KOR KR,CHN CN,TPE TW,HKG HK,NZL NZ,AUS AU,ARG AR,CHI CL,BRA BR,MEX MX,COL CO,PER PE,BOL BO,URU UY,VEN VE,BUL BG,ROU RO,HUN HU,BIH BA,SRB RS,MNE ME,MKD MK,ALB AL,GRE GR,TUR TR,CYP CY,MLT MT,POR PT,ISL IS,DEN DK,NED NL,BEL BE,LUX LU,MON MC,LIE LI,SMR SM,LAT LV,LTU LT,EST EE,UKR UA,BLR BY,MDA MD,RUS RU,GEO GE,ARM AM,AZE AZ,KAZ KZ,KGZ KG,UZB UZ,MGL MN,ISR IL,LBN LB,IRI IR,PAK PK,IND IN,NEP NP,THA TH,PHI PH,MAS MY,SGP SG,INA ID,RSA ZA,MAR MA,ALG DZ,EGY EG,KEN KE,NGR NG,GHA GH,MAD MG,HAI HT,JAM JM,PUR PR,ISV VI,ASA AS,TGA TO,FIJ FJ,ECU EC,KSA SA,UAE AE,QAT QA,KUW KW,JOR JO,SYR SY,IRQ IQ,AFG AF,TJK TJ,TKM TM,VIE VN,SRI LK,BAN BD,ERI ER,ETH ET,SEN SN,TOG TG,TUN TN,KOS XK,TLS TL,DOM DO,BEN BJ,BHU BT,CAY KY,CPV CV,GBS GW,TTO TT,PRK KP'.split(',').map(x=>x.split(' ')));
+const flag=n=>ISO[n]&&n!=='FRT'?String.fromCodePoint(...[...ISO[n]].map(x=>127397+x.charCodeAt(0))):'';
+const land=n=>NC[n]??(NC[n]=(()=>{if(!ISO[n])return n;try{return DN.of(ISO[n])||n}catch(e){return n}})());
+const num=v=>v.toLocaleString(LOC,{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
+const cap=s=>String(s).toLowerCase().replace(/(^|[\s'\-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+const fold=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/gi,'l').toLowerCase();
+const Up=s=>s[0].toUpperCase()+s.slice(1);
+
+/* ---------- state, kept in this browser ---------- */
+const LS='fisPlace.v1';
+let R=[],H=null,ERR=false,YS=[],LN=[],top_=20,allC=false,at=0;
+let S={me:'',d:'SL',b:{y:[],g:'M',d:'SL',c:''},c:{y:[],g:'M',d:'SL'}},fresh=true;
+try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&o.b&&o.c){S={...S,...o};fresh=false}
+ else S.me=String((JSON.parse(localStorage.getItem('fisLive.v2')||'null')||{}).me||'')}catch(e){}   // the racer picked on 7 · Live FIS points
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+/* a racer: {id,n,c nation,y,g,p:{SL..}} */
+const pool=(y,g,d,c)=>R.filter(x=>x.g===g&&(!y.length||y.includes(x.y))&&(!c||x.c===c)&&x.p[d]!=null).sort((a,b)=>a.p[d]-b.p[d]);
+const place=(P,x,d)=>1+P.findIndex(z=>z.p[d]===x.p[d]);
+const me=()=>R.find(x=>x.id===S.me);
+const years=a=>a.length?t('born',[...a].sort((p,q)=>p-q).join(', ')):t('allY');
+const row=(o)=>`<div class="r ${o.x.id===S.me?'me':''}"><b>${o.p}</b><span class="n">${esc(o.x.n)}<small>${esc(o.s)}</small></span><span class="v">${num(o.x.p[o.d])}</span></div>`;
+
+function drawMe(){
+ const x=me(),el=$('mine'),ar=$('around');
+ if(!R.length){el.innerHTML=ERR?`<p class="nm">${esc(t('err'))}</p><div class="dis"><button type="button" id="again" style="grid-column:1/-1">${esc(t('again'))}</button></div>`:`<p class="nm">${esc(t('loading'))}</p>`;ar.hidden=true;return}
+ if(!x){el.innerHTML=`<p class="nm">${esc(t('ask'))}</p>`;ar.hidden=true;return}
+ if(x.p[S.d]==null)S.d=DS.find(d=>x.p[d]!=null)||'SL';
+ const d=S.d,v=x.p[d],P=pool([x.y],x.g,d),n=place(P,x,d);
+ el.innerHTML=(v!=null?`<div class="big">${ordn(n)}</div>`:'')+`<p class="nm">${flag(x.c)} ${esc(x.n)}</p><p>${v!=null?esc(`${DNL[d][LI]}, ${t(x.g)}, ${t('born',x.y)}. ${t('of',P.length)}.`):esc(t('nopts'))}</p>`+
+  `<div class="dis">${DS.map(k=>{const h=x.p[k]!=null;return`<button type="button" data-d="${k}" aria-pressed="${h&&k===d}" aria-label="${esc(DNL[k][LI])}" ${h?'':'disabled'}>${k}<small>${h?ordn(place(pool([x.y],x.g,k),x,k)):'–'}</small></button>`}).join('')}</div>`;
+ ar.hidden=v==null;if(v==null)return;
+ const N=P.filter(z=>z.c===x.c),up=P.filter(z=>z.p[d]<v).pop(),i=P.indexOf(x);
+ const show=[...new Set([0,1,2,3,4,...[...Array(9).keys()].map(k=>i-4+k)].filter(k=>k>=0&&k<P.length))].sort((a,b)=>a-b);
+ ar.innerHTML=`<div class="facts"><div><b>${num(v)}</b><span>${esc(t('pts'))}</span></div><div><b>${esc(t('slash',ordn(place(N,x,d)),N.length))}</b><span>${esc(t('nat',land(x.c)))}</span></div><div><b>Top ${Math.max(1,Math.ceil(100*n/P.length))}%</b><span>${esc(t('top'))}</span></div><div><b>${up?num(v-up.p[d]):t('lead')}</b><span>${esc(t(up?'gap':'leadS'))}</span></div></div>`+
+  show.map((k,j)=>(j&&show[j-1]!==k-1?'<div class="gap">…</div>':'')+row({x:P[k],p:place(P,P[k],d),d,s:`${flag(P[k].c)} ${land(P[k].c)}`})).join('')}
+
+function drawBest(){
+ const b=S.b,W=pool(b.y,b.g,b.d),P=b.c?W.filter(x=>x.c===b.c):W,wh=b.c?land(b.c):t('world');
+ $('bh').textContent=!R.length?'':P.length?t('best',P.filter(x=>x.p[b.d]===P[0].p[b.d]).map(x=>x.n).join(', ')):t('nobody');
+ $('bn').textContent=R.length?`${wh}, ${DNL[b.d][LI]}, ${t(b.g)}, ${years(b.y)}. ${t('of',P.length)}.`:'';
+ $('bl').innerHTML=P.slice(0,top_).map(x=>row({x,p:place(P,x,b.d),d:b.d,s:[b.c?'':`${flag(x.c)} ${land(x.c)}`,b.y.length===1?'':t('born',x.y),b.c?t('inW',ordn(place(W,x,b.d))):''].filter(Boolean).join(', ')})).join('');
+ $('bm').hidden=P.length<=top_}
+
+function drawLand(){
+ const c=S.c,G={},x=me();for(const z of pool(c.y,c.g,c.d))(G[z.c]??=[]).push(z);
+ const A=Object.entries(G),L=A.filter(e=>e[1].length>2).map(([n,a])=>({n,k:a.length,a:a.slice(0,3),v:Math.round(a.slice(0,3).reduce((s,z)=>s+z.p[c.d]*100,0)/3)/100})).sort((p,q)=>p.v-q.v||p.n.localeCompare(q.n)),few=A.length-L.length;
+ $('cn').textContent=!R.length?'':`${DNL[c.d][LI]}, ${t(c.g)}, ${years(c.y)}. ${L.length?t('avg')+(few?' '+t('few',few):''):t('noC')}`;
+ $('cl').innerHTML=L.map((l,i)=>{const m=x&&x.c===l.n;return allC||i<10||m?(m&&!allC&&i>10?'<div class="gap">…</div>':'')+`<div class="r ${m?'me':''}"><b>${1+L.findIndex(z=>z.v===l.v)}</b><span class="n"><button type="button" class="pick" data-n="${esc(l.n)}">${flag(l.n)} ${esc(land(l.n))}</button><small>${esc(l.a.map(z=>z.n).join(', '))}</small></span><span class="v">${num(l.v)}<small>${esc(t('cnt',l.k))}</small></span></div>`:''}).join('');
+ $('cm').hidden=allC||L.length<=10}
+
+const press=(id,a)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',+b.dataset.y?a.includes(+b.dataset.y):!a.length)};
+const seek=id=>{const b=$(id).querySelector('[aria-pressed=true]');if(b)$(id).scrollLeft=b.offsetLeft-$(id).offsetLeft-70};
+/* the texts, the lists to choose from and the choices */
+function render(){
+ LI=Math.max(0,LANGS.indexOf(window.appLang?appLang.lang:'en'));LOC=window.appLang?appLang.locale:'en-GB';NC={};
+ try{DN=new Intl.DisplayNames([LANGS[LI]],{type:'region'})}catch(e){DN={of:()=>''}}
+ document.documentElement.lang=LANGS[LI];document.title=$('h1').textContent=t('title');$('menuT').textContent=t('menu');$('langs').setAttribute('aria-label',t('langs'));
+ for(const b of $('langs').children)b.setAttribute('aria-pressed',String(b.dataset.lang===LANGS[LI]));
+ $('q').placeholder=t('q');$('q').setAttribute('aria-label',t('q'));
+ for(const k of['hBest','hLand','hHow','how1','how2','lC'])$(k).textContent=t(k);
+ $('yl1').textContent=$('yl2').textContent=t('yrs');$('lG1').textContent=$('lG2').textContent=t('lG');$('lD1').textContent=$('lD2').textContent=t('lD');$('bm').textContent=t('more');$('cm').textContent=t('moreC');
+ const G=['M','F'].map(g=>`<option value="${g}">${esc(Up(t(g)))}</option>`).join(''),D=DS.map(d=>`<option value="${d}">${esc(DNL[d][LI])}</option>`).join('');
+ $('bG').innerHTML=$('cG').innerHTML=G;$('bD').innerHTML=$('cD').innerHTML=D;
+ $('bC').innerHTML=`<option value="">${esc(t('allC'))}</option>`+[...LN].sort((a,b)=>land(a).localeCompare(land(b),LANGS[LI])).map(n=>`<option value="${esc(n)}">${flag(n)} ${esc(land(n))}</option>`).join('');
+ $('ys1').innerHTML=$('ys2').innerHTML=[0,...YS].map(y=>`<button type="button" data-y="${y}">${y||esc(t('all'))}</button>`).join('');
+ const day=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(LOC,{day:'numeric',month:'long',year:'numeric'})};
+ $('upd').innerHTML=H?`<i></i>${esc(t('list',H.number))}`:esc(t('loading'));$('upd').hidden=ERR&&!H;
+ $('src').textContent=H?t('src',t('list',H.number+' '+((String(H.name).match(/\d{4}\/\d{2}/)||[''])[0])).trim(),day(H.validFrom),day(H.validTo),R.length):'';
+ choose()}
+function choose(){$('bC').value=S.b.c;$('bG').value=S.b.g;$('bD').value=S.b.d;$('cG').value=S.c.g;$('cD').value=S.c.d;press('ys1',S.b.y);press('ys2',S.c.y);seek('ys1');seek('ys2');drawMe();drawBest();drawLand()}
+
+/* ---------- choices ---------- */
+for(const[id,k,sec]of[['ys1','b',drawBest],['ys2','c',drawLand]])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const y=+b.dataset.y,a=S[k].y;S[k].y=!y?[]:a.includes(y)?a.filter(z=>z!==y):[...a,y];press(id,S[k].y);top_=20;allC=false;save();sec()};
+for(const i of['bC','bG','bD'])$(i).onchange=()=>{S.b.c=$('bC').value;S.b.g=$('bG').value;S.b.d=$('bD').value;top_=20;save();drawBest()};
+for(const i of['cG','cD'])$(i).onchange=()=>{S.c.g=$('cG').value;S.c.d=$('cD').value;allC=false;save();drawLand()};
+$('bm').onclick=()=>{top_+=50;drawBest()};$('cm').onclick=()=>{allC=true;drawLand()};
+$('cl').onclick=e=>{const b=e.target.closest('.pick');if(!b)return;S.b={y:[...S.c.y],g:S.c.g,d:S.c.d,c:b.dataset.n};top_=20;save();choose();$('hBest').scrollIntoView()};
+$('q').oninput=()=>{const w=fold($('q').value.trim()).split(/\s+/).filter(Boolean),b=$('sug');b.hidden=!w.length;if(!w.length)return;
+ const m=R.filter(x=>w.every(k=>x.f.includes(k))).slice(0,7);
+ b.innerHTML=m.map(x=>`<button type="button" data-i="${esc(x.id)}">${flag(x.c)} ${esc(x.n)} <span class="mute">${esc(land(x.c))}, ${x.y}</span></button>`).join('')||`<p class="mute">${esc(t(R.length?'none':'loading'))}</p>`};
+$('q').onkeydown=e=>{if(e.key==='Enter')$('sug').querySelector('button')?.click();if(e.key==='Escape')$('sug').hidden=true};
+$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.me=b.dataset.i;const x=me();follow(x);$('sug').hidden=true;$('q').value='';$('q').blur();top_=20;allC=false;save();choose()};
+/* the lists below show the racer's own birth year and gender */
+function follow(x){if(!x)return;S.d=x.p[S.d]!=null?S.d:DS.find(d=>x.p[d]!=null)||'SL';S.b={y:[x.y],g:x.g,d:S.d,c:S.b.c};S.c={y:[x.y],g:x.g,d:S.d}}
+$('mine').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='again'){ERR=false;drawMe();load();return}S.d=b.dataset.d;S.b.d=S.c.d=S.d;save();choose();$('mine').querySelector('[aria-pressed=true]')?.focus()};
+document.addEventListener('click',e=>{if(!e.target.closest('.find'))$('sug').hidden=true});
+$('langs').onclick=e=>{const b=e.target.closest('button');if(b&&window.appLang)appLang.set(b.dataset.lang)};
+addEventListener('applang',render);
+
+/* ---------- the FIS points list ---------- */
+async function load(){try{
+  const r=await fetch('../live/points.json',{cache:'no-cache'});if(!r.ok)throw 0;const o=await r.json(),rows=[];
+  for(const a of o.ath){const y=+a[4],p={};if(!y)continue;DS.forEach((d,i)=>{const v=a[6+3*i];if(v!=null)p[d]=v/100});   // code, last, first, gender, year, nation, then points, position, mark for SL GS SG DH AC
+   const n=cap(a[2]+' '+a[1]).trim();rows.push({id:String(a[0]),n,f:fold(n)+' '+a[0],c:a[5],y,g:a[3],p})}
+  if(!rows.length)throw 0;
+  R=rows;H=o.list;ERR=false;at=Date.now();YS=[...new Set(R.map(x=>x.y))].sort((a,b)=>b-a);LN=[...new Set(R.map(x=>x.c))];
+  if(fresh){fresh=false;const x=me();if(x)follow(x);else{S.b.y=YS.slice(1,2);S.c.y=YS.slice(1,2)}}
+  S.b.y=S.b.y.filter(y=>YS.includes(y));S.c.y=S.c.y.filter(y=>YS.includes(y));if(!LN.includes(S.b.c))S.b.c='';
+  render()}catch(e){if(!R.length){ERR=true;render()}}}
+/* a page left open: a newer list, and a newer version of the page, when it comes back */
+let verAt=Date.now();
+async function freshen(){
+ if(!R.length||Date.now()-at>3*36e5)load();
+ if(Date.now()-verAt<6e4)return;verAt=Date.now();
+ try{const m=(await(await fetch(location.href.split('#')[0],{cache:'reload'})).text()).match(/window\.APPV='([^']+)'/);
+  if(m&&m[1]!==window.APPV&&sessionStorage.getItem('placeAppv')!==m[1]){sessionStorage.setItem('placeAppv',m[1]);location.reload()}}catch(e){/* offline: next time */}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
+render();load();
+}
+</script>
+<script src="../theme.js?v=2026-12-30b"></script>
+</body>
+</html>

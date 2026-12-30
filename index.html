@@ -118,6 +118,7 @@ a.tile{text-decoration:none}
 .menu .tile:nth-child(5) .num{--c1:#4fdc7f;--c2:#1a9f48}
 .menu .tile:nth-child(6) .num,#teamBand .num{--c1:#ff6b93;--c2:#e0204d}
 .menu .tile:nth-child(7) .num{--c1:#ff6e66;--c2:#d92d20}
+.menu .tile:nth-child(8) .num{--c1:#c86bfa;--c2:#8a2bd0}
 /* the Team races app (html.team) shows its own texts; the menu's texts hide, and the other way round */
 html:not(.team) .only-team,html.team .only-entry{display:none!important}
 /* "Add it to your Home Screen", and the look of the guide it opens (home-guide.js) */
@@ -233,7 +234,7 @@ footer.band p{font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="lang.js?v=2026-12-30b"></script>
-<script src="i18n.js?v=2026-12-30b"></script>
+<script src="i18n.js?v=2026-12-30c"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -256,6 +257,7 @@ footer.band p{font-size:13px}
     <a class="tile" href="diary/"><span class="num">5</span><span><strong data-t>Training diary</strong><small data-t>RaceDiary: your training days, races, videos, snow and equipment in one private diary.</small></span><span class="arrow" aria-hidden="true">→</span></a>
     <button class="tile" data-screen="team"><span class="num">6</span><span><strong data-t>Team races</strong><small data-t>Pick a race from your team’s Google Sheet: its athletes and coaches go on the entry form.</small></span><span class="arrow" aria-hidden="true">→</span></button>
     <a class="tile" href="live/"><span class="num">7</span><span><strong data-t>Live FIS points</strong><small data-t>Today’s FIS races and every racer’s FIS points, updated about every 15 minutes.</small></span><span class="arrow" aria-hidden="true">→</span></a>
+    <a class="tile" href="place/"><span class="num">8</span><span><strong data-t>Place by birth year</strong><small data-t>Your world place in your birth year, the best racers of any country, and a country ranking.</small></span><span class="arrow" aria-hidden="true">→</span></a>
   </nav>
   <p class="hgline" data-home-guide hidden><button type="button" data-home-guide-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg><span><b data-t>Add it to your Home Screen</b><small data-t>Then it opens like an app: full screen, with its own icon.</small></span></button></p>
 </div></section>
@@ -602,7 +604,7 @@ const urlBytes=u=>{if(!u)return null;const b=atob(u.split(',')[1]||''),x=new Uin
 let libs=null;
 /* Version of the page's own script files: change it whenever fill.js, combine.js or readdoc.js change,
    so phones load the new files instead of an old saved copy. (Also in the combine.js script tag below.) */
-window.APPV='2026-12-30b';
+window.APPV='2026-12-30c';
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error(tr('could not load {0}',src)));document.head.appendChild(s)});
 async function getLibs(){
   if(!libs)libs=(async()=>{

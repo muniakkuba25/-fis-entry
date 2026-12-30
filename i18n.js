@@ -156,6 +156,8 @@ appLang.add({
   "Language": ["Język", "Sprache", "Lingua", "Langue"],
   "leave the box empty": ["zostaw pole puste", "das Feld bleibt leer", "lascia la casella vuota", "laisse la case vide"],
   "Link copied. Paste it in your team chat.": ["Link skopiowany. Wklej go na czacie drużyny.", "Link kopiert. Füge ihn in den Team-Chat ein.", "Link copiato. Incollalo nella chat della squadra.", "Lien copié. Colle-le dans la discussion de ton équipe."],
+  "Place by birth year": ["Miejsce w roczniku", "Platz im Jahrgang", "Posto per anno di nascita", "Rang par année de naissance"],
+  "Your world place in your birth year, the best racers of any country, and a country ranking.": ["Twoje miejsce na świecie w swoim roczniku, najlepsi zawodnicy z każdego kraju i ranking krajów.", "Dein Weltrang in deinem Jahrgang, die Besten jedes Landes und eine Länderwertung.", "Il tuo posto nel mondo nel tuo anno di nascita, i migliori di ogni nazione e la classifica per nazioni.", "Ton rang mondial dans ton année de naissance, les meilleurs de chaque pays et un classement des pays."],
   "Live FIS points": ["Punkty FIS na żywo", "FIS-Punkte live", "Punti FIS live", "Points FIS en direct"],
   "Loading the FIS calendar and list…": ["Wczytuję kalendarz i listę FIS…", "FIS-Kalender und -Liste laden…", "Caricamento del calendario e della lista FIS…", "Chargement du calendrier et de la liste FIS…"],
   "Loading the FIS calendar…": ["Wczytuję kalendarz FIS…", "FIS-Kalender lädt…", "Caricamento del calendario FIS…", "Chargement du calendrier FIS…"],
