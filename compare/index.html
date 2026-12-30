@@ -152,6 +152,7 @@ button,a,label,input,select{touch-action:manipulation}
 .dot.a{background:var(--a)}.dot.b{background:var(--b)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .note{margin-top:12px;color:var(--mute);font-size:14px;min-height:1.5em}
+
 footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
 @media(max-width:560px){.sech i{display:none}.steps li{padding:3px 8px;font-size:12px}.top .nm1{font-size:22px}.sec,.sech{grid-template-columns:minmax(0,var(--slw,7.4em)) minmax(0,1fr) minmax(0,4.4em);gap:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -160,7 +161,7 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-si
 a.btn{text-decoration:none;color:inherit}
 </style>
 <script src="../lang.js?v=2026-12-28b"></script>
-<script src="i18n.js?v=2026-12-29c"></script>
+<script src="i18n.js?v=2026-12-30a"></script>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -255,6 +256,7 @@ a.btn{text-decoration:none;color:inherit}
       <button class="btn sm" id="bk" aria-label="One frame back" data-ta="aria-label">‹</button><button class="btn sm" id="fw" aria-label="One frame forward" data-ta="aria-label">›</button>
       <div class="seg" id="rate" role="group" aria-label="Speed" data-ta="aria-label"><button data-v="0.25">¼×</button><button data-v="0.5">½×</button><button data-v="1">1×</button></div>
       <div class="seg" id="view" role="group" aria-label="View" data-ta="aria-label"><button data-v="over" data-t>Overlay</button><button data-v="side" data-t>Side by side</button></div>
+      <div class="seg" id="opts" role="group" aria-label="Show" data-ta="aria-label"><button data-o="zoom" data-t>Close-up</button><button data-o="tags" data-t>Names</button></div>
     </div>
     <div class="verdict" id="verdict"></div>
     <figure class="chart" id="chartW"><figcaption data-t>Who is ahead: tap or drag to move through the run</figcaption><svg id="chart" aria-label="Lead chart" data-ta="aria-label"></svg></figure>
@@ -264,6 +266,7 @@ a.btn{text-decoration:none;color:inherit}
       <div class="secs" id="secs"></div>
     </div>
     <div class="acts">
+      <button class="btn" id="snap" hidden data-t>Save picture</button>
       <button class="btn" id="save" hidden>Save video</button>
       <button class="btn" id="fixA" data-t>Fix A position</button>
       <button class="btn" id="fixB" data-t>Fix B position</button>
@@ -1268,7 +1271,7 @@ const trh = window.appLang ? window.appLang.trh : (s, ...a) => String(s).replace
 const CV = OVCV, DT = 0.1, MAXN = 1200, AN = 360;
 const COL = { A: '#3d8eff', B: '#ff8a3d', up: '#34d98c', down: '#ff5a6e', ink: '#eef4ff', mute: '#a3b5d1', bg: '#06101f' };
 const DEMO = { A: { t0: 0.8, x: 0.4441, y: 0.3818 }, B: { t0: 1.3, x: 0.4513, y: 0.3933 } };
-const S = { step: 'setup', demo: false, runs: { A: { name: '' }, B: { name: '' } }, res: null, view: 'over', rate: 1,
+const S = { step: 'setup', demo: false, runs: { A: { name: '' }, B: { name: '' } }, res: null, view: 'over', rate: 1, zoom: false, tags: true,
   t: 0, tEnd: 0, playing: false, fix: null, rec: null, fps: { A: 30, B: 30 }, ft: { A: null, B: null }, ftAt: { A: 0, B: 0 }, lastG: null, secI: -1 };
 window.ovState = S;
 const vid = w => $('v' + w);
@@ -1280,7 +1283,7 @@ const note = (msg, id = 'note') => { $(id).textContent = msg || ''; };
 
 /* ---------- remembered names and choices ---------- */
 const KEY = 'ski-run-overlay';
-const prefs = () => ({ nA: S.runs.A.name, nB: S.runs.B.name, view: S.view, rate: S.rate });
+const prefs = () => ({ nA: S.runs.A.name, nB: S.runs.B.name, view: S.view, rate: S.rate, zoom: S.zoom, tags: S.tags });
 function savePrefs() { try { localStorage.setItem(KEY, JSON.stringify(prefs())); } catch (e) {} }
 function applyPrefs(d) {
   if (!d || typeof d !== 'object') return;
@@ -1288,6 +1291,8 @@ function applyPrefs(d) {
   if (typeof d.nB === 'string') S.runs.B.name = d.nB.slice(0, 40);
   if (d.view === 'over' || d.view === 'side') S.view = d.view;
   if ([0.25, 0.5, 1].includes(d.rate)) S.rate = d.rate;
+  if (typeof d.zoom === 'boolean') S.zoom = d.zoom;
+  if (typeof d.tags === 'boolean') S.tags = d.tags;
   $('nameA').value = S.runs.A.name; $('nameB').value = S.runs.B.name;
   syncSegs();
 }
@@ -1955,6 +1960,70 @@ function prepRes(R) {
   const own = run => run.track.map((t, i) => t ? CV.ap(run.G[i], t.x, t.y) : null);
   R.PAown = smoothPath(own(R.A)); R.PBown = smoothPath(own(R.B));
   if (R.ok) { R.PAs = smoothPath(R.PA); R.PBs = smoothPath(R.PBraw); }
+  // each sample is the frame on show at its time, which can be up to a frame earlier or later: where the two runs' frames
+  // sit differently in time, the gap is off by that difference, so take it out (it is known from the frames' own times)
+  if (R.ok && S.capT) {
+    const m = w => { let s = 0, c = 0; for (const v of S.capT[w] || []) if (Number.isFinite(v) && Math.abs(v) < 0.2) { s += v; c++; } return c ? s / c : 0; };
+    const d = m('B') - m('A'); R.phase = d;
+    if (Math.abs(d) > 0.0005 && Math.abs(d) < 0.1) R.gap = R.gap.map(g => g === null ? null : g + d);
+  }
+  // at the two start marks both racers are on the same spot (the start, or the same gate), so the gap starts at 0. For the
+  // first moments the racers are slow or the app is still settling on them, so grow from 0 to the measured gap over 0.8 s
+  if (R.ok) { const N = Math.round(0.8 / DT); R.gap = R.gap.map((g, i) => { if (g === null || i >= N) return g; const f = i / N; return g * f * f * (3 - 2 * f); }); }
+  frames(R);
+}
+/* where a racer is in its own picture at moment k (analysis pixels), a little steadier; null where the app lost them */
+function racerAt(R, w, k) {
+  const tr = R[w].track, e = tr.length - 1; if (k < 0 || k > e + 0.5) return null;
+  const near = tr[clamp(Math.round(k), 0, e)]; if (!near || !(near.c > 0)) return null;
+  let sx = 0, sy = 0, ss = 0, c = 0;
+  for (const d of [-1, 0, 1]) { const t = trAt(tr, clamp(k + d, 0, e)); if (!t) continue; const g = d ? 1 : 2; sx += t.x * g; sy += t.y * g; ss += t.s * g; c += g; }
+  return { x: sx / c, y: sy / c, s: ss / c };
+}
+/* close-up: for every moment, the part of the picture (0..1, the picture's own shape) that holds both racers with room around them */
+const ZMIN = 0.42;             // at most about 2.4 times closer
+function frames(R) {
+  const A = S.runs.A, eA = R.A.n - 1, eB = R.B.n - 1, K = Math.max(eA, eB) + 1;
+  const fit = pts => {         // pts: [x, y, size] as parts of the picture's width, height, height
+    if (!pts.length) return null;
+    let x0 = 1, x1 = 0, y0 = 1, y1 = 0, sz = 0;
+    for (const [x, y, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); sz = Math.max(sz, z); }
+    const ar = A.vw / A.vh, mx = Math.max(0.07, 2.6 * sz / ar), my = Math.max(0.1, 3.4 * sz);
+    return [(x0 + x1) / 2, (y0 + y1) / 2 - 0.25 * my, Math.min(1, Math.max(ZMIN, x1 - x0 + 2 * mx, y1 - y0 + 2.4 * my))];
+  };
+  const over = [], side = { A: [], B: [] };
+  for (let k = 0; k < K; k++) {
+    const pts = [];
+    if (k <= eA) { const a = racerAt(R, 'A', k); if (a) pts.push([(a.x + 0.5) / A.aw, (a.y + 0.5) / A.ah, a.s / A.ah]); }
+    if (R.ok && k <= eB) {
+      const b = racerAt(R, 'B', k);
+      if (b) { const Hd = dispH(R, Math.min(k, eA), Math.min(k, eB)), q = CV.hap(Hd, b.x, b.y), q1 = CV.hap(Hd, b.x, b.y + b.s); pts.push([(q[0] + 0.5) / A.aw, (q[1] + 0.5) / A.ah, Math.hypot(q1[0] - q[0], q1[1] - q[1]) / A.ah]); }
+    }
+    over.push(fit(pts));
+    for (const w of 'AB') { const r = S.runs[w], t = k <= R[w].n - 1 ? racerAt(R, w, k) : null; side[w].push(t ? [(t.x + 0.5) / r.aw, (t.y + 0.5) / r.ah, Math.max(0.5, Math.min(1, 7 * t.s / r.ah))] : null); }
+  }
+  R.zo = steady(over); R.zs = { A: steady(side.A), B: steady(side.B) };
+}
+function steady(raw) {         // fill the moments without a racer, keep both racers inside, then move gently
+  const n = raw.length; if (!n) return [];
+  const f = raw.slice(); let last = null;
+  for (let i = 0; i < n; i++) if (f[i]) last = f[i]; else if (last) f[i] = last;
+  last = null; for (let i = n - 1; i >= 0; i--) if (raw[i]) last = raw[i]; else if (!f[i]) f[i] = last;
+  if (!f[0]) return raw.map(() => [0.5, 0.5, 1]);
+  const R = 6, out = [];
+  const hi = f.map((_, i) => { let m = 0; for (let k = Math.max(0, i - R); k <= Math.min(n - 1, i + R); k++) m = Math.max(m, f[k][2]); return m; });
+  for (let i = 0; i < n; i++) {
+    let x = 0, y = 0, h = 0, c = 0;
+    for (let k = Math.max(0, i - R); k <= Math.min(n - 1, i + R); k++) { const g = R + 1 - Math.abs(k - i); x += f[k][0] * g; y += f[k][1] * g; h += hi[k] * g; c += g; }
+    h = Math.min(1, h / c); out.push([clamp(x / c, h / 2, 1 - h / 2), clamp(y / c, h / 2, 1 - h / 2), h]);
+  }
+  return out;
+}
+function zoomAt(arr, k) {      // [left, top, width, height] as parts of the picture
+  if (!arr || !arr.length) return [0, 0, 1, 1];
+  const i = clamp(Math.floor(k), 0, arr.length - 1), j = Math.min(i + 1, arr.length - 1), f = clamp(k - i, 0, 1), a = arr[i], b = arr[j];
+  const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, h = a[2] + (b[2] - a[2]) * f;
+  return [x - h / 2, y - h / 2, h, h];
 }
 function show(res) {
   S.res = res; prepRes(res);
@@ -2013,8 +2082,9 @@ function draw() {
   // one size unit for labels: about a CSS pixel, a little larger on big screens; a saved video counts as 900 wide
   const pxCss = S.rec ? Wc / 900 : Wc / (S.cssW || Wc), frameCss = (over ? Wc : rects(Wc, Hc).fA[2]) / pxCss;
   const u = pxCss * clamp(frameCss / 430, 0.85, 1.35);
-  if (over) drawOver(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), kD, inA, inB, u);
-  else drawSide(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), inA, inB, u);
+  const zoom = S.zoom && !S.fix;
+  if (over) drawOver(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), kD, inA, inB, u, zoom ? zoomAt(R.zo, kD) : [0, 0, 1, 1]);
+  else drawSide(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), inA, inB, u, zoom);
   if (S.fix) fixRing(R, S.fix, over, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), u);
   readout(R, kD, u);
 }
@@ -2037,9 +2107,9 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D tA,tB;uniform mat3 Q;uniform vec2 sz,ph;uniform float fe,bo;
+uniform sampler2D tA,tB;uniform mat3 Q;uniform vec2 sz,ph;uniform vec4 cr;uniform float fe,bo;
 void main(){
-  vec2 uv=vec2(gl_FragCoord.x/sz.x,1.-gl_FragCoord.y/sz.y);
+  vec2 uv=cr.xy+vec2(gl_FragCoord.x/sz.x,1.-gl_FragCoord.y/sz.y)*cr.zw;
   vec3 a=texture2D(tA,uv).rgb,b=a;
   vec3 q=Q*vec3(uv,1.);
   float cov=0.;
@@ -2070,14 +2140,14 @@ void main(){
         return t;
       };
       tA = tex(0); tB = tex(1);
-      loc = {}; for (const n of ['tA', 'tB', 'Q', 'sz', 'ph', 'fe', 'bo']) loc[n] = gl.getUniformLocation(pr, n);
+      loc = {}; for (const n of ['tA', 'tB', 'Q', 'sz', 'ph', 'cr', 'fe', 'bo']) loc[n] = gl.getUniformLocation(pr, n);
       gl.uniform1i(loc.tA, 0); gl.uniform1i(loc.tB, 1);
       c.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; dead = true; });
       return true;
     } catch (e) { gl = null; dead = true; return false; }
   }
   return {
-    draw(vA, vB, W, H, Q, ph) {      // the blend in its own canvas, or null (then the page draws it the 2D way)
+    draw(vA, vB, W, H, Q, ph, cr) {      // the blend in its own canvas, or null (then the page draws it the 2D way)
       if (!init()) return null;
       try {
         if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
@@ -2086,7 +2156,7 @@ void main(){
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tA); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vA);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vB);
         gl.uniformMatrix3fv(loc.Q, false, [Q[0], Q[3], Q[6], Q[1], Q[4], Q[7], Q[2], Q[5], Q[8]]);
-        gl.uniform2f(loc.sz, W, H); gl.uniform2f(loc.ph, ph[0], ph[1] / 255); gl.uniform1f(loc.fe, 0.03); gl.uniform1f(loc.bo, GHOST_BOOST);
+        gl.uniform2f(loc.sz, W, H); gl.uniform2f(loc.ph, ph[0], ph[1] / 255); gl.uniform1f(loc.fe, 0.03); gl.uniform1f(loc.bo, GHOST_BOOST); gl.uniform4f(loc.cr, cr[0], cr[1], cr[2], cr[3]);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         return c;
       } catch (e) { gl = null; dead = true; return null; }
@@ -2095,15 +2165,62 @@ void main(){
   };
 })();
 window.ovGL = GL;                 // for checks: is the graphics-chip blend in use
-function drawOver(R, Wc, Hc, kA, kB, kD, inA, inB, u) {
+function drawOver(R, Wc, Hc, kA, kB, kD, inA, inB, u, cr) {
   const A = S.runs.A, B = S.runs.B, vA = vid('A'), vB = vid('B');
-  if (!inB || vB.readyState < 2 || vA.readyState < 2) { cx.drawImage(vA, 0, 0, Wc, Hc); return; }
-  const Hd = dispH(R, kA, kB), ph = phAt(R, kA);
-  // canvas (0..1 over A's picture) -> B's picture (0..1); analysis pixel i is centred at (i + 0.5) / size
-  const TAi = [A.aw, 0, -0.5, 0, A.ah, -0.5, 0, 0, 1], TB = [1 / B.aw, 0, 0.5 / B.aw, 0, 1 / B.ah, 0.5 / B.ah, 0, 0, 1];
-  const g = GL.draw(vA, vB, Wc, Hc, CV.hmul(TB, CV.hmul(CV.hinv(Hd), TAi)), ph);
-  if (g) { cx.drawImage(g, 0, 0, Wc, Hc); return; }
-  blend2d(Hd, Wc, Hc, ph);
+  const Z = [1 / cr[2], 0, 0, 1 / cr[3], -cr[0] * Wc / cr[2], -cr[1] * Hc / cr[3]];     // A's whole picture on the canvas -> the close-up
+  const Hd = inB ? dispH(R, kA, kB) : null;
+  if (!inB || vB.readyState < 2 || vA.readyState < 2) { cx.setTransform(...Z); cx.drawImage(vA, 0, 0, Wc, Hc); cx.setTransform(1, 0, 0, 1, 0, 0); }
+  else {
+    const ph = phAt(R, kA);
+    // canvas (0..1 over A's picture) -> B's picture (0..1); analysis pixel i is centred at (i + 0.5) / size
+    const TAi = [A.aw, 0, -0.5, 0, A.ah, -0.5, 0, 0, 1], TB = [1 / B.aw, 0, 0.5 / B.aw, 0, 1 / B.ah, 0.5 / B.ah, 0, 0, 1];
+    const g = GL.draw(vA, vB, Wc, Hc, CV.hmul(TB, CV.hmul(CV.hinv(Hd), TAi)), ph, cr);
+    if (g) cx.drawImage(g, 0, 0, Wc, Hc); else blend2d(Hd, Wc, Hc, ph, Z);
+  }
+  if (S.tags && !S.fix) {        // a name above each racer: both look the same, so this says who is who
+    const at = (w, k) => {
+      if (w === 'B' && !inB) return null;
+      if (w === 'A' && !inA) return null;
+      const t = racerAt(R, w, k); if (!t) return null;
+      let x = t.x, y = t.y, sz = t.s;
+      if (w === 'B') { const q = CV.hap(Hd, t.x, t.y), q1 = CV.hap(Hd, t.x, t.y + t.s); x = q[0]; y = q[1]; sz = Math.hypot(q1[0] - q[0], q1[1] - q[1]); }
+      const X = ((x + 0.5) / A.aw - cr[0]) / cr[2] * Wc, Y = ((y + 0.5) / A.ah - cr[1]) / cr[3] * Hc;
+      return { w, x: X, y: Y, r: sz / A.ah / cr[3] * Hc };
+    };
+    nameTags([at('A', kA), at('B', kB)].filter(Boolean), Wc, Hc, u);
+  }
+}
+function nameTags(list, Wc, Hc, u) {
+  if (!list.length) return;
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.font = `700 ${12.5 * u}px Inter, system-ui, sans-serif`; cx.textBaseline = 'middle'; cx.textAlign = 'center';
+  const h = 22 * u, pad = 8 * u, tip = 6 * u;
+  for (const t of list) {
+    t.txt = fitText(cx, nm(t.w), 110 * u); t.wd = cx.measureText(t.txt).width + 2 * pad;
+    t.up = t.y - Math.max(1.5 * t.r, 9 * u) - tip - h > 4 * u;     // above the racer, or below when there is no room
+    t.tx = clamp(t.x, t.wd / 2 + 4 * u, Wc - t.wd / 2 - 4 * u);
+    t.ty = t.up ? t.y - Math.max(1.5 * t.r, 9 * u) - tip - h / 2 : Math.min(Hc - h / 2 - 4 * u, t.y + Math.max(1.5 * t.r, 9 * u) + tip + h / 2);
+  }
+  if (list.length === 2) {         // two names on the same spot: put them side by side
+    const [a, b] = list;
+    if (Math.abs(a.tx - b.tx) < (a.wd + b.wd) / 2 + 4 * u && Math.abs(a.ty - b.ty) < h + 3 * u) {
+      const [l, r] = a.x <= b.x ? [a, b] : [b, a], mid = (a.tx + b.tx) / 2;
+      l.tx = mid - l.wd / 2 - 2 * u; r.tx = mid + r.wd / 2 + 2 * u;
+      const shift = Math.max(0, l.wd / 2 + 4 * u - l.tx, r.tx + r.wd / 2 + 4 * u - Wc);
+      if (l.tx - l.wd / 2 < 4 * u) { l.tx += shift; r.tx += shift; } else if (r.tx + r.wd / 2 > Wc - 4 * u) { l.tx -= shift; r.tx -= shift; }
+    }
+  }
+  for (const t of list) {
+    const x0 = t.tx - t.wd / 2, y0 = t.ty - h / 2, px = clamp(t.x, x0 + 8 * u, x0 + t.wd - 8 * u);
+    cx.globalAlpha = 0.93; cx.fillStyle = COL[t.w];
+    roundRect(cx, x0, y0, t.wd, h, h / 2); cx.fill();
+    cx.beginPath();
+    if (t.up) { cx.moveTo(px - tip, y0 + h - 0.5); cx.lineTo(px + tip, y0 + h - 0.5); cx.lineTo(px, y0 + h + tip); }
+    else { cx.moveTo(px - tip, y0 + 0.5); cx.lineTo(px + tip, y0 + 0.5); cx.lineTo(px, y0 - tip); }
+    cx.closePath(); cx.fill();
+    cx.globalAlpha = 1; cx.fillStyle = '#fff'; cx.fillText(t.txt, t.tx, t.ty + 0.5 * u);
+  }
+  cx.restore();
 }
 function affFit(pts) {                // least squares: (x, y) -> (X, Y) = (a x + c y + e, b x + d y + f)
   const M = new Array(9).fill(0), rx = [0, 0, 0], ry = [0, 0, 0];
@@ -2123,15 +2240,16 @@ function feather(B) {                 // B's picture shape with soft edges, so n
   g.fillStyle = gx; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.fillStyle = gy; g.fillRect(0, 0, w, h);
   return (featherC = c);
 }
-function blend2d(Hd, Wc, Hc, ph) {    // without WebGL: the closest flat fit to the line-up, then the same blend in steps
+function blend2d(Hd, Wc, Hc, ph, Z) {    // without WebGL: the closest flat fit to the line-up, then the same blend in steps
   const A = S.runs.A, B = S.runs.B, vA = vid('A'), vB = vid('B'), pts = [];
   for (const fy of [0.1, 0.5, 0.9]) for (const fx of [0.1, 0.5, 0.9]) {
     const bx = fx * B.vw, by = fy * B.vh, q = CV.hap(Hd, bx * B.aw / B.vw - 0.5, by * B.ah / B.vh - 0.5);
     pts.push([bx, by, (q[0] + 0.5) * Wc / A.aw, (q[1] + 0.5) * Hc / A.ah]);
   }
-  const m = affFit(pts);
-  cx.drawImage(vA, 0, 0, Wc, Hc);
-  if (!m) return;
+  const m0 = affFit(pts);
+  cx.setTransform(...Z); cx.drawImage(vA, 0, 0, Wc, Hc); cx.setTransform(1, 0, 0, 1, 0, 0);
+  if (!m0) return;
+  const m = [m0[0] * Z[0], m0[1] * Z[3], m0[2] * Z[0], m0[3] * Z[3], m0[4] * Z[0] + Z[4], m0[5] * Z[3] + Z[5]];
   if (gh.width !== Wc || gh.height !== Hc) { gh.width = Wc; gh.height = Hc; }
   ghx.setTransform(1, 0, 0, 1, 0, 0); ghx.globalCompositeOperation = 'source-over'; ghx.globalAlpha = 1; ghx.clearRect(0, 0, Wc, Hc);
   ghx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); ghx.drawImage(vB, 0, 0, B.vw, B.vh);
@@ -2141,7 +2259,7 @@ function blend2d(Hd, Wc, Hc, ph) {    // without WebGL: the closest flat fit to 
   ghx.setTransform(1, 0, 0, 1, 0, 0); ghx.globalCompositeOperation = 'source-over';
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
   cx.globalAlpha = 0.5; cx.drawImage(gh, 0, 0);
-  cx.globalCompositeOperation = 'darken'; cx.globalAlpha = GHOST_BOOST; cx.drawImage(vA, 0, 0, Wc, Hc); cx.drawImage(gh, 0, 0);
+  cx.globalCompositeOperation = 'darken'; cx.globalAlpha = GHOST_BOOST; cx.setTransform(...Z); cx.drawImage(vA, 0, 0, Wc, Hc); cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(gh, 0, 0);
   cx.restore();
 }
 function fixRing(R, w, over, Wc, Hc, kA, kB, u) {    // while fixing: where the app sees that racer now
@@ -2155,10 +2273,15 @@ function fixRing(R, w, over, Wc, Hc, kA, kB, u) {    // while fixing: where the 
   cx.save(); cx.strokeStyle = COL[w]; cx.lineWidth = 2.5 * u; cx.setLineDash([6 * u, 4 * u]);
   cx.beginPath(); cx.arc(x, y, Math.max(16 * u, 1.8 * r), 0, 7); cx.stroke(); cx.restore();
 }
-function drawSide(R, Wc, Hc, kA, kB, inA, inB, u) {
+function drawSide(R, Wc, Hc, kA, kB, inA, inB, u, zoom) {
   const A = S.runs.A, B = S.runs.B, { fA, fB } = rects(Wc, Hc);
-  cx.drawImage(vid('A'), fA[0], fA[1], fA[2], fA[3]);
-  cx.drawImage(vid('B'), fB[0], fB[1], fB[2], fB[3]);
+  const put = (w, k, f) => {
+    const v = vid(w), vw = v.videoWidth || S.runs[w].vw, vh = v.videoHeight || S.runs[w].vh;
+    if (!zoom) { cx.drawImage(v, f[0], f[1], f[2], f[3]); return; }
+    const z = zoomAt(R.zs && R.zs[w], k);
+    cx.drawImage(v, z[0] * vw, z[1] * vh, z[2] * vw, z[3] * vh, f[0], f[1], f[2], f[3]);
+  };
+  put('A', kA, fA); put('B', kB, fB);
   if (!inB) { cx.fillStyle = 'rgba(6,16,31,.6)'; cx.fillRect(fB[0], fB[1], fB[2], fB[3]); }
   if (!inA) { cx.fillStyle = 'rgba(6,16,31,.6)'; cx.fillRect(fA[0], fA[1], fA[2], fA[3]); }
   cx.fillStyle = '#06101f'; const { land } = sideLayout();
@@ -2259,11 +2382,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.p
 function syncSegs() {
   const set = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
   set('rate', S.rate); set('view', S.view);
+  $('opts').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!!S[b.dataset.o])));
   const noAlign = !!(S.res && !S.res.ok);
   $('view').querySelector('[data-v=over]').disabled = noAlign;
 }
 $('rate').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.rate = +b.dataset.v; if (S.playing) { S.ct0 = clock(); S.c0 = performance.now(); for (const w of 'AB') vid(w).playbackRate = S.rate; } syncSegs(); savePrefs(); });
 $('view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.view = b.dataset.v; syncSegs(); sizeStage(); draw(); savePrefs(); });
+$('opts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[b.dataset.o] = !S[b.dataset.o]; syncSegs(); draw(); savePrefs(); });
 new ResizeObserver(() => { if (S.step === 'watch' && !S.rec) { sizeStage(); draw(); drawChart(); } else if (S.step === 'start') paintMark(); }).observe(document.body);
 
 /* ---------- lead chart ---------- */
@@ -2426,18 +2551,20 @@ let DL = null;
 const pickMime = () => window.MediaRecorder && cvs.captureStream ? ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) : null;
 /* Outside Claude (the website version) the finished video is offered as a button to tap, and where the phone can share files also through the share sheet (on iPhone: Save Video). */
 let vidUrl = null;
-const plainDL = { save: async ({ filename, data }) => {
+const plainDL = { save: async ({ filename, data, kind }) => {
+  const pic = kind === 'picture';
   if (vidUrl) URL.revokeObjectURL(vidUrl);
   vidUrl = URL.createObjectURL(data);
   let file = null; try { file = new File([data], filename, { type: data.type }); } catch (e) {}
   let canShare = false; try { canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
   const box = $('vidOut'); box.textContent = '';
-  const a = document.createElement('a'); a.className = 'btn pri'; a.href = vidUrl; a.download = filename; a.textContent = tr('Download video'); box.append(a);
+  const a = document.createElement('a'); a.className = 'btn pri'; a.href = vidUrl; a.download = filename; a.textContent = tr(pic ? 'Download picture' : 'Download video'); box.append(a);
   if (canShare) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = tr('Share…'); b.addEventListener('click', () => { navigator.share({ files: [file] }).catch(() => {}); }); box.append(b); }
   box.hidden = false;
+  if (pic) return { readyNote: tr(canShare ? 'The picture is ready. Tap Download picture, or Share… (on iPhone, Share… then Save Image puts it in Photos).' : 'The picture is ready. Tap Download picture.') };
   return { readyNote: tr(canShare ? 'The video is ready. Tap Download video, or Share… (on iPhone, Share… then Save Video puts it in Photos).' : 'The video is ready. Tap Download video.') };
 } };
-(async () => { try { DL = window.claude && window.claude.use ? await window.claude.use('downloads') : plainDL; } catch (e) { DL = null; } $('save').hidden = !(DL && pickMime()); })();
+(async () => { try { DL = window.claude && window.claude.use ? await window.claude.use('downloads') : plainDL; } catch (e) { DL = null; } $('save').hidden = !(DL && pickMime()); $('snap').hidden = !(DL && cvs.toBlob); })();
 const fileSafe = s => s.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 40) || 'run';
 $('save').addEventListener('click', async () => {
   if (S.rec) { S.rec.stop = true; return; }
@@ -2457,6 +2584,19 @@ $('save').addEventListener('click', async () => {
   const type = mime.split(';')[0], blob = new Blob(parts, { type });
   try { const r = await DL.save({ filename: `${fileSafe(nm('A'))} vs ${fileSafe(nm('B'))}.${type.includes('mp4') ? 'mp4' : 'webm'}`, data: blob }); note((r && r.readyNote) || tr('Video saved.')); }
   catch (e) { note(tr('The video wasn’t saved.')); }
+});
+
+/* ---------- saving this moment as a picture ---------- */
+$('snap').addEventListener('click', async () => {
+  if (!S.res || !DL || S.rec) return;
+  if (S.playing) pause(true);
+  if (GQ.busy) await GQ.busy;
+  S.rec = { snap: true }; sizeStage(true); draw();
+  let blob = null; try { blob = await new Promise(r => cvs.toBlob(r, 'image/png')); } catch (e) {}
+  S.rec = null; sizeStage(); draw();
+  if (!blob) { note(tr('The picture wasn’t saved.')); return; }
+  try { const r = await DL.save({ filename: `${fileSafe(nm('A'))} vs ${fileSafe(nm('B'))} ${S.t.toFixed(2)} s.png`, data: blob, kind: 'picture' }); note((r && r.readyNote) || tr('Picture saved.')); }
+  catch (e) { note(tr('The picture wasn’t saved.')); }
 });
 
 /* ---------- the language chosen on the menu ---------- */
