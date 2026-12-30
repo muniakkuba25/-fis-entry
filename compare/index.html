@@ -114,9 +114,17 @@ button,a,label,input,select{touch-action:manipulation}
 .stage{position:relative;margin:0 auto;background:#000;max-width:100%}
 .stage.stick{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:0}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:manipulation}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:manipulation;touch-action:pan-y}
+html.theater .stage canvas,.stage.pz canvas{touch-action:none}
+.pzr{position:absolute;top:8px;right:8px;z-index:2;min-height:38px;min-width:48px;padding:0 12px;border-radius:99px;border:1px solid var(--blue2);background:rgba(6,16,31,.88);color:#fff;font:700 15px/1 Inter,system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .fixbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;background:rgba(6,16,31,.92);border:1px solid var(--blue2);border-radius:99px;padding:8px 16px;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none}
 .busy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(6,16,31,.55);font-weight:600}
+/* full screen: the picture as big as the screen allows, the controls in a bar at the bottom */
+html.theater,html.theater body{overflow:hidden}
+html.theater body::before{content:"";position:fixed;inset:0;background:#000;z-index:58}
+html.theater .stage{position:fixed!important;z-index:59;margin:0;box-shadow:none;max-width:none}
+html.theater #s-watch .ctls{position:fixed;z-index:60;left:0;right:0;bottom:0;margin:0;justify-content:center;background:rgba(0,0,0,.62);padding:8px max(10px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+#safe{position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .ctls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .ctls .play{min-width:104px}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden;flex:none}
@@ -161,7 +169,7 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-si
 a.btn{text-decoration:none;color:inherit}
 </style>
 <script src="../lang.js?v=2026-12-28b"></script>
-<script src="i18n.js?v=2026-12-30a"></script>
+<script src="i18n.js?v=2026-12-30c"></script>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -248,8 +256,9 @@ a.btn{text-decoration:none;color:inherit}
   <div class="row" style="margin-top:14px"><button class="btn" id="wkStop">Cancel</button></div>
 </div></section>
 
+<div id="safe" aria-hidden="true"></div>
 <section id="s-watch" hidden>
-  <div class="stage" id="stage"><canvas id="cv" aria-label="The two runs on one picture. Tap to play or pause." data-ta="aria-label"></canvas><div class="fixbar" id="fixbar" hidden></div><div class="busy" id="busy" hidden data-t>Following again…</div></div>
+  <div class="stage" id="stage"><canvas id="cv" aria-label="The two runs on one picture. Tap to play or pause. Pinch to zoom in." data-ta="aria-label"></canvas><div class="fixbar" id="fixbar" hidden></div><button class="pzr" id="pzr" type="button" hidden aria-label="Zoom out" data-ta="aria-label">1×</button><div class="busy" id="busy" hidden data-t>Following again…</div></div>
   <div class="in">
     <div class="ctls">
       <button class="btn pri play" id="play">Play</button>
@@ -257,6 +266,7 @@ a.btn{text-decoration:none;color:inherit}
       <div class="seg" id="rate" role="group" aria-label="Speed" data-ta="aria-label"><button data-v="0.25">¼×</button><button data-v="0.5">½×</button><button data-v="1">1×</button></div>
       <div class="seg" id="view" role="group" aria-label="View" data-ta="aria-label"><button data-v="over" data-t>Overlay</button><button data-v="side" data-t>Side by side</button></div>
       <div class="seg" id="opts" role="group" aria-label="Show" data-ta="aria-label"><button data-o="zoom" data-t>Close-up</button><button data-o="tags" data-t>Names</button></div>
+      <button class="btn sm" id="full" type="button" aria-label="Full screen" data-ta="aria-label"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div class="verdict" id="verdict"></div>
     <figure class="chart" id="chartW"><figcaption data-t>Who is ahead: tap or drag to move through the run</figcaption><svg id="chart" aria-label="Lead chart" data-ta="aria-label"></svg></figure>
@@ -651,7 +661,7 @@ function stepTrack(run, k, P, V, size, lost, opt = {}) {
   const mp = motionPatch(run, k, pred[0], pred[1], R);
   let pos = null, conf = 0;
   if (mp) {
-    const { m, pw, ph } = mp, sig2 = wide ? 2 * (0.4 * Math.max(w, h)) ** 2 : 2 * (0.75 * R) ** 2;
+    const { m, pw, ph } = mp, sig2 = wide ? 2 * (0.4 * Math.max(w, h)) ** 2 : 2 * ((opt.sig || 0.75) * R) ** 2;
     let best = 0, bx = 0, by = 0;
     for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
       const v = m[y * pw + x]; if (v <= 0) continue;
@@ -697,6 +707,68 @@ function retrack(run, k0, x, y, opt = {}) {
   }
   run.track = out;
   return out;
+}
+
+/* ---- two runs of one course: a racer is never far from the other run's line. Where one run's racer is suddenly far
+   from it, the app has most likely jumped to someone else nearby: follow that run again from just before, more tightly,
+   and keep that only if it then stays with the other run's line ---- */
+function mapPath(run, M) {          // the racer on the shared map (run A's first frame), and its size there
+  const n = run.cut >= 0 ? run.cut : run.fr.length, P = [], Z = [];
+  for (let i = 0; i < n; i++) {
+    const t = run.track && run.track[i];
+    if (!t || !(t.c > 0)) { P.push(null); Z.push(null); continue; }
+    let p = ap(run.fr[i].G, t.x, t.y), z = t.s * scaleOf(run.fr[i].G);
+    if (M) { const Mi = M[Math.min(i, M.length - 1)]; p = ap(Mi, p[0], p[1]); z *= scaleOf(Mi); }
+    P.push(p); Z.push(z);
+  }
+  return { P, Z };
+}
+function distTo(P, Q) {             // how far each point of P is from the line through the points of Q
+  const seg = []; let prev = null;
+  for (const q of Q) { if (q) { if (prev) seg.push([prev, q]); prev = q; } }
+  return P.map(p => {
+    if (!p || !seg.length) return null;
+    let d = Infinity;
+    for (const [a, b] of seg) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
+      let u = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+      const e = Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy); if (e < d) d = e;
+    }
+    return d;
+  });
+}
+function guardTracks(A, B, al) {
+  const log = [];
+  const runs = { A: { run: A, M: null }, B: { run: B, M: al.M } };
+  for (let round = 0; round < 4; round++) {
+    let did = false;
+    for (const w of ['A', 'B']) {
+      const me = runs[w], ot = runs[w === 'A' ? 'B' : 'A'];
+      const mp = mapPath(me.run, me.M), Q = mapPath(ot.run, ot.M).P, d = distTo(mp.P, Q);
+      const okd = d.filter(v => v !== null), okz = mp.Z.filter(v => v !== null);
+      if (okd.length < 15) continue;
+      const T = Math.max(3.5 * median(okd), 2.5 * median(okz), 10);
+      let i0 = -1;
+      for (let i = 3; i < d.length && i0 < 0; i++) {
+        if (!(d[i] > T)) continue;
+        let far = 0, seen = 0; for (let k = i; k < Math.min(d.length, i + 4); k++) if (d[k] !== null) { seen++; if (d[k] > T) far++; }
+        if (seen >= 3 && far >= 3) i0 = i;
+      }
+      if (i0 < 0) continue;
+      let k0 = i0 - 1; while (k0 > 0 && !(me.run.track[k0] && me.run.track[k0].c > 0 && d[k0] !== null && d[k0] <= T)) k0--;
+      if (k0 < 1) continue;
+      const before = me.run.track.slice(), t0 = before[k0];
+      const score = tr => { me.run.track = tr; const dd = distTo(mapPath(me.run, me.M).P, Q).slice(i0); let s = 0, c = 0; for (const v of dd) { s += v === null ? T : Math.min(v, 4 * T); c++; } return c ? s / c : 0; };
+      const old = score(before);
+      me.run.track = before.slice();
+      retrack(me.run, k0, t0.x, t0.y, { sig: 0.45 });
+      const neu = score(me.run.track.slice());
+      if (neu < 0.7 * old) { log.push({ run: w, from: k0, old: +old.toFixed(1), neu: +neu.toFixed(1) }); did = true; }
+      else me.run.track = before;
+    }
+    if (!did) break;
+  }
+  return log;
 }
 
 /* ---- line the two runs up: M maps run B's reference frame onto run A's ---- */
@@ -1196,7 +1268,7 @@ function findRacer(run, opt = {}) {
   return { seed: [Math.min(w - 2, Math.max(1, p0[0])), Math.min(h - 2, Math.max(1, p0[1]))], size: c.s, score: best.score, sure: best.score >= 0.12 && !rival, k: c.k, cands: cands.length };
 }
 
-return { I, ap, mul, inv, lerpT, scaleOf, grey, blur5, resize, fast, features, match, ransac, register, newRun, prepFrame, staticMask, solveRun, stepTrack, retrack, motionPatch, alignRuns, compare, turns, gapCurve, smooth, median, hI, hap, hmul, hinv, hnorm, simH, fitH, ransacH, registerH, lkH, pyr, refineAlign, findRacer, plausibleH };
+return { I, ap, mul, inv, lerpT, scaleOf, grey, blur5, resize, fast, features, match, ransac, register, newRun, prepFrame, staticMask, solveRun, stepTrack, retrack, guardTracks, motionPatch, alignRuns, compare, turns, gapCurve, smooth, median, hI, hap, hmul, hinv, hnorm, simH, fitH, ransacH, registerH, lkH, pyr, refineAlign, findRacer, plausibleH };
 })();
 if (typeof module !== 'undefined') module.exports = OVCV;
 
@@ -1205,7 +1277,7 @@ if (typeof module !== 'undefined') module.exports = OVCV;
 /* The engine: frames in, then the racers, camera motion, alignment and gaps. Runs in a worker, or in the page if workers fail. */
 function mkEngine(post) {
   const CV = OVCV;
-  let R = null, al = null, dt = 0.1, lumD = 0, found = { A: null, B: null }, used = { A: null, B: null };
+  let R = null, al = null, dt = 0.1, lumD = 0, found = { A: null, B: null }, used = { A: null, B: null }, guard = [];
   const runOut = r => { const n = r.cut >= 0 ? r.cut : r.fr.length; return { n, G: r.fr.slice(0, n).map(f => f.G), track: (r.track || []).slice(0, n) }; };
   function lum(A, B, al) {             // how much brighter run A is than run B, on the shared background
     const n = al.M.length, ds = []; let s = 7;
@@ -1225,7 +1297,7 @@ function mkEngine(post) {
     const out = { ok: false, A: runOut(R.A), B: runOut(R.B), dt, seeds: used };
     if (!al) return out;
     const c = CV.compare(R.A, R.B, al, dt);
-    return Object.assign(out, { ok: true, M: al.M, C: al.C || null, ph: al.ph || null, refine: al.refine || null, good: al.good, tried: al.tried, gap: c.gap, PA: c.PA, PB: c.PB, PBraw: c.PBraw, standing: c.standing, turns: CV.turns(c.PA), lum: lumD });
+    return Object.assign(out, { ok: true, M: al.M, C: al.C || null, ph: al.ph || null, refine: al.refine || null, good: al.good, tried: al.tried, gap: c.gap, PA: c.PA, PB: c.PB, PBraw: c.PBraw, standing: c.standing, turns: CV.turns(c.PA), lum: lumD, guard });
   }
   return m => {
     try {
@@ -1248,6 +1320,7 @@ function mkEngine(post) {
         CV.solveRun(R.B, seeds.B, { progress: prog('track', 0.3, 0.24) });
         al = CV.alignRuns(R.A, R.B, { progress: prog('align', 0.54, 0.26) });
         if (al && al.good < Math.max(3, 0.12 * al.tried)) al = null;
+        if (al) guard = CV.guardTracks(R.A, R.B, al);       // jumped to someone else nearby? follow that run again
         // then the gates pixel for pixel: perspective (filmed from a slightly different spot) and brightness
         if (al) CV.refineAlign(R.A, R.B, al, { progress: prog('refine', 0.8, 0.19) });
         lumD = al ? lum(R.A, R.B, al) : 0;
@@ -1271,7 +1344,7 @@ const trh = window.appLang ? window.appLang.trh : (s, ...a) => String(s).replace
 const CV = OVCV, DT = 0.1, MAXN = 1200, AN = 360;
 const COL = { A: '#3d8eff', B: '#ff8a3d', up: '#34d98c', down: '#ff5a6e', ink: '#eef4ff', mute: '#a3b5d1', bg: '#06101f' };
 const DEMO = { A: { t0: 0.8, x: 0.4441, y: 0.3818 }, B: { t0: 1.3, x: 0.4513, y: 0.3933 } };
-const S = { step: 'setup', demo: false, runs: { A: { name: '' }, B: { name: '' } }, res: null, view: 'over', rate: 1, zoom: false, tags: true,
+const S = { step: 'setup', demo: false, runs: { A: { name: '' }, B: { name: '' } }, res: null, view: 'over', rate: 1, zoom: false, tags: true, pz: { s: 1, x: 0.5, y: 0.5 },
   t: 0, tEnd: 0, playing: false, fix: null, rec: null, fps: { A: 30, B: 30 }, ft: { A: null, B: null }, ftAt: { A: 0, B: 0 }, lastG: null, secI: -1 };
 window.ovState = S;
 const vid = w => $('v' + w);
@@ -2035,7 +2108,7 @@ function show(res) {
   sizeStage(); renderVerdict(); renderSecs(); renderNotes(); drawChart();
   goTo(0);
 }
-function applyRes(res) { S.res = res; prepRes(res); S.lastG = null; renderVerdict(); renderSecs(); renderNotes(); drawChart(); draw(); }
+function applyRes(res) { S.res = res; prepRes(res); S.lastG = null; if (!S.fixing) { S.pz = { s: 1, x: 0.5, y: 0.5 }; $('pzr').hidden = true; $('stage').classList.remove('pz'); } renderVerdict(); renderSecs(); renderNotes(); drawChart(); draw(); }
 
 const cvs = $('cv'), cx = cvs.getContext('2d'), gh = document.createElement('canvas'), ghx = gh.getContext('2d');
 function sideLayout() {
@@ -2047,9 +2120,17 @@ function sizeStage(rec) {
   if (!S.res) return;
   const A = S.runs.A, over = S.view === 'over' && S.res.ok;
   const ar = over ? A.vw / A.vh : sideLayout().ar;
-  const st = $('stage'); st.style.aspectRatio = ar.toFixed(5); st.style.width = `min(100%, ${(66 * ar).toFixed(2)}vh)`;
+  const st = $('stage'); st.style.aspectRatio = ar.toFixed(5);
+  if (S.full) {                     // as big as the screen allows, above the bar with the controls
+    const sf = getComputedStyle($('safe')), px = v => parseFloat(v) || 0;
+    const L = px(sf.paddingLeft), Rr = px(sf.paddingRight), T = px(sf.paddingTop);
+    const bar = document.querySelector('#s-watch .ctls').getBoundingClientRect().height || 0;
+    const Wa = Math.max(100, window.innerWidth - L - Rr), Ha = Math.max(100, window.innerHeight - T - bar);
+    const w = Math.min(Wa, Ha * ar), h = w / ar;
+    Object.assign(st.style, { width: w + 'px', height: h + 'px', left: (L + (Wa - w) / 2) + 'px', top: (T + (Ha - h) / 2) + 'px' });
+  } else { Object.assign(st.style, { width: `min(100%, ${(66 * ar).toFixed(2)}vh)`, height: '', left: '', top: '' }); }
   const cw = st.clientWidth || 320, chh = cw / ar, d = Math.min(2, window.devicePixelRatio || 1);
-  st.classList.toggle('stick', chh < 0.42 * window.innerHeight && window.innerWidth < 900);
+  st.classList.toggle('stick', !S.full && chh < 0.42 * window.innerHeight && window.innerWidth < 900);
   S.cssW = cw;
   let w, h;
   if (rec) { const L = 1280; if (ar >= 1) { w = L; h = L / ar; } else { h = L; w = L * ar; } w = 2 * Math.round(w / 2); h = 2 * Math.round(h / 2); }
@@ -2083,7 +2164,7 @@ function draw() {
   const pxCss = S.rec ? Wc / 900 : Wc / (S.cssW || Wc), frameCss = (over ? Wc : rects(Wc, Hc).fA[2]) / pxCss;
   const u = pxCss * clamp(frameCss / 430, 0.85, 1.35);
   const zoom = S.zoom && !S.fix;
-  if (over) drawOver(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), kD, inA, inB, u, zoom ? zoomAt(R.zo, kD) : [0, 0, 1, 1]);
+  if (over) drawOver(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), kD, inA, inB, u, pzCrop(zoom ? zoomAt(R.zo, kD) : [0, 0, 1, 1]));
   else drawSide(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), inA, inB, u, zoom);
   if (S.fix) fixRing(R, S.fix, over, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), u);
   readout(R, kD, u);
@@ -2185,6 +2266,7 @@ function drawOver(R, Wc, Hc, kA, kB, kD, inA, inB, u, cr) {
       let x = t.x, y = t.y, sz = t.s;
       if (w === 'B') { const q = CV.hap(Hd, t.x, t.y), q1 = CV.hap(Hd, t.x, t.y + t.s); x = q[0]; y = q[1]; sz = Math.hypot(q1[0] - q[0], q1[1] - q[1]); }
       const X = ((x + 0.5) / A.aw - cr[0]) / cr[2] * Wc, Y = ((y + 0.5) / A.ah - cr[1]) / cr[3] * Hc;
+      if (X < -0.02 * Wc || Y < -0.02 * Hc || X > 1.02 * Wc || Y > 1.02 * Hc) return null;      // zoomed in elsewhere
       return { w, x: X, y: Y, r: sz / A.ah / cr[3] * Hc };
     };
     nameTags([at('A', kA), at('B', kB)].filter(Boolean), Wc, Hc, u);
@@ -2194,29 +2276,60 @@ function nameTags(list, Wc, Hc, u) {
   if (!list.length) return;
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
   cx.font = `700 ${12.5 * u}px Inter, system-ui, sans-serif`; cx.textBaseline = 'middle'; cx.textAlign = 'center';
-  const h = 22 * u, pad = 8 * u, tip = 6 * u;
+  const h = 22 * u, pad = 8 * u, tip = 6 * u, m = 4 * u;
+  // keep clear of the time box (top left) and the 1× button (top right)
+  const ob = [];
+  { cx.font = `600 ${13 * u}px Inter, system-ui, sans-serif`;
+    const nmW = clamp(Math.max(cx.measureText(nm('A')).width, cx.measureText(nm('B')).width), 62 * u, 104 * u);
+    ob.push([4 * u, 4 * u, 110 * u + nmW, 91 * u]);
+    const zb = $('pzr');
+    if (!S.rec && zb && !zb.hidden) { const a = zb.getBoundingClientRect(), c = cvs.getBoundingClientRect(), k = Wc / (c.width || Wc); ob.push([(a.left - c.left) * k - m, (a.top - c.top) * k - m, a.width * k + 2 * m, a.height * k + 2 * m]); }
+    cx.font = `700 ${12.5 * u}px Inter, system-ui, sans-serif`; }
+  const hits = (x, y, w, hh) => ob.some(r => x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + hh > r[1]);
+  // where the name goes: above the racer's head; when zoomed in and there is no room, beside the racer, then below
   for (const t of list) {
     t.txt = fitText(cx, nm(t.w), 110 * u); t.wd = cx.measureText(t.txt).width + 2 * pad;
-    t.up = t.y - Math.max(1.5 * t.r, 9 * u) - tip - h > 4 * u;     // above the racer, or below when there is no room
-    t.tx = clamp(t.x, t.wd / 2 + 4 * u, Wc - t.wd / 2 - 4 * u);
-    t.ty = t.up ? t.y - Math.max(1.5 * t.r, 9 * u) - tip - h / 2 : Math.min(Hc - h / 2 - 4 * u, t.y + Math.max(1.5 * t.r, 9 * u) + tip + h / 2);
+    const gy = Math.max(1.5 * t.r, 9 * u), gx = Math.max(0.6 * t.r, 9 * u), yb = clamp(t.y - 0.55 * t.r, h / 2 + m, Hc - h / 2 - m);
+    const opts = [
+      { side: 'up', tx: t.x, ty: t.y - gy - tip - h / 2 },
+      { side: 'right', tx: t.x + gx + tip + t.wd / 2, ty: yb },
+      { side: 'left', tx: t.x - gx - tip - t.wd / 2, ty: yb },
+      { side: 'down', tx: t.x, ty: t.y + gy + tip + h / 2 },
+    ];
+    const inPic = o => o.ty - h / 2 >= m && o.ty + h / 2 <= Hc - m && (o.side === 'up' || o.side === 'down' || (o.tx - t.wd / 2 >= m && o.tx + t.wd / 2 <= Wc - m));
+    const clear = o => { const x = o.side === 'up' || o.side === 'down' ? clamp(o.tx, t.wd / 2 + m, Wc - t.wd / 2 - m) : o.tx; return !hits(x - t.wd / 2, o.ty - h / 2, t.wd, h); };
+    const o = opts.find(o => inPic(o) && clear(o)) || opts.find(inPic) || opts[0];
+    t.side = o.side; t.tx = o.side === 'up' || o.side === 'down' ? clamp(o.tx, t.wd / 2 + m, Wc - t.wd / 2 - m) : o.tx;
+    t.ty = clamp(o.ty, h / 2 + m, Hc - h / 2 - m);
   }
-  if (list.length === 2) {         // two names on the same spot: put them side by side
+  if (list.length === 2) {         // two names on the same spot: side by side (above or below), one over the other (beside)
     const [a, b] = list;
     if (Math.abs(a.tx - b.tx) < (a.wd + b.wd) / 2 + 4 * u && Math.abs(a.ty - b.ty) < h + 3 * u) {
-      const [l, r] = a.x <= b.x ? [a, b] : [b, a], mid = (a.tx + b.tx) / 2;
-      l.tx = mid - l.wd / 2 - 2 * u; r.tx = mid + r.wd / 2 + 2 * u;
-      const shift = Math.max(0, l.wd / 2 + 4 * u - l.tx, r.tx + r.wd / 2 + 4 * u - Wc);
-      if (l.tx - l.wd / 2 < 4 * u) { l.tx += shift; r.tx += shift; } else if (r.tx + r.wd / 2 > Wc - 4 * u) { l.tx -= shift; r.tx -= shift; }
+      if ((a.side === 'up' || a.side === 'down') && (b.side === 'up' || b.side === 'down')) {
+        const [l, r] = a.x <= b.x ? [a, b] : [b, a], mid = (a.tx + b.tx) / 2;
+        l.tx = mid - l.wd / 2 - 2 * u; r.tx = mid + r.wd / 2 + 2 * u;
+        const shift = Math.max(0, l.wd / 2 + m - l.tx, r.tx + r.wd / 2 + m - Wc);
+        if (l.tx - l.wd / 2 < m) { l.tx += shift; r.tx += shift; } else if (r.tx + r.wd / 2 > Wc - m) { l.tx -= shift; r.tx -= shift; }
+      } else {
+        const [t1, t2] = a.y <= b.y ? [a, b] : [b, a], mid = clamp((a.ty + b.ty) / 2, h + 1.5 * u + m, Hc - h - 1.5 * u - m);
+        t1.ty = mid - h / 2 - 1.5 * u; t2.ty = mid + h / 2 + 1.5 * u;
+      }
     }
   }
   for (const t of list) {
-    const x0 = t.tx - t.wd / 2, y0 = t.ty - h / 2, px = clamp(t.x, x0 + 8 * u, x0 + t.wd - 8 * u);
+    const x0 = t.tx - t.wd / 2, y0 = t.ty - h / 2;
     cx.globalAlpha = 0.93; cx.fillStyle = COL[t.w];
     roundRect(cx, x0, y0, t.wd, h, h / 2); cx.fill();
     cx.beginPath();
-    if (t.up) { cx.moveTo(px - tip, y0 + h - 0.5); cx.lineTo(px + tip, y0 + h - 0.5); cx.lineTo(px, y0 + h + tip); }
-    else { cx.moveTo(px - tip, y0 + 0.5); cx.lineTo(px + tip, y0 + 0.5); cx.lineTo(px, y0 - tip); }
+    if (t.side === 'up' || t.side === 'down') {
+      const px = clamp(t.x, x0 + 8 * u, x0 + t.wd - 8 * u);
+      if (t.side === 'up') { cx.moveTo(px - tip, y0 + h - 0.5); cx.lineTo(px + tip, y0 + h - 0.5); cx.lineTo(px, y0 + h + tip); }
+      else { cx.moveTo(px - tip, y0 + 0.5); cx.lineTo(px + tip, y0 + 0.5); cx.lineTo(px, y0 - tip); }
+    } else {
+      const py = t.ty;
+      if (t.side === 'right') { cx.moveTo(x0 + h / 2, py - tip); cx.lineTo(x0 + h / 2, py + tip); cx.lineTo(x0 - tip, py); }
+      else { cx.moveTo(x0 + t.wd - h / 2, py - tip); cx.lineTo(x0 + t.wd - h / 2, py + tip); cx.lineTo(x0 + t.wd + tip, py); }
+    }
     cx.closePath(); cx.fill();
     cx.globalAlpha = 1; cx.fillStyle = '#fff'; cx.fillText(t.txt, t.tx, t.ty + 0.5 * u);
   }
@@ -2277,8 +2390,8 @@ function drawSide(R, Wc, Hc, kA, kB, inA, inB, u, zoom) {
   const A = S.runs.A, B = S.runs.B, { fA, fB } = rects(Wc, Hc);
   const put = (w, k, f) => {
     const v = vid(w), vw = v.videoWidth || S.runs[w].vw, vh = v.videoHeight || S.runs[w].vh;
-    if (!zoom) { cx.drawImage(v, f[0], f[1], f[2], f[3]); return; }
-    const z = zoomAt(R.zs && R.zs[w], k);
+    const z = pzCrop(zoom ? zoomAt(R.zs && R.zs[w], k) : [0, 0, 1, 1]);
+    if (z[2] > 0.999 && z[3] > 0.999) { cx.drawImage(v, f[0], f[1], f[2], f[3]); return; }
     cx.drawImage(v, z[0] * vw, z[1] * vh, z[2] * vw, z[3] * vh, f[0], f[1], f[2], f[3]);
   };
   put('A', kA, fA); put('B', kB, fB);
@@ -2387,8 +2500,26 @@ function syncSegs() {
   $('view').querySelector('[data-v=over]').disabled = noAlign;
 }
 $('rate').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.rate = +b.dataset.v; if (S.playing) { S.ct0 = clock(); S.c0 = performance.now(); for (const w of 'AB') vid(w).playbackRate = S.rate; } syncSegs(); savePrefs(); });
-$('view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.view = b.dataset.v; syncSegs(); sizeStage(); draw(); savePrefs(); });
-$('opts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[b.dataset.o] = !S[b.dataset.o]; syncSegs(); draw(); savePrefs(); });
+$('view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.view = b.dataset.v; S.pz = { s: 1, x: 0.5, y: 0.5 }; $('pzr').hidden = true; $('stage').classList.remove('pz'); syncSegs(); sizeStage(); draw(); savePrefs(); });
+function setFull(on) {
+  if (!!S.full === !!on) return;
+  S.full = !!on;
+  document.documentElement.classList.toggle('theater', S.full);
+  const b = $('full'); b.setAttribute('aria-pressed', String(S.full)); b.querySelector('path').setAttribute('d', S.full ? 'M6 6l12 12M18 6L6 18' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+  ORIG.set(b, { 'aria-label': S.full ? 'Close full screen' : 'Full screen' }); b.setAttribute('aria-label', tr(S.full ? 'Close full screen' : 'Full screen'));
+  // where the browser allows it (not on iPhone), also hide its own bars
+  const de = document.documentElement;
+  try {
+    if (S.full && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {});
+    else if (!S.full && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  } catch (e) {}
+  sizeStage(); draw();
+  requestAnimationFrame(() => { sizeStage(); draw(); });
+}
+$('full').addEventListener('click', () => setFull(!S.full));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.full) setFull(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.full) setFull(false); });
+$('opts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[b.dataset.o] = !S[b.dataset.o]; if (b.dataset.o === 'zoom') { S.pz = { s: 1, x: 0.5, y: 0.5 }; $('pzr').hidden = true; $('stage').classList.remove('pz'); } syncSegs(); draw(); savePrefs(); });
 new ResizeObserver(() => { if (S.step === 'watch' && !S.rec) { sizeStage(); draw(); drawChart(); } else if (S.step === 'start') paintMark(); }).observe(document.body);
 
 /* ---------- lead chart ---------- */
@@ -2524,8 +2655,66 @@ for (const w of 'AB') $('fix' + w).addEventListener('click', () => {
   goTo(k * DT); S.fix = w; seeStage();
   const fb = $('fixbar'); fb.hidden = false; fb.textContent = tr('Tap {0} in the picture', nm(w)); draw();
 });
+/* ---------- pinch the picture to zoom in (two fingers, or a trackpad), drag to look around, 1× zooms out ---------- */
+const PZMAX = 5;
+function pzCrop(base) {            // the part of the picture to show: a part of base (whole picture or close-up)
+  const p = S.pz; if (!p || p.s <= 1.001 || S.fix || (S.rec && !S.rec.snap)) return base;     // a saved video: not zoomed
+  const w = 1 / p.s, l = clamp(p.x - w / 2, 0, 1 - w), t = clamp(p.y - w / 2, 0, 1 - w);
+  return [base[0] + l * base[2], base[1] + t * base[3], w * base[2], w * base[3]];
+}
+function pzSet(s, x, y) {
+  s = clamp(s, 1, PZMAX); const h = 0.5 / s;
+  S.pz = { s, x: clamp(x, h, 1 - h), y: clamp(y, h, 1 - h) };
+  const on = s > 1.001; $('pzr').hidden = !on; $('stage').classList.toggle('pz', on);
+  if (!S.playing) draw();
+}
+const pzReset = () => pzSet(1, 0.5, 0.5);
+function pzRel(X, Y) {             // a point on the screen -> 0..1 over the picture it is on (side by side: its half)
+  const b = cvs.getBoundingClientRect(); let x = (X - b.left) / (b.width || 1), y = (Y - b.top) / (b.height || 1);
+  if (!(S.view === 'over' && S.res && S.res.ok)) {
+    const r = rects(cvs.width, cvs.height), px = x * cvs.width, py = y * cvs.height, fb = r.fB;
+    const f = px >= fb[0] && py >= fb[1] && px <= fb[0] + fb[2] && py <= fb[1] + fb[3] ? fb : r.fA;
+    x = (px - f[0]) / (f[2] || 1); y = (py - f[1]) / (f[3] || 1);
+  }
+  return [x, y];
+}
+const pzAt = m => { const w = 1 / S.pz.s; return [S.pz.x - w / 2 + m[0] * w, S.pz.y - w / 2 + m[1] * w]; };   // the spot of the picture under m
+const pzKeep = (s, p, m) => { const w = 1 / s; pzSet(s, p[0] + w / 2 - m[0] * w, p[1] + w / 2 - m[1] * w); };  // zoom s with spot p under m
+const PT = new Map(); let G0 = null, pzMoved = false;
+function pzStart() {
+  const P = [...PT.values()]; if (!P.length) return null;
+  const mx = P.reduce((a, q) => a + q[0], 0) / P.length, my = P.reduce((a, q) => a + q[1], 0) / P.length;
+  return { n: P.length, mx, my, d: P.length > 1 ? Math.hypot(P[0][0] - P[1][0], P[0][1] - P[1][1]) : 0, s: S.pz.s, p: pzAt(pzRel(mx, my)) };
+}
+cvs.addEventListener('pointerdown', e => {
+  if (!S.res || S.fix) return;
+  if (!PT.size) pzMoved = false;
+  PT.set(e.pointerId, [e.clientX, e.clientY]); G0 = pzStart();
+});
+cvs.addEventListener('pointermove', e => {
+  if (!G0 || !PT.has(e.pointerId)) return;
+  PT.set(e.pointerId, [e.clientX, e.clientY]);
+  const P = [...PT.values()], mx = P.reduce((a, q) => a + q[0], 0) / P.length, my = P.reduce((a, q) => a + q[1], 0) / P.length;
+  if (G0.n > 1 && P.length > 1) {
+    const d = Math.hypot(P[0][0] - P[1][0], P[0][1] - P[1][1]);
+    pzKeep(clamp(G0.s * d / Math.max(12, G0.d), 1, PZMAX), G0.p, pzRel(mx, my)); pzMoved = true;
+  } else if (G0.n === 1 && S.pz.s > 1.001) {
+    if (!pzMoved && Math.hypot(mx - G0.mx, my - G0.my) < 8) return;          // a tap, not a drag
+    pzKeep(S.pz.s, G0.p, pzRel(mx, my)); pzMoved = true;
+  }
+});
+const pzEnd = e => { if (PT.delete(e.pointerId)) G0 = PT.size ? pzStart() : null; };
+for (const ev of ['pointerup', 'pointercancel']) cvs.addEventListener(ev, pzEnd);
+cvs.addEventListener('wheel', e => {          // trackpad pinch (and Ctrl + mouse wheel) on a computer
+  if (!S.res || S.fix || !e.ctrlKey) return;
+  e.preventDefault();
+  const m = pzRel(e.clientX, e.clientY); pzKeep(clamp(S.pz.s * Math.exp(-e.deltaY * 0.01), 1, PZMAX), pzAt(m), m);
+}, { passive: false });
+$('stage').addEventListener('gesturestart', e => e.preventDefault());    // iPhone: the picture zooms, not the page
+$('pzr').addEventListener('click', e => { e.stopPropagation(); pzReset(); });
 cvs.addEventListener('click', async e => {
   if (!S.res) return;
+  if (pzMoved) { pzMoved = false; return; }     // that was a pinch or a drag
   if (!S.fix) { togglePlay(); return; }
   const w = S.fix, R = S.res, run = S.runs[w];
   S.fix = null; $('fixbar').hidden = true;
@@ -2539,12 +2728,12 @@ cvs.addEventListener('click', async e => {
   } else { const f = rects(cvs.width, cvs.height)[w === 'A' ? 'fA' : 'fB']; x = (px - f[0]) / f[2] * run.aw; y = (py - f[1]) / f[3] * run.ah; }
   if (!(x >= 0 && y >= 0 && x <= run.aw && y <= run.ah) || k < 0) { note(tr('That spot is outside the video. Tap Fix again and tap the racer.')); return; }
   $('busy').hidden = false;
-  try { const res = await W.call({ type: 'retrack', run: w, k, x, y }); applyRes(res); note(tr('Following {0} again from {1} s.', nm(w), (k * DT).toFixed(1))); }
+  try { const res = await W.call({ type: 'retrack', run: w, k, x, y }); S.fixing = true; applyRes(res); S.fixing = false; note(tr('Following {0} again from {1} s.', nm(w), (k * DT).toFixed(1))); }
   catch (err) { note(tr('Couldn’t follow the racer from there.')); }
   $('busy').hidden = true;
 });
-$('restart').addEventListener('click', () => { stopAll(); pickStart('A'); });
-$('again').addEventListener('click', () => { stopAll(); go('setup'); });
+$('restart').addEventListener('click', () => { setFull(false); stopAll(); pickStart('A'); });
+$('again').addEventListener('click', () => { setFull(false); stopAll(); go('setup'); });
 
 /* ---------- saving the overlay as a video ---------- */
 let DL = null;
