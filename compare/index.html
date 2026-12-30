@@ -169,7 +169,7 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-si
 a.btn{text-decoration:none;color:inherit}
 </style>
 <script src="../lang.js?v=2026-12-28b"></script>
-<script src="i18n.js?v=2026-12-30c"></script>
+<script src="i18n.js?v=2026-12-30d"></script>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -276,8 +276,9 @@ a.btn{text-decoration:none;color:inherit}
       <div class="secs" id="secs"></div>
     </div>
     <div class="acts">
-      <button class="btn" id="snap" hidden data-t>Save picture</button>
-      <button class="btn" id="save" hidden>Save video</button>
+      <button class="btn" id="save" hidden>Download video</button>
+      <button class="btn" id="save169" hidden>Download 16:9</button>
+      <button class="btn" id="snap" hidden data-t>Download picture</button>
       <button class="btn" id="fixA" data-t>Fix A position</button>
       <button class="btn" id="fixB" data-t>Fix B position</button>
       <button class="btn" id="restart" data-t>Change start</button>
@@ -2112,7 +2113,7 @@ function applyRes(res) { S.res = res; prepRes(res); S.lastG = null; if (!S.fixin
 
 const cvs = $('cv'), cx = cvs.getContext('2d'), gh = document.createElement('canvas'), ghx = gh.getContext('2d');
 function sideLayout() {
-  const A = S.runs.A, B = S.runs.B, land = A.vw >= A.vh;
+  const A = S.runs.A, B = S.runs.B, land = S.rec && S.rec.lr ? false : A.vw >= A.vh;     // a 16:9 video: always left and right
   const ar = land ? A.vw / (A.vh + B.vh * A.vw / B.vw) : (A.vw + B.vw * A.vh / B.vh) / A.vh;
   return { land, ar };
 }
@@ -2155,19 +2156,52 @@ function draw() {
   const R = S.res; if (!R || S.step !== 'watch') return;
   const Wc = cvs.width, Hc = cvs.height; if (!Wc || !Hc) return;
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
-  cx.fillStyle = '#000'; cx.fillRect(0, 0, Wc, Hc);
+  if (S.rec && S.rec.out) cx.clearRect(0, 0, Wc, Hc); else { cx.fillStyle = '#000'; cx.fillRect(0, 0, Wc, Hc); }
   const eA = R.A.n - 1, eB = R.B.n - 1, kA = kOf('A'), kB = kOf('B');
   const inA = S.t <= eA * DT + 0.05, inB = S.t <= eB * DT + 0.05;
   const kD = inA ? clamp(kA, 0, eA) : clamp(S.t / DT, 0, Math.max(eA, eB));
   const over = S.view === 'over' && R.ok;
   // one size unit for labels: about a CSS pixel, a little larger on big screens; a saved video counts as 900 wide
-  const pxCss = S.rec ? Wc / 900 : Wc / (S.cssW || Wc), frameCss = (over ? Wc : rects(Wc, Hc).fA[2]) / pxCss;
-  const u = pxCss * clamp(frameCss / 430, 0.85, 1.35);
+  const pxCss = S.rec ? (S.rec.out ? Math.min(Wc, Hc * 16 / 9) / 900 : Wc / 900) : Wc / (S.cssW || Wc), frameCss = (over ? Wc : rects(Wc, Hc).fA[2]) / pxCss;
+  let u = pxCss * clamp(frameCss / 430, 0.85, 1.35);
+  if (S.rec && S.rec.out) u = Math.max(u, 2);       // a 16:9 video: names big enough beside the large time box
   const zoom = S.zoom && !S.fix;
   if (over) drawOver(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), kD, inA, inB, u, pzCrop(zoom ? zoomAt(R.zo, kD) : [0, 0, 1, 1]));
   else drawSide(R, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), inA, inB, u, zoom);
   if (S.fix) fixRing(R, S.fix, over, Wc, Hc, clamp(kA, 0, eA), clamp(kB, 0, eB), u);
+  if (S.rec && S.rec.out) { outFrame(R, kD); return; }
   readout(R, kD, u);
+}
+/* ---------- a 16:9 video (1920 × 1080): the picture in the middle, a soft blurred copy of the course around it ---------- */
+function frame169() {
+  const OW = 1920, OH = 1080, A = S.runs.A;
+  if (!(S.view === 'over' && S.res.ok)) return { OW, OH, P: [0, 0, OW, OH] };      // side by side: left and right, each as big as its half allows
+  const ar = A.vw / A.vh; let w, h;
+  if (ar >= OW / OH) { w = OW; h = OW / ar; } else { h = OH; w = OH * ar; }
+  w = 2 * Math.round(w / 2); h = 2 * Math.round(h / 2);
+  return { OW, OH, P: [Math.round((OW - w) / 2), Math.round((OH - h) / 2), w, h] };
+}
+const BG = { t: null, m: null };
+function blurBg(o, W, H) {
+  o.fillStyle = '#06101f'; o.fillRect(0, 0, W, H);
+  const v = vid('A'), vw = v.videoWidth, vh = v.videoHeight;
+  if (!vw || !vh || v.readyState < 2) return;
+  if (!BG.t) { BG.t = document.createElement('canvas'); BG.t.width = 32; BG.t.height = 18; BG.m = document.createElement('canvas'); BG.m.width = 160; BG.m.height = 90; }
+  const s = Math.max(W / vw, H / vh), sw = W / s, sh = H / s, t = BG.t.getContext('2d'), m = BG.m.getContext('2d');
+  try {
+    t.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, 32, 18);       // very small, then large again: blurred
+    m.imageSmoothingEnabled = true; m.imageSmoothingQuality = 'high'; m.drawImage(BG.t, 0, 0, 160, 90);
+    o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(BG.m, 0, 0, W, H);
+  } catch (e) {}
+  o.fillStyle = 'rgba(6,16,31,.55)'; o.fillRect(0, 0, W, H);
+}
+function outFrame(R, kD) {
+  const { OW, OH, P } = S.rec.out, o = S.rec.ox;
+  o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.globalCompositeOperation = 'source-over';
+  const fills = P[0] <= 0 && P[1] <= 0 && P[2] >= OW && P[3] >= OH && S.view === 'over' && R.ok;
+  if (fills) { o.fillStyle = '#000'; o.fillRect(0, 0, OW, OH); } else blurBg(o, OW, OH);
+  o.drawImage(cvs, P[0], P[1], P[2], P[3]);
+  readout(R, kD, OW / 900 * 1.35, o);
 }
 /* ---------- the two runs on one picture: both racers see-through, the same amount, the gates on top of each other ---------- */
 // run B's picture -> run A's picture (analysis pixels) at these moments: the line-up from the camera moves, then the small
@@ -2400,31 +2434,31 @@ function drawSide(R, Wc, Hc, kA, kB, inA, inB, u, zoom) {
   cx.fillStyle = '#06101f'; const { land } = sideLayout();
   if (land) cx.fillRect(0, Hc / 2 - 1.5 * u, Wc, 3 * u); else cx.fillRect(Wc / 2 - 1.5 * u, 0, 3 * u, Hc);
 }
-function readout(R, kD, u) {
-  cx.font = `600 ${13 * u}px Inter, system-ui, sans-serif`;
-  const nmW = clamp(Math.max(cx.measureText(nm('A')).width, cx.measureText(nm('B')).width), 62 * u, 104 * u);   // longer names (e.g. "Przejazd A") make the box wider
+function readout(R, kD, u, c = cx) {
+  c.font = `600 ${13 * u}px Inter, system-ui, sans-serif`;
+  const nmW = clamp(Math.max(c.measureText(nm('A')).width, c.measureText(nm('B')).width), 62 * u, 104 * u);   // longer names (e.g. "Przejazd A") make the box wider
   const x0 = 8 * u, y0 = 8 * u, pad = 9 * u, rowH = 26 * u, w = 102 * u + nmW;
-  cx.textBaseline = 'middle';
+  c.textBaseline = 'middle';
   if (!R.ok) {
-    cx.fillStyle = 'rgba(6,16,31,.84)'; roundRect(cx, x0, y0, 92 * u, 34 * u, 9 * u); cx.fill();
-    cx.fillStyle = COL.ink; cx.textAlign = 'left'; cx.font = `700 ${21 * u}px "Barlow Condensed", Inter, sans-serif`;
-    cx.fillText((kD * DT).toFixed(2) + ' s', x0 + pad, y0 + 17.5 * u); return;
+    c.fillStyle = 'rgba(6,16,31,.84)'; roundRect(c, x0, y0, 92 * u, 34 * u, 9 * u); c.fill();
+    c.fillStyle = COL.ink; c.textAlign = 'left'; c.font = `700 ${21 * u}px "Barlow Condensed", Inter, sans-serif`;
+    c.fillText((kD * DT).toFixed(2) + ' s', x0 + pad, y0 + 17.5 * u); return;
   }
   let g = vAt(R.gap, kD);
   if (g === null) { if (S.lastG && Math.abs(S.lastG.k - kD) < 6) g = S.lastG.g; } else S.lastG = { k: kD, g };
   const h = pad * 2 + rowH * 2 + 13 * u;
-  cx.fillStyle = 'rgba(6,16,31,.84)'; roundRect(cx, x0, y0, w, h, 10 * u); cx.fill();
+  c.fillStyle = 'rgba(6,16,31,.84)'; roundRect(c, x0, y0, w, h, 10 * u); c.fill();
   ['A', 'B'].forEach((r, i) => {
     const y = y0 + pad + rowH * i + rowH / 2, v = g === null ? null : (r === 'A' ? -g : g);
-    cx.fillStyle = COL[r]; cx.beginPath(); cx.arc(x0 + pad + 5 * u, y, 5 * u, 0, 7); cx.fill();
-    cx.font = `600 ${13 * u}px Inter, system-ui, sans-serif`; cx.textAlign = 'left'; cx.fillStyle = COL.ink;
-    cx.fillText(fitText(cx, nm(r), nmW), x0 + pad + 15 * u, y);
-    cx.font = `700 ${23 * u}px "Barlow Condensed", Inter, sans-serif`; cx.textAlign = 'right';
-    if (v === null) { cx.fillStyle = '#7389ab'; cx.fillText('–.––', x0 + w - pad, y + u); }
-    else { const z = Math.abs(v) < 0.005; cx.fillStyle = z ? COL.ink : v < 0 ? COL.up : COL.down; cx.fillText(z ? '0.00' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2), x0 + w - pad, y + u); }
+    c.fillStyle = COL[r]; c.beginPath(); c.arc(x0 + pad + 5 * u, y, 5 * u, 0, 7); c.fill();
+    c.font = `600 ${13 * u}px Inter, system-ui, sans-serif`; c.textAlign = 'left'; c.fillStyle = COL.ink;
+    c.fillText(fitText(c, nm(r), nmW), x0 + pad + 15 * u, y);
+    c.font = `700 ${23 * u}px "Barlow Condensed", Inter, sans-serif`; c.textAlign = 'right';
+    if (v === null) { c.fillStyle = '#7389ab'; c.fillText('–.––', x0 + w - pad, y + u); }
+    else { const z = Math.abs(v) < 0.005; c.fillStyle = z ? COL.ink : v < 0 ? COL.up : COL.down; c.fillText(z ? '0.00' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2), x0 + w - pad, y + u); }
   });
-  cx.textAlign = 'left'; cx.fillStyle = COL.mute; cx.font = `500 ${11 * u}px Inter, system-ui, sans-serif`;
-  cx.fillText((kD * DT).toFixed(2) + ' s', x0 + pad, y0 + pad + rowH * 2 + 6 * u);
+  c.textAlign = 'left'; c.fillStyle = COL.mute; c.font = `500 ${11 * u}px Inter, system-ui, sans-serif`;
+  c.fillText((kD * DT).toFixed(2) + ' s', x0 + pad, y0 + pad + rowH * 2 + 6 * u);
 }
 
 /* ---------- playing ---------- */
@@ -2747,33 +2781,58 @@ const plainDL = { save: async ({ filename, data, kind }) => {
   let file = null; try { file = new File([data], filename, { type: data.type }); } catch (e) {}
   let canShare = false; try { canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
   const box = $('vidOut'); box.textContent = '';
-  const a = document.createElement('a'); a.className = 'btn pri'; a.href = vidUrl; a.download = filename; a.textContent = tr(pic ? 'Download picture' : 'Download video'); box.append(a);
+  const a = document.createElement('a'); a.className = 'btn pri'; a.href = vidUrl; a.download = filename; a.textContent = tr('Save file'); box.append(a);
   if (canShare) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = tr('Share…'); b.addEventListener('click', () => { navigator.share({ files: [file] }).catch(() => {}); }); box.append(b); }
   box.hidden = false;
-  if (pic) return { readyNote: tr(canShare ? 'The picture is ready. Tap Download picture, or Share… (on iPhone, Share… then Save Image puts it in Photos).' : 'The picture is ready. Tap Download picture.') };
-  return { readyNote: tr(canShare ? 'The video is ready. Tap Download video, or Share… (on iPhone, Share… then Save Video puts it in Photos).' : 'The video is ready. Tap Download video.') };
+  if (pic) return { readyNote: tr(canShare ? 'The picture is ready. Tap Save file, or Share… (on iPhone, Share… then Save Image puts it in Photos).' : 'The picture is ready. Tap Save file.') };
+  return { readyNote: tr(canShare ? 'The video is ready. Tap Save file, or Share… (on iPhone, Share… then Save Video puts it in Photos).' : 'The video is ready. Tap Save file.') };
 } };
-(async () => { try { DL = window.claude && window.claude.use ? await window.claude.use('downloads') : plainDL; } catch (e) { DL = null; } $('save').hidden = !(DL && pickMime()); $('snap').hidden = !(DL && cvs.toBlob); })();
+(async () => { try { DL = window.claude && window.claude.use ? await window.claude.use('downloads') : plainDL; } catch (e) { DL = null; } $('save').hidden = $('save169').hidden = !(DL && pickMime()); $('snap').hidden = !(DL && cvs.toBlob); })();
 const fileSafe = s => s.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 40) || 'run';
-$('save').addEventListener('click', async () => {
-  if (S.rec) { S.rec.stop = true; return; }
+const recBtnText = () => {
+  $('save').textContent = tr(S.rec && S.rec.vid && !S.rec.wide ? 'Stop recording' : 'Download video');
+  $('save169').textContent = tr(S.rec && S.rec.vid && S.rec.wide ? 'Stop recording' : 'Download 16:9');
+};
+async function record(wide) {
+  if (S.rec) { if (S.rec.vid) S.rec.stop = true; return; }
   const mime = pickMime(); if (!mime || !DL || !S.res) return;
   if (S.playing) pause(true);
-  S.rec = { stop: false }; const btn = $('save'); btn.textContent = tr('Stop recording'); $('vidOut').hidden = true;
+  if (GQ.busy) await GQ.busy;
+  S.rec = { stop: false, vid: true, wide }; recBtnText();
+  $(wide ? 'save' : 'save169').disabled = true; $('snap').disabled = true; $('vidOut').hidden = true; $('pzr').hidden = true;
   note(tr('Recording: the overlay plays once from the start.'));
-  sizeStage(true); await goTo(0);
-  const stream = cvs.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 }), parts = [];
-  rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
-  const stopped = new Promise(r => { rec.onstop = r; });
-  rec.start(500); play();
-  await new Promise(r => { const iv = setInterval(() => { if (!S.playing || S.rec.stop) { clearInterval(iv); r(); } }, 150); });
-  if (S.playing) pause(true);
-  rec.stop(); await stopped; stream.getTracks().forEach(t => t.stop());
-  S.rec = null; btn.textContent = tr('Save video'); sizeStage(); draw();
+  let src = cvs, oc = null;
+  const F = wide ? frame169() : null, fills = !!F && S.view === 'over' && S.res.ok && F.P[2] >= F.OW && F.P[3] >= F.OH;
+  if (fills) { cvs.width = F.OW; cvs.height = F.OH; }      // filmed 16:9 already: the same picture, 1920 × 1080
+  else if (wide) {                  // the picture is drawn as usual, then put into the 16:9 frame (shown while it records)
+    S.rec.out = F; S.rec.lr = true;
+    cvs.width = F.P[2]; cvs.height = F.P[3];
+    oc = document.createElement('canvas'); oc.width = F.OW; oc.height = F.OH; S.rec.ox = oc.getContext('2d');
+    const st = $('stage'); st.append(oc); st.style.aspectRatio = (F.OW / F.OH).toFixed(5); st.style.width = `min(100%, ${(66 * F.OW / F.OH).toFixed(2)}vh)`;
+    src = oc;
+  } else sizeStage(true);
+  await goTo(0);
+  let stream = null, rec = null; const parts = [];
+  try { stream = src.captureStream(30); rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: wide ? 10000000 : 8000000 }); } catch (e) { rec = null; }
+  if (rec) {
+    rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+    rec.start(500); play();
+    await new Promise(r => { const iv = setInterval(() => { if (!S.playing || S.rec.stop) { clearInterval(iv); r(); } }, 150); });
+    if (S.playing) pause(true);
+    rec.stop(); await stopped;
+  }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (oc) oc.remove();
+  S.rec = null; recBtnText(); $('save').disabled = $('save169').disabled = $('snap').disabled = false; $('pzr').hidden = !(S.pz.s > 1.001);
+  sizeStage(); draw();
+  if (!rec || !parts.length) { note(tr('The video wasn’t saved.')); return; }
   const type = mime.split(';')[0], blob = new Blob(parts, { type });
-  try { const r = await DL.save({ filename: `${fileSafe(nm('A'))} vs ${fileSafe(nm('B'))}.${type.includes('mp4') ? 'mp4' : 'webm'}`, data: blob }); note((r && r.readyNote) || tr('Video saved.')); }
+  try { const r = await DL.save({ filename: `${fileSafe(nm('A'))} vs ${fileSafe(nm('B'))}${wide ? ' 16x9' : ''}.${type.includes('mp4') ? 'mp4' : 'webm'}`, data: blob }); note((r && r.readyNote) || tr('Video saved.')); }
   catch (e) { note(tr('The video wasn’t saved.')); }
-});
+}
+$('save').addEventListener('click', () => record(false));
+$('save169').addEventListener('click', () => record(true));
 
 /* ---------- saving this moment as a picture ---------- */
 $('snap').addEventListener('click', async () => {
@@ -2799,7 +2858,7 @@ function staticTexts() {
     for (const a in o) el.setAttribute(a, tr(o[a]));
   });
   $('play').textContent = tr(S.playing ? 'Pause' : 'Play');
-  $('save').textContent = tr(S.rec ? 'Stop recording' : 'Save video');
+  recBtnText();
 }
 window.addEventListener('applang', () => {
   staticTexts(); upd();
