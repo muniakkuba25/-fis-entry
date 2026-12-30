@@ -69,6 +69,8 @@ button,a,label,input,select{touch-action:manipulation}
 .prev video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .prev .ph{color:var(--dim);font-size:14px;padding:12px;text-align:center}
 .prev.has .ph{display:none}
+.prev .tapv{position:absolute;left:8px;right:8px;bottom:8px;z-index:2;padding:9px 10px;border-radius:8px;background:rgba(2,8,18,.86);border:1px solid var(--line2);color:var(--ink);font-size:14px;font-weight:600;text-align:center}
+.prev.tapme{cursor:pointer}
 .file{position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .nm{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
@@ -158,7 +160,7 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-si
 a.btn{text-decoration:none;color:inherit}
 </style>
 <script src="../lang.js?v=2026-12-28b"></script>
-<script src="i18n.js?v=2026-12-29b"></script>
+<script src="i18n.js?v=2026-12-29c"></script>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -202,14 +204,14 @@ a.btn{text-decoration:none;color:inherit}
   <div class="pick">
     <div class="run">
       <div class="rh"><span class="tg a">A</span><b data-t>Main video</b><span class="meta" id="metaA"></span></div>
-      <div class="prev" id="prevA"><video id="vA" muted playsinline webkit-playsinline preload="auto"></video><span class="ph" data-t>No video yet</span></div>
+      <div class="prev" id="prevA"><video id="vA" muted playsinline webkit-playsinline preload="metadata"></video><span class="ph" data-t>No video yet</span><span class="tapv" id="tapA" hidden data-t>Tap here to show the video</span></div>
       <p class="err" id="errA" hidden></p>
       <div class="row"><label class="btn file" id="pickA"><span data-t>Choose video</span><input type="file" id="fileA" accept="video/*"></label></div>
       <label class="nm"><span data-t>Name</span><input id="nameA" autocomplete="off" maxlength="40" placeholder="Optional, e.g. Anna" data-ta="placeholder"></label>
     </div>
     <div class="run">
       <div class="rh"><span class="tg b">B</span><b data-t>Second video</b><span class="meta" id="metaB"></span></div>
-      <div class="prev" id="prevB"><video id="vB" muted playsinline webkit-playsinline preload="auto"></video><span class="ph" data-t>No video yet</span></div>
+      <div class="prev" id="prevB"><video id="vB" muted playsinline webkit-playsinline preload="metadata"></video><span class="ph" data-t>No video yet</span><span class="tapv" id="tapB" hidden data-t>Tap here to show the video</span></div>
       <p class="err" id="errB" hidden></p>
       <div class="row"><label class="btn file" id="pickB"><span data-t>Choose video</span><input type="file" id="fileB" accept="video/*"></label></div>
       <label class="nm"><span data-t>Name</span><input id="nameB" autocomplete="off" maxlength="40" placeholder="Optional, e.g. Tom" data-ta="placeholder"></label>
@@ -1298,22 +1300,35 @@ function once(el, ok, bad, ms) {
     el.addEventListener(ok, a); el.addEventListener(bad, b);
   });
 }
-const RV = { use: !!(window.HTMLVideoElement && HTMLVideoElement.prototype.requestVideoFrameCallback), seen: false, miss: 0 };
-function seek(v, t) {             // resolves once the frame at time t can be drawn
+const RV = { use: !!(window.HTMLVideoElement && HTMLVideoElement.prototype.requestVideoFrameCallback) };
+const rvOf = v => v._rv || (v._rv = { use: RV.use, seen: false, miss: 0 });   // does this video report its frames?
+function seekOnce(v, t, ms) {     // true once the frame at time t can be drawn; false if the video never finished the jump
   return new Promise(res => {
-    let done = false, to = 0;
-    const fin = () => { if (done) return; done = true; clearTimeout(to); v.removeEventListener('seeked', on); res(); };
+    const rv = rvOf(v); let done = false, to = 0;
+    const fin = ok => { if (done) return; done = true; clearTimeout(to); v.removeEventListener('seeked', on); res(ok); };
     const on = () => {
-      if (!RV.use) { fin(); return; }
-      // some browsers hand over the new frame a moment after 'seeked': wait for it, unless this browser never reports it
+      if (!rv.use) { if (RV.use) setTimeout(() => fin(true), 40); else fin(true); return; }
+      // some browsers hand over the new frame a moment after 'seeked': wait for it, unless this video doesn't report it
       let got = false;
-      const end = ok => { if (got) return; got = true; if (ok) RV.seen = true; else if (!RV.seen && ++RV.miss >= 2) RV.use = false; fin(); };
-      v.requestVideoFrameCallback(() => end(true)); setTimeout(() => end(false), RV.seen ? 400 : 150);
+      const end = ok => {
+        if (got) return; got = true;
+        if (ok) { rv.seen = true; rv.miss = 0; } else if (++rv.miss >= (rv.seen ? 4 : 2)) rv.use = false;
+        fin(true);
+      };
+      v.requestVideoFrameCallback(() => end(true)); setTimeout(() => end(false), rv.seen ? 400 : 150);
     };
-    to = setTimeout(fin, 5000);
+    to = setTimeout(() => fin(false), ms);
     v.addEventListener('seeked', on);
     v.currentTime = Math.max(0, Math.min(t, (v.duration || t + 1) - 0.002));
   });
+}
+async function seek(v, t) {       // resolves once the frame at time t can be drawn
+  if (await seekOnce(v, t, 4000)) return;
+  // the jump never finished: an iPhone that hadn't loaded this video's pictures. Loading it again starts it afresh.
+  v._stalls = (v._stalls || 0) + 1;
+  if (v._stalls > 3) return;
+  try { v.load(); await once(v, 'loadedmetadata', 'error', 10000); } catch (e) { return; }
+  await seekOnce(v, t, 6000);
 }
 const SQ = new Map();
 function seekTo(v, t) {           // the latest request wins
@@ -1426,6 +1441,16 @@ function holdable(btn, fn, busy) { // tap: one step; hold: keeps stepping until 
 }
 function dock(w, place) { const v = vid(w), host = $(place); if (v.parentNode !== host) host.insertBefore(v, host.firstChild); }
 function fit(el, w, h, vhMax) { el.style.aspectRatio = `${w} / ${h}`; el.style.width = `min(100%, ${(vhMax * w / h).toFixed(2)}vh)`; }
+const UL = new WeakSet();
+function unlock() {
+  for (const w of 'AB') {
+    const v = vid(w);
+    if (UL.has(v) || !v.paused || v.ended) continue;
+    UL.add(v);
+    try { const p = v.play(); if (p && p.catch) p.catch(() => {}); v.pause(); } catch (e) {}
+  }
+}
+for (const ev of ['touchend', 'click']) document.addEventListener(ev, unlock, true);
 function prime() { for (const w of 'AB') { const v = vid(w); if (!S.runs[w].ok) continue; const p = v.play(); if (p) p.then(() => v.pause()).catch(() => {}); } }
 
 /* ---------- step 1: videos ---------- */
@@ -1434,7 +1459,7 @@ async function setVideo(w, blob, label) {
   stopAll(); S.res = null;
   if (r.url) URL.revokeObjectURL(r.url);
   Object.assign(r, { url: URL.createObjectURL(blob), ok: false, t0: null, seed: null, snap: null, label });
-  S.fps[w] = 30;
+  S.fps[w] = 30; v._stalls = 0; showCheck(w);
   $('err' + w).hidden = true; $('meta' + w).textContent = tr('Opening…'); $('prev' + w).classList.add('has');
   dock(w, 'prev' + w);
   v.src = r.url;
@@ -1450,11 +1475,24 @@ async function setVideo(w, blob, label) {
   r.ok = true; r.fl = null; frameTimes(w);
   const url = r.url; frameList(blob).then(L => { if (r.url === url) useFrames(w, L); if (P && P.w === w) stTime(); });
   $('meta' + w).textContent = `${r.dur.toFixed(1)} s · ${r.vw}×${r.vh}`;
-  seekTo(v, Math.min(1, r.dur * 0.25));
+  seekTo(v, prevT(w)).then(() => { if (r.url === url) showCheck(w); });
   upd(); return true;
+}
+const prevT = w => Math.min(1, S.runs[w].dur * 0.25);
+function showCheck(w) {           // the picture stayed black (a phone that won't load it yet): a tap on it fixes that
+  const r = S.runs[w], need = !!(r.ok && vid(w).readyState < 2 && !S.demo);
+  $('prev' + w).classList.toggle('tapme', need); $('tap' + w).hidden = !need;
 }
 function upd() { const ok = S.runs.A.ok && S.runs.B.ok, b = $('toStart'); b.disabled = !ok; b.textContent = tr(ok ? 'Next: mark the start' : 'Choose both videos first'); }
 for (const w of 'AB') {
+  $('prev' + w).addEventListener('click', () => {
+    const r = S.runs[w], v = vid(w); if (!r.ok || !$('prev' + w).classList.contains('tapme')) return;
+    $('tap' + w).hidden = true;
+    const back = () => { v.pause(); seekTo(v, prevT(w)).then(() => showCheck(w)); };
+    const p = v.paused ? v.play() : null;
+    if (p && p.then) p.then(back).catch(back); else back();
+  });
+  for (const ev of ['loadeddata', 'seeked']) vid(w).addEventListener(ev, () => { if ($('prev' + w).classList.contains('tapme')) showCheck(w); });
   $('file' + w).addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; if (S.demo) { S.demo = false; } setVideo(w, f, f.name); e.target.value = ''; });
   $('name' + w).addEventListener('input', e => { S.runs[w].name = e.target.value; savePrefs(); });
 }
@@ -1547,7 +1585,7 @@ function stTime() {
 }
 function stDone(w) {              // a step has arrived: was it the frame the file says? (two misses: step by the frame rate)
   const r = S.runs[w], v = vid(w);
-  if (!r.fl || !RV.seen || S.ftAt[w] < (P && P.stepAt || 0) || S.ft[w] == null) return;
+  if (!r.fl || !rvOf(v).seen || S.ftAt[w] < (P && P.stepAt || 0) || S.ft[w] == null) return;
   const j = frameNo(w, v.currentTime);
   if (Math.abs(S.ft[w] - r.fl[j]) > 0.002) { if (++r.flBad >= 2) r.fl = null; } else r.flBad = 0;
 }

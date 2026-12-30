@@ -84,6 +84,7 @@ appLang.add({
   "Stays on this device": ["Zostaje na tym urządzeniu", "Bleibt auf diesem Gerät", "Resta su questo dispositivo", "Reste sur cet appareil"],
   "Stop recording": ["Zatrzymaj nagrywanie", "Aufnahme stoppen", "Ferma la registrazione", "Arrêter l’enregistrement"],
   "Tap Frame for one frame. Hold it to keep going.": ["Stuknij „Klatka”, aby przejść o jedną klatkę. Przytrzymaj, aby przewijać dalej.", "Tippe auf „Bild“ für genau ein Bild. Halte gedrückt, um weiterzugehen.", "Tocca «Fotogramma» per un solo fotogramma. Tieni premuto per continuare.", "Touche « Image » pour une seule image. Maintiens appuyé pour continuer."],
+  "Tap here to show the video": ["Stuknij tutaj, aby pokazać nagranie", "Tippe hier, um das Video zu zeigen", "Tocca qui per mostrare il video", "Touche ici pour afficher la vidéo"],
   "Tap the racer": ["Stuknij zawodnika", "Tippe auf den Läufer", "Tocca l’atleta", "Touche le coureur"],
   "Tap the racer first": ["Najpierw stuknij zawodnika", "Tippe zuerst auf den Läufer", "Prima tocca l’atleta", "Touche d’abord le coureur"],
   "Tap {0} in the picture": ["Stuknij na obrazie: {0}", "Tippe im Bild auf {0}", "Tocca {0} nell’immagine", "Touche {0} dans l’image"],
