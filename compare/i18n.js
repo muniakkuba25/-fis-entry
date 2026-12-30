@@ -55,6 +55,7 @@ appLang.add({
   "Mark the same moment": ["Zaznacz ten sam moment", "Denselben Moment markieren", "Segna lo stesso momento", "Marque le même moment"],
   "Mark the start": ["Zaznacz start", "Start markieren", "Segna la partenza", "Marque le départ"],
   "Matching the gates exactly…": ["Dokładnie dopasowuję bramki…", "Die Tore werden genau ausgerichtet…", "Allineamento preciso delle porte…", "Alignement précis des portes…"],
+  "Menu": ["Menu", "Menü", "Menu", "Menu"],
   "Name": ["Imię", "Name", "Nome", "Nom"],
   "Names": ["Imiona", "Namen", "Nomi", "Noms"],
   "New videos": ["Nowe nagrania", "Neue Videos", "Nuovi video", "Nouvelles vidéos"],
@@ -149,6 +150,5 @@ appLang.add({
   "{0} ahead by {1} s": ["{0} prowadzi o {1} s", "{0} liegt {1} s vorne", "{0} avanti di {1} s", "{0} devant de {1} s"],
   "{0} faster": ["{0} szybciej", "{0} schneller", "{0} più veloce", "{0} plus rapide"],
   "{0} gained {1} seconds": ["{0}: zysk {1} s", "{0} hat {1} Sekunden gewonnen", "{0} ha guadagnato {1} secondi", "{0} a gagné {1} secondes"],
-  "{0} was lost at {1} s: pause there and use Fix {2} position.": ["{0}: śledzenie urywa się po {1} s. Zatrzymaj tam i użyj „Popraw pozycję {2}”.", "{0}: Die Verfolgung bricht bei {1} s ab. Halte dort an und nimm „Position {2} korrigieren“.", "{0}: il tracciamento si interrompe a {1} s. Metti in pausa lì e usa “Correggi posizione {2}”.", "{0} : le suivi s’arrête à {1} s. Mets en pause à cet endroit et utilise « Corriger la position {2} »."],
-  "← Menu": ["← Menu", "← Menü", "← Menu", "← Menu"]
+  "{0} was lost at {1} s: pause there and use Fix {2} position.": ["{0}: śledzenie urywa się po {1} s. Zatrzymaj tam i użyj „Popraw pozycję {2}”.", "{0}: Die Verfolgung bricht bei {1} s ab. Halte dort an und nimm „Position {2} korrigieren“.", "{0}: il tracciamento si interrompe a {1} s. Metti in pausa lì e usa “Correggi posizione {2}”.", "{0} : le suivi s’arrête à {1} s. Mets en pause à cet endroit et utilise « Corriger la position {2} »."]
 });

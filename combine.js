@@ -26,15 +26,16 @@
   const SLOTS = { trainer: 6, captain: 1, doctor: 2, physio: 2, technician: 1, service: 8 }; /* rows on page 2 of the form */
 
   const css = document.createElement('style');
-  css.textContent = `.filebtn{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:3px;background:var(--red);border:1px solid var(--red);color:#fff;font:500 15px Inter,sans-serif;cursor:pointer}
-.filebtn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+  css.textContent = `.filebtn{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--accent,var(--red));border:0;color:#fff;font:600 16px var(--font,system-ui);letter-spacing:-.014em;cursor:pointer;transition:transform .2s}
+.filebtn:active{transform:scale(.97)}
+.filebtn:focus-within{outline:3px solid color-mix(in srgb,var(--accent,var(--ink)) 50%,transparent);outline-offset:2px}
 .filebtn input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}
 .ck{display:flex;gap:12px;align-items:center;cursor:pointer;flex:1 1 220px}
-.ck input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--red)}
+.ck input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--accent,var(--red))}
 .hit.out{opacity:.55}.hit.out strong{text-decoration:line-through}
-.hit select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
-.gbtn{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px}
-.pastebox{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:3px;background:var(--soft)}
+.hit select{width:auto;min-height:36px;padding:4px 32px 4px 12px;font-size:15px;background-color:var(--paper,#fff)}
+.gbtn{min-height:34px;padding:0 12px;font-size:14px;border-radius:999px}
+.pastebox{margin-top:12px;padding:16px;border:0;border-radius:16px;background:var(--soft)}
 .pastebox textarea{min-height:150px}
 .notes{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.notes .tag{white-space:normal}`;
   document.head.appendChild(css);

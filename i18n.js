@@ -173,6 +173,7 @@ appLang.add({
   "Men": ["Mężczyźni", "Herren", "Uomini", "Hommes"],
   "Men and women": ["Mężczyźni i kobiety", "Herren und Damen", "Uomini e donne", "Hommes et dames"],
   "men and women": ["mężczyźni i kobiety", "Herren und Damen", "maschile e femminile", "hommes et dames"],
+  "Menu": ["Menu", "Menü", "Menu", "Menu"],
   "More than one person with this name in the FIS list: pick the right one on the next screen.": ["Na liście FIS jest więcej osób o tym nazwisku: wybierz właściwą na następnym ekranie.", "Mehrere Personen mit diesem Namen in der FIS-Liste: Wähle auf dem nächsten Bildschirm die richtige.", "Più persone con questo nome nella lista FIS: scegli quella giusta nella prossima schermata.", "Plusieurs personnes portent ce nom dans la liste FIS : choisis la bonne à l’écran suivant."],
   "Name": ["Imię i nazwisko", "Name", "Nome e cognome", "Nom"],
   "National Junior Race": ["Krajowe zawody juniorów", "Nationales Juniorenrennen", "Gara nazionale juniores", "Course nationale juniors"],
@@ -257,6 +258,7 @@ appLang.add({
   "Race": ["Zawody", "Rennen", "Gara", "Course"],
   "Race not found in the FIS calendar": ["Nie znaleziono zawodów w kalendarzu FIS", "Rennen nicht im FIS-Kalender gefunden", "Gara non trovata nel calendario FIS", "Course introuvable au calendrier FIS"],
   "RaceDiary: your training days, races, videos, snow and equipment in one private diary.": ["RaceDiary: twoje dni treningowe, zawody, nagrania, śnieg i sprzęt w jednym prywatnym dzienniku.", "RaceDiary: deine Trainingstage, Rennen, Videos, Schnee und Ausrüstung in einem privaten Tagebuch. Auf Englisch.", "RaceDiary: i tuoi giorni di allenamento, gare, video, neve e materiali in un diario privato. In inglese.", "RaceDiary : tes jours d’entraînement, courses, vidéos, neige et matériel dans un carnet privé. En anglais."],
+  "Races": ["Zawody", "Rennen", "Gare", "Courses"],
   "Races in the FIS calendar": ["Zawody w kalendarzu FIS", "Rennen im FIS-Kalender", "Gare nel calendario FIS", "Courses au calendrier FIS"],
   "Read again": ["Wczytaj ponownie", "Neu lesen", "Rileggi", "Relire"],
   "read at {0}": ["wczytano o {0}", "gelesen um {0}", "letto alle {0}", "lu à {0}"],
@@ -406,7 +408,5 @@ appLang.add({
   "{0}: moved to {1}": ["{0}: przeniesione na {1}", "{0}: verschoben auf {1}", "{0}: spostata al {1}", "{0} : déplacée au {1}"],
   "{0}: no longer in the FIS calendar": ["{0}: nie ma już w kalendarzu FIS", "{0}: nicht mehr im FIS-Kalender", "{0}: non è più nel calendario FIS", "{0} : n’est plus au calendrier FIS"],
   "— empty line —": ["— pusta linia —", "— leere Zeile —", "— riga vuota —", "— ligne vide —"],
-  "← All team races": ["← Wszystkie zawody drużyny", "← Alle Team-Rennen", "← Tutte le gare della squadra", "← Toutes les courses de l’équipe"],
-  "← Menu": ["← Menu", "← Menü", "← Menu", "← Menu"],
-  "← Races": ["← Zawody", "← Rennen", "← Gare", "← Courses"]
+  "← All team races": ["← Wszystkie zawody drużyny", "← Alle Team-Rennen", "← Tutte le gare della squadra", "← Toutes les courses de l’équipe"]
 });

@@ -540,18 +540,20 @@
     (pick[open] || (pick[open] = new Map())).set(t.dataset.trace, t.checked);
     const y = W.scrollY; render(); W.scrollTo(0, y);
   });
-  el.addEventListener('input', e => { if (e.target.id !== 'tQ') return; q = e.target.value; const L = D.getElementById('tList'); if (L) L.innerHTML = listHtml(); });
+  el.addEventListener('input', e => { if (e.target.id === 'tLink') { draft = e.target.value; return; } /* a link typed or pasted stays when the screen is drawn again (e.g. when the FIS calendar arrives) */
+    if (e.target.id !== 'tQ') return; q = e.target.value; const L = D.getElementById('tList'); if (L) L.innerHTML = listHtml(); });
   el.addEventListener('keydown', e => { if (e.target.id === 'tLink' && e.key === 'Enter') { e.preventDefault(); const b = D.getElementById('tConnect'); if (b) b.click(); } });
 
   const css = D.createElement('style');
   css.textContent = `.tl{display:grid;gap:6px}
-.trow{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:10px 16px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink);font:inherit;letter-spacing:0;text-align:left;cursor:pointer}
-.trow:hover{border-color:var(--mute)}
-.trow .td{flex:none;width:96px;font-weight:600;font-variant-numeric:tabular-nums;font-size:15px}
-.trow .tm{flex:1;min-width:0}.trow .tm strong{display:block;font-weight:600;font-size:16px}
-.trow .tm small{display:block;margin-top:2px;color:var(--mute);font-size:14px;line-height:1.35}
+.trow{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:0;padding:11px 16px;border:0;border-radius:16px;background:var(--soft);color:var(--ink);font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer;transition:background .2s,transform .2s}
+.trow:hover{background:var(--fill2,var(--soft))}
+.trow:active{transform:scale(.985)}
+.trow .td{flex:none;width:96px;font-weight:600;font-variant-numeric:tabular-nums;font-size:15px;color:var(--accent,var(--ink))}
+.trow .tm{flex:1;min-width:0}.trow .tm strong{display:block;font-weight:600;font-size:17px;letter-spacing:-.016em}
+.trow .tm small{display:block;margin-top:2px;color:var(--mute);font-size:14px;line-height:1.38}
 .trow .arrow{flex:none;color:var(--mute)}
-.tmon{margin:22px 0 8px;color:var(--mute);font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.tmon{margin:24px 4px 8px;color:var(--mute);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .thead{border-top:0!important;padding-top:0!important;margin-top:14px!important}
 .tinfo{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:15px}
 .tchoices{grid-template-columns:1fr}
