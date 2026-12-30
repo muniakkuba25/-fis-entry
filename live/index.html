@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<script>/* dark or light mode chosen with the moon / sun button (theme.js); without a choice, the phone's setting */
+try{var t=localStorage.getItem('fisApp.theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.dataset.c=m.getAttribute('content');m.setAttribute('content',t==='dark'?'#000000':'#f2f2f7')})}}catch(e){}</script>
 <link rel="icon" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -20,15 +22,21 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
    rounded grouped lists. Blue for what you tap and what is yours, red only for what is on now and for DNF / DSQ,
    green when a result beats the racer's FIS points; the racer's own points on a blue card like Wallet. */
 :root{color-scheme:light dark;
- --bg:light-dark(#f2f2f7,#000000);--p1:light-dark(#ffffff,#1c1c1e);--p2:light-dark(#f2f2f7,#2c2c2e);--p3:light-dark(#e5e5ea,#3a3a3c);
- --line:light-dark(#e1e1e6,#38383a);--line2:light-dark(#d1d1d6,#48484a);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);--dim:light-dark(#8e8e93,#6e6e73);
- --fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--fill2:light-dark(rgba(118,118,128,.2),rgba(118,118,128,.34));--thumb:light-dark(#ffffff,#636366);
- --blue:light-dark(#0071e3,#0a84ff);--blue2:light-dark(#0066cc,#2997ff);--green:light-dark(#248a3d,#30d158);--red:light-dark(#d70015,#ff453a);--orange:light-dark(#c93400,#ff9f0a);
- --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+ --bg:#f2f2f7;--p1:#ffffff;--p2:#f2f2f7;--p3:#e5e5ea;--line:#e1e1e6;--line2:#d1d1d6;--ink:#1d1d1f;--mute:#6e6e73;--dim:#8e8e93;
+ --fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);--thumb:#ffffff;--blue:#0071e3;--blue2:#0066cc;--green:#248a3d;--red:#d70015;
+ --orange:#c93400;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
  --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
- --shadow:0 1px 2px light-dark(rgba(0,0,0,.04),transparent),0 8px 28px light-dark(rgba(0,0,0,.05),transparent);
- --ease:cubic-bezier(.2,.8,.2,1);--stick:0px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+ --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.05);--ease:cubic-bezier(.2,.8,.2,1);--stick:0px;--hover:#f7f7f9;}
+/* dark: with the phone in dark mode, unless light mode was chosen; or dark mode chosen (theme.js) */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+ --bg:#000000;--p1:#1c1c1e;--p2:#2c2c2e;--p3:#3a3a3c;--line:#38383a;--line2:#48484a;--ink:#f5f5f7;--mute:#98989d;--dim:#6e6e73;
+ --fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.34);--thumb:#636366;--blue:#0a84ff;--blue2:#2997ff;--green:#30d158;--red:#ff453a;
+ --orange:#ff9f0a;--shadow:0 1px 2px transparent,0 8px 28px transparent;--hover:#242426;}}
+:root[data-theme=dark]{color-scheme:dark;
+ --bg:#000000;--p1:#1c1c1e;--p2:#2c2c2e;--p3:#3a3a3c;--line:#38383a;--line2:#48484a;--ink:#f5f5f7;--mute:#98989d;--dim:#6e6e73;
+ --fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.34);--thumb:#636366;--blue:#0a84ff;--blue2:#2997ff;--green:#30d158;--red:#ff453a;
+ --orange:#ff9f0a;--shadow:0 1px 2px transparent,0 8px 28px transparent;--hover:#242426;}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:calc(var(--stick) + env(safe-area-inset-top,0px) + 8px);background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--font);letter-spacing:-.011em;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-variant-numeric:tabular-nums}
@@ -45,6 +53,12 @@ button{font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;-webkit-
 .langs{display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:var(--fill)}
 .langs button{min-height:32px;min-width:42px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:13px;font-weight:600;letter-spacing:.02em;transition:background .2s,box-shadow .2s}
 .langs button:hover{color:var(--blue)}
+.tbe{display:flex;align-items:center;gap:8px}
+.themebtn{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(blue);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .2s var(--ease)}
+.themebtn:hover{background:var(--fill2)}
+.themebtn:active{transform:scale(.9)}
+.themebtn svg{width:19px;height:19px;display:block}
+@media(max-width:400px){.langs button{min-width:36px;padding:0 6px}}@media(max-width:350px){.tb{flex-wrap:wrap;row-gap:4px}}
 .langs button[aria-pressed=true]{background:var(--thumb);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14),0 1px 1px rgba(0,0,0,.05)}
 .brand{background:var(--bg)}
 .brand .in{display:flex;align-items:center;gap:12px;min-height:58px;flex-wrap:wrap;padding-block:2px 12px}
@@ -104,7 +118,7 @@ main.in{display:grid;gap:20px;padding-top:18px;padding-bottom:40px}
 :not(.race)+.race,.race:first-child{border-top-left-radius:18px;border-top-right-radius:18px}
 .race:has(+:not(.race)),.race:last-child{border-bottom-left-radius:18px;border-bottom-right-radius:18px}
 .race+.race::before{content:"";position:absolute;top:0;left:108px;right:0;border-top:1px solid var(--line)}
-.race:hover{background:light-dark(#f7f7f9,#242426)}
+.race:hover{background:var(--hover)}
 .race:active{background:var(--fill)}
 .race[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 10%,var(--p1));box-shadow:inset 3px 0 0 var(--blue)}
 .race .tm{font-size:14px;font-weight:600;color:var(--mute)}
@@ -185,13 +199,13 @@ footer p{margin:0 0 4px}
 .num{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:11px;color:#fff;font:700 22px/1 var(--round);background:linear-gradient(180deg,#ff6e66,#d92d20);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(0,0,0,.1)}
 [hidden]{display:none!important}
 </style>
-<script>window.APPV='2026-12-30a'</script>
-<script src="../lang.js?v=2026-12-30a"></script>
+<script>window.APPV='2026-12-30b'</script>
+<script src="../lang.js?v=2026-12-30b"></script>
 </head>
 <body>
 <header class="brand">
   <nav class="tb"><a id="menuA" href="../"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="menuT">Menu</span></a>
-    <div class="langs" id="langs" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="pl" lang="pl" title="Polski">PL</button><button type="button" data-lang="de" lang="de" title="Deutsch">DE</button><button type="button" data-lang="it" lang="it" title="Italiano">IT</button><button type="button" data-lang="fr" lang="fr" title="Français">FR</button></div>
+    <div class="tbe"><div class="langs" id="langs" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="pl" lang="pl" title="Polski">PL</button><button type="button" data-lang="de" lang="de" title="Deutsch">DE</button><button type="button" data-lang="it" lang="it" title="Italiano">IT</button><button type="button" data-lang="fr" lang="fr" title="Français">FR</button></div><button type="button" class="themebtn" data-theme-btn aria-pressed="false" aria-label="Dark mode" title="Dark mode"></button></div>
   </nav>
   <div class="in">
   <span class="num" aria-hidden="true">7</span>
@@ -870,5 +884,6 @@ loadPoints().then(d=>{ptsAt=Date.now();usePoints(d)}).catch(()=>{PTSERR=true;ren
 setTimeout(()=>{verAt=0;freshen()},3000);
 }
 </script>
+<script src="../theme.js?v=2026-12-30b"></script>
 </body>
 </html>
